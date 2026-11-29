@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{dist/template.spa.html,dist/index.html,firebase-applet-config.json,redirects.json,public/*.txt,public/*.xml}"
+      "includeFiles": "{dist/template.spa.html,dist/index.html,dist/**/*.html,firebase-applet-config.json,redirects.json,public/*.txt,public/*.xml}",
+      "excludeFiles": "{public/uploads/**,dist/uploads/**,dist/assets/**,public/assets/**,scripts/**,android/**,**/*.map,**/*.d.ts,**/*.test.*,**/*.spec.*,**/puppeteer*,**/chromium*,**/@sparticuz/**,**/node_modules/sharp/**,**/node_modules/@img/**,**/node_modules/vite/**,**/node_modules/@vitejs/**,**/node_modules/@tailwindcss/**,**/node_modules/tailwindcss/**,**/node_modules/lightningcss*/**,**/node_modules/esbuild/**,**/node_modules/@esbuild/**,**/node_modules/rollup/**,**/node_modules/@rollup/**,**/node_modules/tsx/**,**/node_modules/typescript/**,**/node_modules/terser/**,**/node_modules/lucide-react/**,**/node_modules/date-fns/**,**/node_modules/leaflet/**,**/node_modules/react*/**,**/node_modules/framer-motion/**,**/node_modules/motion*/**,**/node_modules/@firebase/auth*/**,**/node_modules/@firebase/database*/**,**/node_modules/@firebase/ai/**,**/node_modules/@firebase/storage*/**,**/node_modules/@firebase/messaging*/**,**/node_modules/@firebase/analytics*/**,**/node_modules/@firebase/remote-config*/**,**/node_modules/@firebase/performance*/**,**/node_modules/@firebase/app-check*/**,**/node_modules/@firebase/functions*/**,**/node_modules/@firebase/data-connect/**,**/node_modules/@firebase/*-compat/**}"
     }
   },
   "routes": [

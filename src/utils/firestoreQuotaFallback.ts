@@ -66,14 +66,32 @@ function parseSitemapsForFallback(): { listings: any[]; news: any[] } {
   const mainCandidates = [
     path.resolve(process.cwd(), 'public', 'sitemap.xml'),
     path.resolve(process.cwd(), 'dist', 'sitemap.xml'),
+    ...(typeof __dirname !== 'undefined'
+      ? [
+          path.resolve(__dirname, 'public', 'sitemap.xml'),
+          path.resolve(__dirname, '..', 'public', 'sitemap.xml'),
+          path.resolve(__dirname, '..', '..', 'public', 'sitemap.xml'),
+          path.resolve(__dirname, 'dist', 'sitemap.xml'),
+          path.resolve(__dirname, '..', 'dist', 'sitemap.xml'),
+        ]
+      : []),
   ];
   const newsCandidates = [
     path.resolve(process.cwd(), 'public', 'sitemap-news.xml'),
     path.resolve(process.cwd(), 'dist', 'sitemap-news.xml'),
+    ...(typeof __dirname !== 'undefined'
+      ? [
+          path.resolve(__dirname, 'public', 'sitemap-news.xml'),
+          path.resolve(__dirname, '..', 'public', 'sitemap-news.xml'),
+          path.resolve(__dirname, '..', '..', 'public', 'sitemap-news.xml'),
+          path.resolve(__dirname, 'dist', 'sitemap-news.xml'),
+          path.resolve(__dirname, '..', 'dist', 'sitemap-news.xml'),
+        ]
+      : []),
   ];
 
-  const mainSitemapPath = mainCandidates.find((p) => fs.existsSync(p));
-  const newsSitemapPath = newsCandidates.find((p) => fs.existsSync(p));
+  const mainSitemapPath = mainCandidates.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
+  const newsSitemapPath = newsCandidates.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
 
   if (newsSitemapPath) {
     try {

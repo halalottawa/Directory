@@ -1,16 +1,21 @@
 import dotenv from "dotenv";
-dotenv.config({ override: true });
 import dns from "node:dns";
-dns.setDefaultResultOrder("ipv4first");
 import express from "express";
 import path from "path";
 import multer from "multer";
 import fs from "fs";
 import compression from "compression";
-import admin from "firebase-admin";
-import { getFirestore } from "firebase-admin/firestore";
 import http from "http";
 import https from "https";
+
+try {
+  dotenv.config({ override: true });
+} catch {}
+
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {}
+
 import {
   renderHomeSSRHtml,
   renderCategorySSRHtml,
@@ -51,6 +56,13 @@ let cachedFirebaseConfig: any = null;
 let cachedFbApp: any = null;
 let cachedDb: any = null;
 let cachedFirestoreUtils: any = null;
+let firestoreClientReady = false;
+let lastFirestoreClientReadOk = false;
+let firestoreAdminReady = false;
+let missingAdminWarningLogged = false;
+let adminInitChecked = false;
+let cachedAdminServices: { app: any; db: any; auth: any; messaging: any; FieldValue: any } | null = null;
+let lastListingsSource: "firestore" | "fallback" | "none" = "none";
 
 function resolveAppPath(...segments: string[]): string | null {
   const candidates: string[] = [
@@ -59,6 +71,7 @@ function resolveAppPath(...segments: string[]): string | null {
   if (typeof __dirname !== "undefined") {
     candidates.push(path.resolve(__dirname, ...segments));
     candidates.push(path.resolve(__dirname, "..", ...segments));
+    candidates.push(path.resolve(__dirname, "..", "..", ...segments));
   }
   for (const candidate of candidates) {
     try {
@@ -66,6 +79,23 @@ function resolveAppPath(...segments: string[]): string | null {
     } catch {}
   }
   return null;
+}
+
+function readFirebaseAppletConfig(): any | null {
+  if (cachedFirebaseConfig) {
+    return cachedFirebaseConfig;
+  }
+  const configPath = resolveAppPath("firebase-applet-config.json");
+  if (!configPath) {
+    return null;
+  }
+  try {
+    cachedFirebaseConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+    return cachedFirebaseConfig;
+  } catch (err) {
+    console.error("Error parsing firebase-applet-config.json:", err);
+    return null;
+  }
 }
 
 interface RedirectsMapConfig {
@@ -129,50 +159,44 @@ async function ensureFirebaseDb() {
     return { db: cachedDb, utils: cachedFirestoreUtils };
   }
 
-  const configPath = resolveAppPath("firebase-applet-config.json") || path.resolve(process.cwd(), "firebase-applet-config.json");
-  if (!fs.existsSync(configPath)) {
+  const fbConfig = readFirebaseAppletConfig();
+  if (!fbConfig) {
+    firestoreClientReady = false;
     return null;
   }
 
-  if (!cachedFirebaseConfig) {
+  if (!cachedFirestoreUtils) {
     try {
-      cachedFirebaseConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+      const { initializeApp, getApps } = await import("firebase/app");
+      const { getFirestore, collection, getDocs, doc, getDoc, query, where, limit, orderBy, updateDoc, increment, setLogLevel } = await import("firebase/firestore");
+      try {
+        setLogLevel("silent");
+      } catch {}
+      cachedFirestoreUtils = { initializeApp, getApps, getFirestore, collection, getDocs, doc, getDoc, query, where, limit, orderBy, updateDoc, increment };
     } catch (err) {
-      console.error("Error parsing firebase config json:", err);
+      console.error("Error lazy-importing firebase web SDK utils in server:", err);
+      firestoreClientReady = false;
       return null;
     }
   }
 
-  if (cachedFirebaseConfig) {
-    if (!cachedFirestoreUtils) {
-      try {
-        const { initializeApp, getApps } = await import("firebase/app");
-        const { getFirestore, collection, getDocs, doc, getDoc, query, where, limit, orderBy, updateDoc, increment, setLogLevel } = await import("firebase/firestore");
-        try {
-          setLogLevel("silent");
-        } catch {}
-        cachedFirestoreUtils = { initializeApp, getApps, getFirestore, collection, getDocs, doc, getDoc, query, where, limit, orderBy, updateDoc, increment };
-      } catch (err) {
-        console.error("Error lazy-importing firebase web SDK utils in server:", err);
-        return null;
-      }
-    }
-
-    if (cachedFirestoreUtils && !cachedDb) {
-      try {
-        const { initializeApp, getApps, getFirestore } = cachedFirestoreUtils;
-        cachedFbApp = getApps().find((app: any) => app.name === "server-app") || initializeApp(cachedFirebaseConfig, "server-app");
-        cachedDb = getFirestore(cachedFbApp, cachedFirebaseConfig.firestoreDatabaseId);
-      } catch (err) {
-        console.error("Error creating firebase app instance in server:", err);
-        return null;
-      }
+  if (cachedFirestoreUtils && !cachedDb) {
+    try {
+      const { initializeApp, getApps, getFirestore } = cachedFirestoreUtils;
+      cachedFbApp = getApps().find((app: any) => app.name === "server-app") || initializeApp(fbConfig, "server-app");
+      cachedDb = getFirestore(cachedFbApp, fbConfig.firestoreDatabaseId);
+    } catch (err) {
+      console.error("Error creating firebase app instance in server:", err);
+      firestoreClientReady = false;
+      return null;
     }
   }
 
   if (cachedDb && cachedFirestoreUtils) {
+    firestoreClientReady = true;
     return { db: cachedDb, utils: cachedFirestoreUtils };
   }
+  firestoreClientReady = false;
   return null;
 }
 
@@ -193,6 +217,7 @@ async function getCachedSettingsData(): Promise<any> {
       if (fb) {
         const { db, utils } = fb;
         const docSnap = await utils.getDoc(utils.doc(db, 'settings', 'general'));
+        lastFirestoreClientReadOk = true;
         if (docSnap.exists()) {
           const raw = docSnap.data() || {};
           cachedSettingsData = {
@@ -342,6 +367,7 @@ async function getCachedListingsData(): Promise<any[]> {
       const snap = await utils.getDocs(
         utils.query(utils.collection(db, 'listings'), utils.where('isApproved', '==', true))
       );
+      lastFirestoreClientReadOk = true;
       const items = deduplicateListingsByCanonicalUrl(
         snap.docs
           .map((docItem: any) => ({ id: docItem.id, ...docItem.data() }))
@@ -349,6 +375,7 @@ async function getCachedListingsData(): Promise<any[]> {
       ).sort((a: any, b: any) => parseFirestoreTimestamp(b.createdAt) - parseFirestoreTimestamp(a.createdAt));
       cachedListingsPayload = items;
       cachedListingsExpiry = now + HOME_CACHE_TTL_MS;
+      lastListingsSource = "firestore";
       return items;
     }
   } catch (err) {
@@ -365,6 +392,7 @@ async function getCachedListingsData(): Promise<any[]> {
   );
   cachedListingsPayload = fallback;
   cachedListingsExpiry = now + HOME_CACHE_TTL_MS;
+  lastListingsSource = fallback.length > 0 ? "fallback" : "none";
   return fallback;
 }
 
@@ -395,6 +423,7 @@ async function getCachedNewsData(): Promise<any[]> {
       const snap = await utils.getDocs(
         utils.query(utils.collection(db, 'news'), utils.where('isApproved', '==', true), utils.limit(50))
       );
+      lastFirestoreClientReadOk = true;
       const items = snap.docs
         .map((docItem: any) => ({ id: docItem.id, ...docItem.data() }))
         .sort((a: any, b: any) => {
@@ -444,6 +473,7 @@ async function getCachedCategoryIntrosData(): Promise<Record<string, string>> {
     if (fb) {
       const { db, utils } = fb;
       const docSnap = await utils.getDoc(utils.doc(db, 'settings', 'categoryIntros'));
+      lastFirestoreClientReadOk = true;
       const rawIntros = docSnap.exists() ? docSnap.data()?.intros : null;
       const sanitized: Record<string, string> = {};
       if (rawIntros && typeof rawIntros === 'object') {
@@ -482,6 +512,7 @@ async function getCachedApprovedReviewsData(): Promise<any[]> {
       const snap = await utils.getDocs(
         utils.query(utils.collection(db, 'reviews'), utils.where('isApproved', '==', true))
       );
+      lastFirestoreClientReadOk = true;
       const items = snap.docs.map((docItem: any) => ({ id: docItem.id, ...docItem.data() }));
       cachedApprovedReviewsPayload = items;
       cachedApprovedReviewsExpiry = now + HOME_CACHE_TTL_MS;
@@ -742,25 +773,102 @@ function getContentTypeFromKey(key: string): string {
 
 let hasServiceAccount = false;
 
-function getAdminDb() {
-  let databaseId: string | undefined = undefined;
-  try {
-    const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-    if (fs.existsSync(configPath)) {
-      const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-      if (config.firestoreDatabaseId) {
-        databaseId = config.firestoreDatabaseId;
+async function ensureFirebaseAdmin() {
+  if (cachedAdminServices) {
+    return cachedAdminServices;
+  }
+  if (adminInitChecked && !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    return null;
+  }
+
+  let serviceAccount: any = null;
+  const serviceAccountPath = resolveAppPath("firebase-service-account.json");
+  if (serviceAccountPath) {
+    try {
+      serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
+    } catch (err) {
+      if (!missingAdminWarningLogged) {
+        missingAdminWarningLogged = true;
+        console.warn("[Firebase Admin] Failed to parse firebase-service-account.json; falling back to Firebase client SDK for public reads.");
       }
+      adminInitChecked = true;
+      firestoreAdminReady = false;
+      hasServiceAccount = false;
+      return null;
     }
-  } catch (err) {
-    console.error("Error reading databaseId for admin firestore:", err);
+  } else if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON && process.env.FIREBASE_SERVICE_ACCOUNT_JSON.trim()) {
+    try {
+      serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    } catch (err) {
+      if (!missingAdminWarningLogged) {
+        missingAdminWarningLogged = true;
+        console.warn("[Firebase Admin] FIREBASE_SERVICE_ACCOUNT_JSON is invalid JSON; falling back to Firebase client SDK for public reads.");
+      }
+      adminInitChecked = true;
+      firestoreAdminReady = false;
+      hasServiceAccount = false;
+      return null;
+    }
   }
-  
-  const appInstance = admin.apps[0] || admin.app();
-  if (databaseId) {
-    return getFirestore(appInstance, databaseId);
+
+  if (
+    !serviceAccount ||
+    typeof serviceAccount !== "object" ||
+    typeof serviceAccount.project_id !== "string" ||
+    !serviceAccount.project_id.trim() ||
+    typeof serviceAccount.private_key !== "string" ||
+    !serviceAccount.private_key.trim() ||
+    typeof serviceAccount.client_email !== "string" ||
+    !serviceAccount.client_email.trim()
+  ) {
+    if (!missingAdminWarningLogged) {
+      missingAdminWarningLogged = true;
+      console.warn("[Firebase Admin] FIREBASE_SERVICE_ACCOUNT_JSON is missing or incomplete; falling back to Firebase client SDK (firebase-applet-config.json) for public reads.");
+    }
+    adminInitChecked = true;
+    firestoreAdminReady = false;
+    hasServiceAccount = false;
+    return null;
   }
-  return getFirestore(appInstance);
+
+  try {
+    const { initializeApp, getApps, cert } = await import("firebase-admin/app");
+    const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
+    const { getAuth } = await import("firebase-admin/auth");
+    const { getMessaging } = await import("firebase-admin/messaging");
+
+    const appInstance =
+      getApps()[0] ||
+      initializeApp({
+        credential: cert(serviceAccount),
+        databaseURL: `https://${serviceAccount.project_id}.firebaseio.com`,
+      });
+
+    const fbConfig = readFirebaseAppletConfig() || {};
+    const databaseId = fbConfig.firestoreDatabaseId;
+    const db = databaseId ? getFirestore(appInstance, databaseId) : getFirestore(appInstance);
+
+    cachedAdminServices = {
+      app: appInstance,
+      db,
+      auth: getAuth(appInstance),
+      messaging: getMessaging(appInstance),
+      FieldValue,
+    };
+    adminInitChecked = true;
+    firestoreAdminReady = true;
+    hasServiceAccount = true;
+    return cachedAdminServices;
+  } catch (err: any) {
+    if (!missingAdminWarningLogged) {
+      missingAdminWarningLogged = true;
+      console.warn(`[Firebase Admin] Failed to initialize Firebase Admin SDK (${err?.message || "unknown error"}); falling back to Firebase client SDK for public reads.`);
+    }
+    adminInitChecked = true;
+    firestoreAdminReady = false;
+    hasServiceAccount = false;
+    return null;
+  }
 }
 
 let cachedExpressAppPromise: Promise<express.Express> | null = null;
@@ -777,61 +885,8 @@ export async function createApp(): Promise<express.Express> {
 }
 
 async function buildExpressApp(): Promise<express.Express> {
-  // Initialize firebase-admin
-  const serviceAccountPath = resolveAppPath("firebase-service-account.json") || path.resolve(process.cwd(), "firebase-service-account.json");
-  let adminInitialized = false;
-  let serviceAccount: any = null;
-
-  if (fs.existsSync(serviceAccountPath)) {
-    try {
-      serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf-8"));
-    } catch (err) {
-      console.error("Error reading firebase-service-account.json:", err);
-    }
-  } else if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    try {
-      serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-      console.log("Found and parsing FIREBASE_SERVICE_ACCOUNT_JSON environment variable");
-    } catch (err) {
-      console.error("Error parsing FIREBASE_SERVICE_ACCOUNT_JSON:", err);
-    }
-  }
-
-  if (serviceAccount) {
-    try {
-      if (admin.apps.length === 0) {
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount),
-          databaseURL: `https://${serviceAccount.project_id}.firebaseio.com`
-        });
-        console.log("Firebase Admin SDK initialized successfully via service account");
-        adminInitialized = true;
-        hasServiceAccount = true;
-      }
-    } catch (error) {
-      console.error("Error initializing Firebase Admin SDK with service account:", error);
-    }
-  }
-
-  // Fallback to Application Default Credentials if not already initialized
-  if (!adminInitialized && admin.apps.length === 0) {
-    try {
-      let config: any = {};
-      const configPath = resolveAppPath("firebase-applet-config.json") || path.resolve(process.cwd(), "firebase-applet-config.json");
-      if (fs.existsSync(configPath)) {
-        config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-      }
-
-      admin.initializeApp({
-        projectId: config.projectId || process.env.GOOGLE_CLOUD_PROJECT,
-        databaseURL: config.projectId ? `https://${config.projectId}.firebaseio.com` : undefined
-      });
-      console.log("Firebase Admin SDK initialized via Application Default Credentials / default profile");
-      adminInitialized = true;
-    } catch (error) {
-      console.error("Failed to initialize Firebase Admin SDK using default credentials:", error);
-    }
-  }
+  // Lazily check/init Firebase Admin without crashing if FIREBASE_SERVICE_ACCOUNT_JSON is unset/invalid
+  await ensureFirebaseAdmin();
 
   const app = express();
   app.use(compression());
@@ -872,24 +927,57 @@ async function buildExpressApp(): Promise<express.Express> {
       return { ok: false, status: 401, error: "Bearer token is required" };
     }
 
-    let decoded: admin.auth.DecodedIdToken;
-    try {
-      decoded = await admin.auth().verifyIdToken(idToken);
-    } catch (err) {
-      return { ok: false, status: 401, error: "Invalid or expired Firebase ID token" };
+    const adminServices = await ensureFirebaseAdmin();
+    let uid = "";
+    let email = "";
+    let isAdmin = false;
+
+    if (adminServices) {
+      try {
+        const decoded: any = await adminServices.auth.verifyIdToken(idToken);
+        uid = decoded.uid;
+        email = (decoded.email || "").toLowerCase().trim();
+        isAdmin =
+          (decoded.email_verified === true && ADMIN_EMAILS.has(email)) ||
+          decoded.role === "admin" ||
+          decoded.admin === true;
+      } catch {
+        return { ok: false, status: 401, error: "Invalid or expired Firebase ID token" };
+      }
+    } else {
+      const fbConfig = readFirebaseAppletConfig();
+      if (!fbConfig?.apiKey) {
+        return { ok: false, status: 401, error: "Token verification unavailable without service account or Firebase config" };
+      }
+      try {
+        const lookupRes = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${fbConfig.apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken }),
+          }
+        );
+        if (!lookupRes.ok) {
+          return { ok: false, status: 401, error: "Invalid or expired Firebase ID token" };
+        }
+        const lookupData: any = await lookupRes.json();
+        const userRecord = lookupData?.users?.[0];
+        if (!userRecord?.localId) {
+          return { ok: false, status: 401, error: "Invalid or expired Firebase ID token" };
+        }
+        uid = userRecord.localId;
+        email = (userRecord.email || "").toLowerCase().trim();
+        isAdmin = userRecord.emailVerified === true && ADMIN_EMAILS.has(email);
+      } catch {
+        return { ok: false, status: 401, error: "Invalid or expired Firebase ID token" };
+      }
     }
 
-    const uid = decoded.uid;
-    const email = (decoded.email || "").toLowerCase().trim();
-    let isAdmin =
-      (decoded.email_verified === true && ADMIN_EMAILS.has(email)) ||
-      (decoded as any).role === "admin" ||
-      (decoded as any).admin === true;
-
     if (!isAdmin) {
-      if (hasServiceAccount) {
+      if (adminServices) {
         try {
-          const userSnap = await getAdminDb().collection("users").doc(uid).get();
+          const userSnap = await adminServices.db.collection("users").doc(uid).get();
           if (userSnap.exists && userSnap.data()?.role === "admin") {
             isAdmin = true;
           }
@@ -897,20 +985,17 @@ async function buildExpressApp(): Promise<express.Express> {
       }
       if (!isAdmin) {
         try {
-          const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-          if (fs.existsSync(configPath)) {
-            const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-            if (config.projectId) {
-              const dbId = config.firestoreDatabaseId || "(default)";
-              const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/users/${encodeURIComponent(uid)}`;
-              const restRes = await fetch(urlDoc, {
-                headers: { Authorization: `Bearer ${idToken}` },
-              });
-              if (restRes.ok) {
-                const docData: any = await restRes.json();
-                if (docData?.fields?.role?.stringValue === "admin") {
-                  isAdmin = true;
-                }
+          const config = readFirebaseAppletConfig();
+          if (config?.projectId) {
+            const dbId = config.firestoreDatabaseId || "(default)";
+            const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/users/${encodeURIComponent(uid)}`;
+            const restRes = await fetch(urlDoc, {
+              headers: { Authorization: `Bearer ${idToken}` },
+            });
+            if (restRes.ok) {
+              const docData: any = await restRes.json();
+              if (docData?.fields?.role?.stringValue === "admin") {
+                isAdmin = true;
               }
             }
           }
@@ -1335,16 +1420,18 @@ async function buildExpressApp(): Promise<express.Express> {
     } catch {}
   }
 
-  // Ensure default-og.jpg exists in public directory for social media link previews
-  const defaultOgPath = path.join(process.cwd(), "public", "default-og.jpg");
-  if (!fs.existsSync(defaultOgPath)) {
-    const sourceOgImg = path.join(process.cwd(), "src", "assets", "images", "default_og_visual_1780866128825.png");
-    if (fs.existsSync(sourceOgImg)) {
-      try {
-        fs.copyFileSync(sourceOgImg, defaultOgPath);
-        console.log("Successfully copied default visual to public/default-og.jpg for Open Graph previews");
-      } catch (err) {
-        console.error("Failed to copy default-og.jpg on startup:", err);
+  // Ensure default-og.jpg exists in public directory for local development previews
+  if (process.env.VERCEL !== "1") {
+    const defaultOgPath = path.join(process.cwd(), "public", "default-og.jpg");
+    if (!fs.existsSync(defaultOgPath)) {
+      const sourceOgImg = path.join(process.cwd(), "src", "assets", "images", "default_og_visual_1780866128825.png");
+      if (fs.existsSync(sourceOgImg)) {
+        try {
+          fs.copyFileSync(sourceOgImg, defaultOgPath);
+          console.log("Successfully copied default visual to public/default-og.jpg for Open Graph previews");
+        } catch (err) {
+          console.error("Failed to copy default-og.jpg on startup:", err);
+        }
       }
     }
   }
@@ -1352,13 +1439,15 @@ async function buildExpressApp(): Promise<express.Express> {
   const storage = multer.memoryStorage();
   const upload = multer({ storage: storage });
 
-  // Serve static files from public folder specifically for uploads in production too
-  app.use("/uploads", express.static(uploadDir, {
-    maxAge: "30d",
-    setHeaders: (res) => {
-      res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
-    }
-  }));
+  // Serve static files from uploadDir in local dev
+  if (process.env.VERCEL !== "1") {
+    app.use("/uploads", express.static(uploadDir, {
+      maxAge: "30d",
+      setHeaders: (res) => {
+        res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
+      }
+    }));
+  }
 
   // Upload to Cloudflare R2 if credentials are provided
   // PRODUCTION NOTE: This function requires the following environment variables
@@ -1485,7 +1574,7 @@ async function buildExpressApp(): Promise<express.Express> {
       }
 
       if (process.env.VERCEL === "1") {
-        return res.status(500).json({
+        return res.status(503).json({
           error: "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) are required for persistent image uploads on Vercel.",
         });
       }
@@ -1519,7 +1608,7 @@ async function buildExpressApp(): Promise<express.Express> {
       res.json({ url: fallbackUrl });
     } catch (error) {
       console.error("Error processing image:", error);
-      res.status(500).json({ error: "Failed to process image" });
+      res.status(503).json({ error: "Image upload service unavailable" });
     }
   });
 
@@ -1568,7 +1657,7 @@ async function buildExpressApp(): Promise<express.Express> {
       }
 
       if (process.env.VERCEL === "1") {
-        return res.status(500).json({
+        return res.status(503).json({
           error: "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) are required for persistent image uploads on Vercel.",
         });
       }
@@ -1600,17 +1689,15 @@ async function buildExpressApp(): Promise<express.Express> {
       res.json({ url: fallbackUrl });
     } catch (error) {
       console.error("Error processing image from URL:", error);
-      res.status(500).json({ error: "Failed to process image from URL" });
+      res.status(503).json({ error: "Image upload service unavailable" });
     }
   });
 
   app.get(["/uploads/:key", "/api/images/:key", "/api/uploads/:key"], async (req, res, next) => {
     try {
-      // Fallback to local file system serving from public/uploads
-      const fs = await import("fs");
-      const path = await import("path");
-      const filePath = path.join(process.cwd(), "public", "uploads", req.params.key);
-      if (fs.existsSync(filePath)) {
+      const safeKey = path.basename(String(req.params.key || ""));
+      const filePath = resolveAppPath("public", "uploads", safeKey);
+      if (filePath && fs.existsSync(filePath)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         return res.sendFile(filePath);
       }
@@ -1621,7 +1708,7 @@ async function buildExpressApp(): Promise<express.Express> {
       const r2Url = process.env.R2_PUBLIC_URL;
       if (r2Url || (r2Account && r2Bucket)) {
         const baseUrl = r2Url ? r2Url.replace(/\/$/, "") : `https://${r2Bucket}.${r2Account}.r2.cloudflarestorage.com`;
-        return res.redirect(`${baseUrl}/uploads/${req.params.key}`);
+        return res.redirect(`${baseUrl}/uploads/${safeKey}`);
       }
     } catch (e) {
       console.error("Error serving blob:", e);
@@ -1641,9 +1728,6 @@ async function buildExpressApp(): Promise<express.Express> {
       const height = req.query.h ? parseInt(req.query.h as string, 10) : null;
       const quality = req.query.q ? parseInt(req.query.q as string, 10) : 80;
 
-      const fs = await import("fs");
-      const path = await import("path");
-
       let buffer: Buffer | null = null;
 
       // Handle local path or absolute url pointing to this server
@@ -1658,9 +1742,10 @@ async function buildExpressApp(): Promise<express.Express> {
         }
         
         const relativePath = cleanPath.startsWith("/") ? cleanPath.substring(1) : cleanPath;
-        const localPath = path.join(process.cwd(), "public", relativePath);
+        const safeSegments = relativePath.split("/").filter((s) => s && s !== "." && s !== "..");
+        const localPath = resolveAppPath("public", ...safeSegments);
         
-        if (fs.existsSync(localPath)) {
+        if (localPath && fs.existsSync(localPath)) {
           buffer = fs.readFileSync(localPath);
         } else {
           const filename = path.basename(cleanPath);
@@ -1701,45 +1786,54 @@ async function buildExpressApp(): Promise<express.Express> {
         }
       }
 
-      // Optimize image using sharp
-      const { default: sharp } = await import("sharp");
-      let sharpImg = sharp(buffer);
+      // Optimize image using sharp if available; otherwise serve original/redirect cleanly
+      try {
+        const { default: sharp } = await import("sharp");
+        let sharpImg = sharp(buffer);
 
-      if (width || height) {
-        sharpImg = sharpImg.resize({
-          width: width || undefined,
-          height: height || undefined,
-          fit: "cover",
-          withoutEnlargement: true
-        });
+        if (width || height) {
+          sharpImg = sharpImg.resize({
+            width: width || undefined,
+            height: height || undefined,
+            fit: "cover",
+            withoutEnlargement: true
+          });
+        }
+
+        const optimizedBuffer = await sharpImg
+          .webp({ quality })
+          .toBuffer();
+
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("Content-Type", "image/webp");
+        return res.send(optimizedBuffer);
+      } catch {
+        if (imageUrl.startsWith("http")) {
+          return res.redirect(302, imageUrl);
+        }
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("Content-Type", getContentTypeFromKey(imageUrl));
+        return res.send(buffer);
       }
-
-      const optimizedBuffer = await sharpImg
-        .webp({ quality })
-        .toBuffer();
-
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-      res.setHeader("Content-Type", "image/webp");
-      return res.send(optimizedBuffer);
     } catch (err) {
       console.error("Error in /api/optimize-image:", err);
       const fallbackUrl = req.query.url as string;
       if (fallbackUrl) {
         return res.redirect(fallbackUrl);
       }
-      return res.status(500).send("Error optimizing image");
+      res.setHeader("Retry-After", "30");
+      return res.status(503).send("Image optimization temporarily unavailable");
     }
   });
 
   // Reverse proxy for Firebase Auth helper assets to cache with highly efficient TTL (for PageSpeed score optimization)
   app.get("/__/auth/*", async (req, res) => {
     try {
-      const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-      if (!fs.existsSync(configPath)) {
+      const firebaseConfig = readFirebaseAppletConfig();
+      if (!firebaseConfig) {
         return res.status(404).send("Config not found");
       }
       
-      const firebaseConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
       const authDomain = firebaseConfig.authDomain || `${firebaseConfig.projectId}.firebaseapp.com`;
       const targetUrl = `https://${authDomain}${req.url}`;
       
@@ -1761,13 +1855,69 @@ async function buildExpressApp(): Promise<express.Express> {
       return res.send(buffer);
     } catch (err: any) {
       console.error("Error reverse proxying Firebase Auth helper:", err);
-      return res.status(500).send("Error proxying Firebase Auth helper");
+      res.setHeader("Retry-After", "30");
+      return res.status(503).send("Error proxying Firebase Auth helper");
     }
   });
 
-  // API routes can be added here
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
+  // Health & diagnostics endpoint
+  app.get("/api/health", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    await ensureFirebaseAdmin();
+
+    let clientOk = false;
+    try {
+      const fb = await ensureFirebaseDb();
+      if (fb) {
+        if (lastFirestoreClientReadOk) {
+          clientOk = true;
+        } else {
+          try {
+            const probePromise = fb.utils.getDoc(fb.utils.doc(fb.db, "settings", "general"));
+            await Promise.race([
+              probePromise,
+              new Promise((_, reject) => setTimeout(() => reject(new Error("health_probe_timeout")), 3000)),
+            ]);
+            clientOk = true;
+            lastFirestoreClientReadOk = true;
+          } catch (probeErr) {
+            if (isFirestoreQuotaError(probeErr)) {
+              firestoreQuotaCooldownUntil = Date.now() + 5 * 60 * 1000;
+            }
+            clientOk = false;
+          }
+        }
+      }
+    } catch {
+      clientOk = false;
+    }
+
+    const distFound = Boolean(
+      resolveAppPath("dist", "index.html") || resolveAppPath("dist", "template.spa.html")
+    );
+
+    const expectedEnvVars = [
+      "FIREBASE_SERVICE_ACCOUNT_JSON",
+      "R2_ACCOUNT_ID",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+      "R2_BUCKET_NAME",
+      "R2_PUBLIC_URL",
+      "IMAGE_CDN_HOST",
+      "VITE_IMAGE_CDN_HOST",
+      "GEMINI_API_KEY",
+      "VERCEL_DEPLOY_HOOK_URL",
+    ];
+    const envVarsMissing = expectedEnvVars.filter(
+      (key) => !process.env[key] || !String(process.env[key]).trim()
+    );
+
+    return res.status(200).json({
+      firestoreAdmin: firestoreAdminReady,
+      firestoreClient: clientOk,
+      distFound,
+      envVarsMissing,
+    });
   });
 
   app.get(["/api/settings", "/api/public/settings"], async (req, res) => {
@@ -1777,7 +1927,8 @@ async function buildExpressApp(): Promise<express.Express> {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
       res.json(settings || { logoUrl: DEFAULT_LOGO_URL });
     } catch (err) {
-      res.status(500).json({ error: "Failed to load settings" });
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: "Settings temporarily unavailable" });
     }
   });
 
@@ -1788,7 +1939,8 @@ async function buildExpressApp(): Promise<express.Express> {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
       res.json({ intros: intros || {}, timestamp: Date.now() });
     } catch (err) {
-      res.status(500).json({ error: "Failed to load category intros" });
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: "Category intros temporarily unavailable" });
     }
   });
 
@@ -1799,7 +1951,8 @@ async function buildExpressApp(): Promise<express.Express> {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
       res.json(data || { listings: [], news: [], settings: {}, timestamp: Date.now() });
     } catch (err) {
-      res.status(500).json({ error: "Failed to load home data" });
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: "Home data temporarily unavailable" });
     }
   });
 
@@ -1824,7 +1977,18 @@ async function buildExpressApp(): Promise<express.Express> {
         timestamp: Date.now(),
       });
     } catch (err) {
-      return res.status(500).json({ error: "Failed to load listings" });
+      try {
+        const fallbackAll = getFallbackListings().filter((item: any) => !isListingClosedOrDeleted(item));
+        const rawCategory = typeof req.query.category === "string" ? req.query.category.trim() : "";
+        const filtered = rawCategory ? filterListingsForApiCategory(fallbackAll, rawCategory) : fallbackAll;
+        if (fallbackAll.length > 0) {
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
+          return res.status(200).json({ listings: filtered, totalCount: filtered.length, timestamp: Date.now() });
+        }
+      } catch {}
+      res.setHeader("Retry-After", "30");
+      return res.status(503).json({ error: "Listings temporarily unavailable" });
     }
   });
 
@@ -1835,7 +1999,8 @@ async function buildExpressApp(): Promise<express.Express> {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
       res.json({ news, timestamp: Date.now() });
     } catch (err) {
-      res.status(500).json({ error: "Failed to load news" });
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: "News temporarily unavailable" });
     }
   });
 
@@ -1891,9 +2056,9 @@ async function buildExpressApp(): Promise<express.Express> {
         return res.json({ ok: true, skipped: "unapproved" });
       }
 
-      if (isDeleteAction && docId) {
+      if (isDeleteAction && docId && process.env.VERCEL !== "1") {
         try {
-          const distRoot = path.join(process.cwd(), "dist");
+          const distRoot = resolveAppPath("dist") || path.join(process.cwd(), "dist");
           if (collectionName === "listings") {
             const currentListings = await getCachedListingsData();
             const cachedItem = (currentListings || []).find((l: any) => l.id === docId || l.slug === docId);
@@ -1930,7 +2095,8 @@ async function buildExpressApp(): Promise<express.Express> {
         deployHookPending,
       });
     } catch (err) {
-      return res.status(500).json({ error: "Failed to revalidate" });
+      res.setHeader("Retry-After", "30");
+      return res.status(503).json({ error: "Revalidation temporarily unavailable" });
     }
   });
 
@@ -1944,12 +2110,10 @@ async function buildExpressApp(): Promise<express.Express> {
 
       console.log(`[R2 Migration Endpoint] Starting migration. Limit: ${limitVal}, Collection: ${collectionName}`);
 
-      const firebaseConfigPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-      if (!fs.existsSync(firebaseConfigPath)) {
-        return res.status(500).json({ error: "firebase-applet-config.json not found" });
+      const firebaseConfig = readFirebaseAppletConfig();
+      if (!firebaseConfig) {
+        return res.status(503).json({ error: "firebase-applet-config.json not found" });
       }
-
-      const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, "utf-8"));
       const { initializeApp } = await import("firebase/app");
       const { getFirestore, collection, getDocs, updateDoc, doc } = await import("firebase/firestore");
 
@@ -1963,7 +2127,7 @@ async function buildExpressApp(): Promise<express.Express> {
       const r2PublicUrl = process.env.R2_PUBLIC_URL ? process.env.R2_PUBLIC_URL.replace(/\/$/, "") : "";
 
       if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
-        return res.status(400).json({ error: "R2 credentials are not configured in system environment." });
+        return res.status(503).json({ error: "R2 credentials are not configured in system environment." });
       }
 
       const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
@@ -2007,9 +2171,10 @@ async function buildExpressApp(): Promise<express.Express> {
           buffer = await fetchImageBuffer(url);
         } else {
           const cleanRelativePath = url.startsWith("/") ? url.slice(1) : url;
-          const localFullPath = path.join(process.cwd(), "public", cleanRelativePath);
-          if (!fs.existsSync(localFullPath)) {
-            throw new Error(`Local file not found: ${localFullPath}`);
+          const safeSegments = cleanRelativePath.split("/").filter((s) => s && s !== "." && s !== "..");
+          const localFullPath = resolveAppPath("public", ...safeSegments);
+          if (!localFullPath || !fs.existsSync(localFullPath)) {
+            throw new Error(`Local file not found: ${cleanRelativePath}`);
           }
           buffer = fs.readFileSync(localFullPath);
         }
@@ -2159,7 +2324,7 @@ async function buildExpressApp(): Promise<express.Express> {
       });
     } catch (error: any) {
       console.error("Migration endpoint error:", error);
-      res.status(500).json({ error: error.message });
+      res.status(503).json({ error: error.message || "Migration service unavailable" });
     }
   });
 
@@ -2175,47 +2340,45 @@ async function buildExpressApp(): Promise<express.Express> {
       return res.status(401).json({ error: "Authorization header with Bearer token is required" });
     }
 
+    const adminServices = await ensureFirebaseAdmin();
+    if (!adminServices) {
+      return res.status(503).json({
+        error: "Push notifications are unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not configured.",
+      });
+    }
+
     try {
       const idToken = authHeader.split('Bearer ')[1];
       let decodedToken: { uid: string; email?: string } | null = null;
 
       // 1. Verify ID token via Admin SDK with direct HTTP REST fallback
-      let verifyViaRest = !hasServiceAccount;
-      if (hasServiceAccount) {
-        try {
-          const decoded = await admin.auth().verifyIdToken(idToken);
-          decodedToken = { uid: decoded.uid, email: decoded.email };
-        } catch (err: any) {
-          console.log("verifyIdToken via admin SDK failed, using REST fallback:", err.message);
-          verifyViaRest = true;
-        }
+      let verifyViaRest = false;
+      try {
+        const decoded = await adminServices.auth.verifyIdToken(idToken);
+        decodedToken = { uid: decoded.uid, email: decoded.email };
+      } catch (err: any) {
+        console.log("verifyIdToken via admin SDK failed, using REST fallback:", err.message);
+        verifyViaRest = true;
       }
 
       if (verifyViaRest) {
-        const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-        if (fs.existsSync(configPath)) {
-          const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-          if (config.apiKey) {
-            try {
-              const lookupRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${config.apiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ idToken })
-              });
-              if (lookupRes.ok) {
-                const lookupData: any = await lookupRes.json();
-                if (lookupData.users && lookupData.users[0]) {
-                  const user = lookupData.users[0];
-                  decodedToken = { uid: user.localId, email: user.email };
-                  console.log("Successfully verified ID token via REST fallback API for UID:", decodedToken.uid);
-                }
-              } else {
-                const lookupErr = await lookupRes.text();
-                console.error("Identity Toolkit REST fallback failed:", lookupErr);
+        const config = readFirebaseAppletConfig();
+        if (config?.apiKey) {
+          try {
+            const lookupRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${config.apiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ idToken })
+            });
+            if (lookupRes.ok) {
+              const lookupData: any = await lookupRes.json();
+              if (lookupData.users && lookupData.users[0]) {
+                const user = lookupData.users[0];
+                decodedToken = { uid: user.localId, email: user.email };
               }
-            } catch (fallbackErr) {
-              console.error("Error calling Identity Toolkit REST fallback:", fallbackErr);
             }
+          } catch (fallbackErr) {
+            console.error("Error calling Identity Toolkit REST fallback:", fallbackErr);
           }
         }
       }
@@ -2227,55 +2390,44 @@ async function buildExpressApp(): Promise<express.Express> {
       const uid = decodedToken.uid;
       let userData: any = null;
 
-      // 2. Fetch User Profile from Firestore with secure REST fallback (passing User's auth ID token)
-      let fetchViaRest = !hasServiceAccount;
-      if (hasServiceAccount) {
-        try {
-          const userDoc = await getAdminDb().collection('users').doc(uid).get();
-          userData = userDoc.data();
-        } catch (err: any) {
-          console.log("Firestore user profile fetch via admin SDK failed, using REST fallback:", err.message);
-          fetchViaRest = true;
-        }
+      // 2. Fetch User Profile from Firestore with secure REST fallback
+      let fetchViaRest = false;
+      try {
+        const userDoc = await adminServices.db.collection('users').doc(uid).get();
+        userData = userDoc.data();
+      } catch (err: any) {
+        console.log("Firestore user profile fetch via admin SDK failed, using REST fallback:", err.message);
+        fetchViaRest = true;
       }
 
       if (fetchViaRest) {
-        const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-        if (fs.existsSync(configPath)) {
-          const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-          if (config.projectId) {
-            const dbId = config.firestoreDatabaseId || "(default)";
-            const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/users/${uid}`;
-            try {
-              const restRes = await fetch(urlDoc, {
-                headers: { 'Authorization': `Bearer ${idToken}` }
-              });
-              if (restRes.ok) {
-                const docData: any = await restRes.json();
-                if (docData.fields) {
-                  userData = {};
-                  for (const key of Object.keys(docData.fields)) {
-                    const valObj = docData.fields[key];
-                    const typeKey = Object.keys(valObj)[0];
-                    userData[key] = valObj[typeKey];
-                  }
-                  console.log("Successfully retrieved user profile via Firestore REST API fallback");
+        const config = readFirebaseAppletConfig();
+        if (config?.projectId) {
+          const dbId = config.firestoreDatabaseId || "(default)";
+          const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/users/${uid}`;
+          try {
+            const restRes = await fetch(urlDoc, {
+              headers: { 'Authorization': `Bearer ${idToken}` }
+            });
+            if (restRes.ok) {
+              const docData: any = await restRes.json();
+              if (docData.fields) {
+                userData = {};
+                for (const key of Object.keys(docData.fields)) {
+                  const valObj = docData.fields[key];
+                  const typeKey = Object.keys(valObj)[0];
+                  userData[key] = valObj[typeKey];
                 }
-              } else {
-                const restErr = await restRes.text();
-                console.error("Firestore REST API user fetch failed:", restErr);
               }
-            } catch (fetchErr) {
-              console.error("Error requesting Firestore REST API user:", fetchErr);
             }
+          } catch (fetchErr) {
+            console.error("Error requesting Firestore REST API user:", fetchErr);
           }
         }
       }
 
-      // Check for hardcoded or verified admin role
       const isAdminEmail = decodedToken.email?.toLowerCase() === 'abesabil00@gmail.com' || 
                            decodedToken.email?.toLowerCase() === 'fibaliktn@gmail.com';
-
       const userRole = userData?.role;
       const isAdmin = userRole === 'admin' || isAdminEmail;
 
@@ -2283,71 +2435,51 @@ async function buildExpressApp(): Promise<express.Express> {
         return res.status(403).json({ error: "Access denied. Admin role required." });
       }
 
-      // Gather FCM tokens across all registered devices
       let tokens: string[] = [];
 
       if (Array.isArray(clientTokens)) {
-        console.log(`Using client-provided tokens directly. Total: ${clientTokens.length}`);
         tokens = clientTokens;
       } else {
-        // Fallback to server-side Firestore write & queries if NO client-provided tokens are supplied
-
-        // 3. Write global notification log with Firestore REST API fallback
         try {
-          await getAdminDb().collection('global_notifications').add({
+          await adminServices.db.collection('global_notifications').add({
             title,
             message,
             url: url || "",
             image: image || "",
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: adminServices.FieldValue.serverTimestamp(),
             type: 'push_alert'
           });
         } catch (err: any) {
           console.warn("Firestore notification log via Admin SDK failed, attempting Firestore REST API fallback:", err.message);
-          const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-          if (fs.existsSync(configPath)) {
-            const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-            if (config.projectId) {
-              const dbId = config.firestoreDatabaseId || "(default)";
-              const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/global_notifications`;
-              try {
-                const payload = {
-                  fields: {
-                    title: { stringValue: title },
-                    message: { stringValue: message },
-                    url: { stringValue: url || "" },
-                    image: { stringValue: image || "" },
-                    createdAt: { timestampValue: new Date().toISOString() },
-                    type: { stringValue: 'push_alert' }
-                  }
-                };
-                const restRes = await fetch(urlDoc, {
-                  method: 'POST',
-                  headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}` 
-                  },
-                  body: JSON.stringify(payload)
-                });
-                if (restRes.ok) {
-                  console.log("Successfully wrote global notification via Firestore REST API fallback");
-                } else {
-                  const restErr = await restRes.text();
-                  console.error("Firestore REST API write failed:", restErr);
+          const config = readFirebaseAppletConfig();
+          if (config?.projectId) {
+            const dbId = config.firestoreDatabaseId || "(default)";
+            const urlDoc = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/global_notifications`;
+            try {
+              const payload = {
+                fields: {
+                  title: { stringValue: title },
+                  message: { stringValue: message },
+                  url: { stringValue: url || "" },
+                  image: { stringValue: image || "" },
+                  createdAt: { timestampValue: new Date().toISOString() },
+                  type: { stringValue: 'push_alert' }
                 }
-              } catch (fetchErr) {
-                console.error("Error writing to Firestore REST API:", fetchErr);
-              }
-            }
+              };
+              await fetch(urlDoc, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                body: JSON.stringify(payload)
+              });
+            } catch {}
           }
         }
 
         const tokensSet = new Set<string>();
 
-        // 4a. Fetch from main user profiles with runQuery REST API fallback
         try {
-          const usersSnap = await getAdminDb().collection('users').where('pushNotifications', '==', true).get();
-          usersSnap.forEach(docDoc => {
+          const usersSnap = await adminServices.db.collection('users').where('pushNotifications', '==', true).get();
+          usersSnap.forEach((docDoc: any) => {
             const data = docDoc.data();
             if (data && typeof data.fcmToken === 'string' && data.fcmToken.trim()) {
               tokensSet.add(data.fcmToken.trim());
@@ -2356,117 +2488,17 @@ async function buildExpressApp(): Promise<express.Express> {
               tokensSet.add(data.webFcmToken.trim());
             }
           });
-        } catch (err: any) {
-          console.warn("Users FCM token query via Admin SDK failed, attempting runQuery REST API fallback:", err.message);
-          const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-          if (fs.existsSync(configPath)) {
-            const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-            if (config.projectId) {
-              const dbId = config.firestoreDatabaseId || "(default)";
-              const urlQuery = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents:runQuery`;
-              try {
-                const queryPayload = {
-                  structuredQuery: {
-                    from: [{ collectionId: "users" }],
-                    where: {
-                      fieldFilter: {
-                        field: { fieldPath: "pushNotifications" },
-                        op: "EQUAL",
-                        value: { booleanValue: true }
-                      }
-                    }
-                  }
-                };
-                const restRes = await fetch(urlQuery, {
-                  method: 'POST',
-                  headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}` 
-                  },
-                  body: JSON.stringify(queryPayload)
-                });
-                if (restRes.ok) {
-                  const results: any = await restRes.json();
-                  if (Array.isArray(results)) {
-                    results.forEach((item: any) => {
-                      if (item && item.document && item.document.fields) {
-                        const tokenVal = item.document.fields.fcmToken;
-                        if (tokenVal && tokenVal.stringValue && tokenVal.stringValue.trim()) {
-                          tokensSet.add(tokenVal.stringValue.trim());
-                        }
-                        const webTokenVal = item.document.fields.webFcmToken;
-                        if (webTokenVal && webTokenVal.stringValue && webTokenVal.stringValue.trim()) {
-                          tokensSet.add(webTokenVal.stringValue.trim());
-                        }
-                      }
-                    });
-                    console.log(`Successfully query-fetched users via Firestore REST API, total tokens now: ${tokensSet.size}`);
-                  }
-                } else {
-                  const restErr = await restRes.text();
-                  console.error("runQuery users REST API fallback failed:", restErr);
-                }
-              } catch (queryErr) {
-                console.error("Error making runQuery REST API call for users:", queryErr);
-              }
-            }
-          }
-        }
+        } catch {}
 
-        // 4b. Fetch from collection group 'devices' with runQuery REST API fallback
         try {
-          const devicesSnap = await getAdminDb().collectionGroup('devices').get();
-          devicesSnap.forEach(docDoc => {
+          const devicesSnap = await adminServices.db.collectionGroup('devices').get();
+          devicesSnap.forEach((docDoc: any) => {
             const data = docDoc.data();
             if (data && typeof data.token === 'string' && data.token.trim()) {
               tokensSet.add(data.token.trim());
             }
           });
-        } catch (grpErr: any) {
-          console.warn("Collection group 'devices' query via Admin SDK failed, attempting runQuery REST API fallback:", grpErr.message);
-          const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-          if (fs.existsSync(configPath)) {
-            const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-            if (config.projectId) {
-              const dbId = config.firestoreDatabaseId || "(default)";
-              const urlQuery = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents:runQuery`;
-              try {
-                const queryPayload = {
-                  structuredQuery: {
-                    from: [{ collectionId: "devices", allDescendants: true }]
-                  }
-                };
-                const restRes = await fetch(urlQuery, {
-                  method: 'POST',
-                  headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}` 
-                  },
-                  body: JSON.stringify(queryPayload)
-                });
-                if (restRes.ok) {
-                  const results: any = await restRes.json();
-                  if (Array.isArray(results)) {
-                    results.forEach((item: any) => {
-                      if (item && item.document && item.document.fields) {
-                        const tokenVal = item.document.fields.token;
-                        if (tokenVal && tokenVal.stringValue && tokenVal.stringValue.trim()) {
-                          tokensSet.add(tokenVal.stringValue.trim());
-                        }
-                      }
-                    });
-                    console.log(`Successfully query-fetched devices via collectionGroup REST API, total tokens now: ${tokensSet.size}`);
-                  }
-                } else {
-                  const restErr = await restRes.text();
-                  console.error("runQuery devices REST API fallback failed:", restErr);
-                }
-              } catch (queryErr) {
-                console.error("Error making runQuery REST API call for devices:", queryErr);
-              }
-            }
-          }
-        }
+        } catch {}
 
         tokens = Array.from(tokensSet);
       }
@@ -2479,7 +2511,6 @@ async function buildExpressApp(): Promise<express.Express> {
         });
       }
 
-      // Dispatch FCM notifications in multicast batches (max 500 per request)
       let successCount = 0;
       let failureCount = 0;
       const batchSize = 500;
@@ -2530,17 +2561,9 @@ async function buildExpressApp(): Promise<express.Express> {
           multicastMessage.data.image = image;
         }
 
-        const response = await admin.messaging().sendEachForMulticast(multicastMessage);
+        const response = await adminServices.messaging.sendEachForMulticast(multicastMessage);
         successCount += response.successCount;
         failureCount += response.failureCount;
-
-        if (response.failureCount > 0) {
-          response.responses.forEach((resp, idx) => {
-            if (!resp.success) {
-              console.error(`FCM error sending to token ${batchTokens[idx]}:`, resp.error);
-            }
-          });
-        }
       }
 
       res.json({
@@ -2553,23 +2576,7 @@ async function buildExpressApp(): Promise<express.Express> {
 
     } catch (e: any) {
       console.error("FCM dispatch API error:", e);
-      
-      const isPermissionError = e.message && (
-        e.message.includes("PERMISSION_DENIED") || 
-        e.message.includes("7 PERMISSION_DENIED") ||
-        e.message.includes("credential") ||
-        e.message.includes("permission")
-      );
-      
-      if (isPermissionError) {
-        return res.status(403).json({
-          error: "Permission denied for FCM dispatch.",
-          details: e.message,
-          instruction: "A service account with FCM sending permissions is required in this container environment. Please generate a Service Account JSON in Firebase Console -> Project Settings -> Service Accounts, copy its full content, and paste it under the 'FIREBASE_SERVICE_ACCOUNT_JSON' environment private variable in your AI Studio Settings menu."
-        });
-      }
-
-      res.status(500).json({ error: e.message || "Failed to dispatch push notifications." });
+      res.status(503).json({ error: e.message || "Failed to dispatch push notifications." });
     }
   });
 
@@ -2813,20 +2820,19 @@ async function buildExpressApp(): Promise<express.Express> {
       res.send(xml);
     } catch (e: any) {
       try {
-        const distStaticPath = path.resolve(process.cwd(), "dist", "sitemap.xml");
-        if (fs.existsSync(distStaticPath)) {
+        const staticSitemap =
+          resolveAppPath("dist", "sitemap.xml") ||
+          resolveAppPath("public", "sitemap.xml");
+        if (staticSitemap && fs.existsSync(staticSitemap)) {
           res.header("Content-Type", "application/xml; charset=utf-8");
-          return res.sendFile(distStaticPath);
-        }
-        const publicStaticPath = path.resolve(process.cwd(), "public", "sitemap.xml");
-        if (fs.existsSync(publicStaticPath)) {
-          res.header("Content-Type", "application/xml; charset=utf-8");
-          return res.sendFile(publicStaticPath);
+          res.header("Cache-Control", "public, max-age=1800, s-maxage=1800");
+          return res.status(200).sendFile(staticSitemap);
         }
       } catch (fallbackError) {
         console.error("Static sitemap fallback serve failed:", fallbackError);
       }
-      res.status(500).send("Error generating sitemap");
+      res.setHeader("Retry-After", "30");
+      return res.status(503).send("Sitemap temporarily unavailable");
     }
   });
 
@@ -2840,20 +2846,19 @@ async function buildExpressApp(): Promise<express.Express> {
       res.send(xml);
     } catch (e: any) {
       try {
-        const distStaticPath = path.resolve(process.cwd(), "dist", "sitemap-news.xml");
-        if (fs.existsSync(distStaticPath)) {
+        const staticNewsSitemap =
+          resolveAppPath("dist", "sitemap-news.xml") ||
+          resolveAppPath("public", "sitemap-news.xml");
+        if (staticNewsSitemap && fs.existsSync(staticNewsSitemap)) {
           res.header("Content-Type", "application/xml; charset=utf-8");
-          return res.sendFile(distStaticPath);
-        }
-        const publicStaticPath = path.resolve(process.cwd(), "public", "sitemap-news.xml");
-        if (fs.existsSync(publicStaticPath)) {
-          res.header("Content-Type", "application/xml; charset=utf-8");
-          return res.sendFile(publicStaticPath);
+          res.header("Cache-Control", "public, max-age=1800, s-maxage=1800");
+          return res.status(200).sendFile(staticNewsSitemap);
         }
       } catch (fallbackError) {
         console.error("Static news sitemap fallback serve failed:", fallbackError);
       }
-      res.status(500).send("Error generating news sitemap");
+      res.setHeader("Retry-After", "30");
+      return res.status(503).send("News sitemap temporarily unavailable");
     }
   });
 
@@ -2864,9 +2869,14 @@ async function buildExpressApp(): Promise<express.Express> {
         return res.status(400).json({ error: "Name of the listing is required" });
       }
 
+      const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim();
+      if (!geminiApiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY is not configured." });
+      }
+
       const { GoogleGenAI, Type } = await import('@google/genai');
       const ai = new GoogleGenAI({ 
-        apiKey: process.env.GEMINI_API_KEY,
+        apiKey: geminiApiKey,
         httpOptions: {
           headers: {
             'User-Agent': 'aistudio-build',
@@ -3058,7 +3068,8 @@ CRITICAL: Return only the JSON object representation, with no leading or trailin
  
       const text = response.text;
       if (!text) {
-        return res.status(500).json({ error: "Received empty response from AI model" });
+        res.setHeader("Retry-After", "30");
+        return res.status(503).json({ error: "Received empty response from AI model" });
       }
  
       console.log(`AI listing fetch success using model: ${usedModel}, search: ${usedSearch}. Result:`, text);
@@ -3122,7 +3133,8 @@ CRITICAL: Return only the JSON object representation, with no leading or trailin
         return res.json(fallbackResult);
       } catch (fallbackErr: any) {
         console.error("Local smart fallback also failed:", fallbackErr);
-        return res.status(500).json({ error: "Failed to fetch listing info via AI and fallback failed" });
+        res.setHeader("Retry-After", "30");
+        return res.status(503).json({ error: "Failed to fetch listing info via AI and fallback failed" });
       }
     }
   });
@@ -3190,9 +3202,14 @@ CRITICAL: Return only the JSON object representation, with no leading or trailin
         });
       }
 
+      const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim();
+      if (!geminiApiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY is not configured." });
+      }
+
       const { GoogleGenAI, Type } = await import('@google/genai');
       const ai = new GoogleGenAI({ 
-        apiKey: process.env.GEMINI_API_KEY,
+        apiKey: geminiApiKey,
         httpOptions: {
           headers: {
             'User-Agent': 'aistudio-build',
@@ -3572,22 +3589,20 @@ IMPORTANT REQUIRED RULES:
       const adminUser = await requireAdminAuth(req, res);
       if (!adminUser) return;
 
-      const { GoogleGenAI } = await import('@google/genai');
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      
-      // We need to initialize firebase admin or use the client SDK
-      // Since we don't have admin SDK, we can just read the firebase config and use client SDK
-      const fs = await import('fs');
-      const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-      if (!fs.existsSync(configPath)) {
-        return res.status(400).json({ error: "Firebase configuration file not found" });
+      const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim();
+      if (!geminiApiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY is not configured." });
       }
-      const { initializeApp } = await import('firebase/app');
-      const { getFirestore, collection, getDocs, query, orderBy, limit, updateDoc, doc } = await import('firebase/firestore');
+
+      const { GoogleGenAI } = await import('@google/genai');
+      const ai = new GoogleGenAI({ apiKey: geminiApiKey });
       
-      const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const fbApp = initializeApp(firebaseConfig, 'server-app');
-      const db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
+      const fb = await ensureFirebaseDb();
+      if (!fb) {
+        return res.status(503).json({ error: "Firebase configuration unavailable" });
+      }
+      const { db, utils } = fb;
+      const { collection, getDocs, query, orderBy, limit, updateDoc, doc } = utils;
 
       const q = query(collection(db, 'listings'), orderBy('createdAt', 'desc'), limit(15));
       const snap = await getDocs(q);
@@ -3639,7 +3654,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       res.json({ status: "ok", updated });
     } catch (e: any) {
       console.error(e);
-      res.status(500).json({ error: e.message });
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: e.message || "Service temporarily unavailable" });
     }
   });
 
@@ -4291,11 +4307,16 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       isNotFound = true;
     }
 
-    // Use unified ensureFirebaseDb helper to retrieve Firestore connection
+    // Use unified ensureFirebaseDb helper to retrieve Firestore connection (works even via sitemap fallback when db is null)
     const fb = await ensureFirebaseDb();
-    if (!isGone && !isNotFound && fb) {
-      const db = fb.db;
-      const { collection, getDocs, doc, getDoc, query, where } = fb.utils;
+    const db = fb?.db;
+    const collection = fb?.utils?.collection;
+    const getDocs = fb?.utils?.getDocs;
+    const doc = fb?.utils?.doc;
+    const getDoc = fb?.utils?.getDoc;
+    const query = fb?.utils?.query;
+    const where = fb?.utils?.where;
+    if (!isGone && !isNotFound) {
       
       // Home Page Pre-fetch (parallel Firestore queries + 60-second server memory cache)
       if (pathParts.length === 0) {
@@ -4538,7 +4559,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           }
         } else if (p0 === 'go') {
           let foundShortLink = false;
-          if (Date.now() >= firestoreQuotaCooldownUntil) {
+          if (db && doc && getDoc && Date.now() >= firestoreQuotaCooldownUntil) {
             try {
               const linkRef = doc(db, 'short_links', p1);
               const linkSnap = await getDoc(linkRef);
@@ -4567,7 +4588,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               cachedNews.find((n: any) => n.id === p1 || String(n.slug || '').toLowerCase() === p1.toLowerCase()) ||
               null;
 
-            if (!data && Date.now() >= firestoreQuotaCooldownUntil) {
+            if (!data && db && doc && getDoc && query && collection && where && getDocs && Date.now() >= firestoreQuotaCooldownUntil) {
               try {
                 const newsDocRef = doc(db, 'news', p1);
                 const newsDocSnap = await getDoc(newsDocRef);
@@ -4578,8 +4599,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
                   const snap = await getDocs(q);
                   if (!snap.empty) {
                     const candidates = snap.docs
-                      .map(d => ({ id: d.id, ...d.data() } as any))
-                      .sort((a, b) => {
+                      .map((d: any) => ({ id: d.id, ...d.data() } as any))
+                      .sort((a: any, b: any) => {
                         if (a.isApproved === true && b.isApproved !== true) return -1;
                         if (a.isApproved !== true && b.isApproved === true) return 1;
                         return Math.max(parseFirestoreTimestamp(b.updatedAt), parseFirestoreTimestamp(b.publishDate), parseFirestoreTimestamp(b.createdAt)) -
@@ -4610,7 +4631,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               }
             }
 
-            if (!data && !isGone && Date.now() >= firestoreQuotaCooldownUntil) {
+            if (!data && !isGone && db && doc && getDoc && Date.now() >= firestoreQuotaCooldownUntil) {
               try {
                 const visitedSlugs = new Set<string>([p1.toLowerCase()]);
                 let currentSlug = p1.toLowerCase();
@@ -4702,7 +4723,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               cachedListings.find((l: any) => l.id === p1 || String(l.slug || '').toLowerCase() === p1.toLowerCase()) ||
               null;
 
-            if (!data && Date.now() >= firestoreQuotaCooldownUntil) {
+            if (!data && db && doc && getDoc && query && collection && where && getDocs && Date.now() >= firestoreQuotaCooldownUntil) {
               try {
                 const listingDocRef = doc(db, 'listings', p1);
                 const listingDocSnap = await getDoc(listingDocRef);
@@ -4713,8 +4734,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
                   const snap = await getDocs(q);
                   if (!snap.empty) {
                     const candidates = snap.docs
-                      .map(d => ({ id: d.id, ...d.data() } as any))
-                      .sort((a, b) => {
+                      .map((d: any) => ({ id: d.id, ...d.data() } as any))
+                      .sort((a: any, b: any) => {
                         if (a.isApproved === true && b.isApproved !== true) return -1;
                         if (a.isApproved !== true && b.isApproved === true) return 1;
                         return Math.max(parseFirestoreTimestamp(b.updatedAt), parseFirestoreTimestamp(b.createdAt)) -
@@ -4746,7 +4767,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               }
             }
 
-            if (!data && !isGone && Date.now() >= firestoreQuotaCooldownUntil) {
+            if (!data && !isGone && db && doc && getDoc && Date.now() >= firestoreQuotaCooldownUntil) {
               try {
                 const visitedSlugs = new Set<string>([p1.toLowerCase()]);
                 let currentSlug = p1.toLowerCase();
@@ -4823,7 +4844,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           try {
             const cachedItems = p0 === 'listings' ? await getCachedListingsData() : await getCachedNewsData();
             const foundInCache = cachedItems.some((item: any) => item.id === docId || String(item.slug || '').toLowerCase() === docId.toLowerCase());
-            if (!foundInCache && Date.now() >= firestoreQuotaCooldownUntil) {
+            if (!foundInCache && db && doc && getDoc && Date.now() >= firestoreQuotaCooldownUntil) {
               const dSnap = await getDoc(doc(db, p0, docId));
               if (!dSnap.exists()) {
                 isNotFound = true;
@@ -5190,9 +5211,19 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     }
   }
 
+  function resolvePrerenderedStaticHtmlPath(rawUrlPath: string): string | null {
+    const clean = String(rawUrlPath || "/").split("?")[0].split("#")[0];
+    const segments = clean.split("/").filter((s) => s && s !== "." && s !== "..");
+    if (segments.length === 0) {
+      return resolveAppPath("dist", "index.html");
+    }
+    return resolveAppPath("dist", ...segments, "index.html");
+  }
+
   // Vite middleware for local development only (never in production or Vercel serverless)
   if (process.env.NODE_ENV !== "production" && process.env.VERCEL !== "1") {
-    const { createServer: createViteServer } = await import("vite");
+    const viteModuleName = "vite";
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ viteModuleName);
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
       appType: "custom",
@@ -5259,8 +5290,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     });
 
   } else {
-    const distPath = resolveAppPath("dist") || path.join(process.cwd(), "dist");
-    if (fs.existsSync(distPath)) {
+    const distPath = resolveAppPath("dist");
+    if (distPath && process.env.VERCEL !== "1") {
       app.use(express.static(distPath, {
         index: false,
         redirect: false,
@@ -5283,12 +5314,26 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         return res.status(404).json({ error: "API route not found" });
       }
       try {
-        const spaPath = resolveAppPath("dist", "template.spa.html") || path.join(distPath, "template.spa.html");
-        const indexPath = fs.existsSync(spaPath)
-          ? spaPath
-          : (resolveAppPath("dist", "index.html") || path.join(distPath, "index.html"));
+        const indexPath =
+          resolveAppPath("dist", "template.spa.html") ||
+          resolveAppPath("dist", "index.html") ||
+          resolveAppPath("index.html");
+
+        if (!indexPath) {
+          const staticRouteHtml = resolvePrerenderedStaticHtmlPath(req.path);
+          if (staticRouteHtml) {
+            applyHtmlCacheHeaders(res, req.path, false);
+            return res.status(200).sendFile(staticRouteHtml);
+          }
+          res.setHeader("Retry-After", "30");
+          return res.status(503).type("text/html; charset=utf-8").send(
+            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Temporarily Unavailable | Halal Ottawa</title></head><body><main style=\"font-family:system-ui,sans-serif;max-width:600px;margin:4rem auto;padding:1rem\"><h1>Service Temporarily Unavailable</h1><p>Please refresh in a few moments.</p></main></body></html>"
+          );
+        }
+
         const template = fs.readFileSync(indexPath, "utf-8");
         const result = await getInjectedHTML(template, req.path, req);
+
         if (result.redirectUrl) {
           const reqHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
           const isLocal = reqHost === "localhost" || reqHost === "127.0.0.1";
@@ -5299,16 +5344,34 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           res.redirect(301, dest);
           return;
         }
-        applyHtmlCacheHeaders(res, req.path, result.isNotFound, result.robotsHeader);
-        res.status(result.statusCode || (result.isNotFound ? 404 : 200)).set({ "Content-Type": "text/html" }).send(result.html);
-      } catch (err) {
-        console.error("Error serving index.html:", err);
-        const fallbackIndex = resolveAppPath("dist", "index.html") || path.join(distPath, "index.html");
-        if (fs.existsSync(fallbackIndex)) {
-          res.sendFile(fallbackIndex);
-        } else {
-          res.status(500).send("Internal Server Error");
+
+        // If data could not be read from Firestore OR sitemap fallback (e.g. cold empty state returned false 404/empty),
+        // serve the prerendered static HTML for that route with 200 if present, or 503 + Retry-After (never 500).
+        if (result.isNotFound && lastListingsSource === "none" && result.statusCode !== 410) {
+          const staticRouteHtml = resolvePrerenderedStaticHtmlPath(req.path);
+          if (staticRouteHtml) {
+            applyHtmlCacheHeaders(res, req.path, false);
+            return res.status(200).sendFile(staticRouteHtml);
+          }
+          res.setHeader("Retry-After", "30");
+          return res.status(503).type("text/html; charset=utf-8").send(
+            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Temporarily Unavailable | Halal Ottawa</title></head><body><main style=\"font-family:system-ui,sans-serif;max-width:600px;margin:4rem auto;padding:1rem\"><h1>Service Temporarily Unavailable</h1><p>Please refresh in a few moments.</p></main></body></html>"
+          );
         }
+
+        applyHtmlCacheHeaders(res, req.path, result.isNotFound, result.robotsHeader);
+        return res.status(result.statusCode || (result.isNotFound ? 404 : 200)).set({ "Content-Type": "text/html; charset=utf-8" }).send(result.html);
+      } catch (err) {
+        console.error("Error serving SSR page, falling back to prerendered HTML or 503:", err);
+        const staticRouteHtml = resolvePrerenderedStaticHtmlPath(req.path) || resolveAppPath("dist", "index.html");
+        if (staticRouteHtml) {
+          applyHtmlCacheHeaders(res, req.path, false);
+          return res.status(200).sendFile(staticRouteHtml);
+        }
+        res.setHeader("Retry-After", "30");
+        return res.status(503).type("text/html; charset=utf-8").send(
+          "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Temporarily Unavailable | Halal Ottawa</title></head><body><main style=\"font-family:system-ui,sans-serif;max-width:600px;margin:4rem auto;padding:1rem\"><h1>Service Temporarily Unavailable</h1><p>Please refresh in a few moments.</p></main></body></html>"
+        );
       }
     });
   }
