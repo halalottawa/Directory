@@ -367,6 +367,12 @@ async function getCachedListingsData(): Promise<any[]> {
       const snap = await utils.getDocs(
         utils.query(utils.collection(db, 'listings'), utils.where('isApproved', '==', true))
       );
+      // When Firestore is unreachable, the client SDK can resolve with an EMPTY snapshot from its
+      // local cache instead of throwing. Treat that as a failed read so the sitemap fallback is used
+      // (otherwise every listing page would return a false 404 to Googlebot).
+      if (snap.metadata?.fromCache || snap.empty) {
+        throw new Error('Firestore listings read returned cached/empty snapshot (offline?)');
+      }
       lastFirestoreClientReadOk = true;
       const items = deduplicateListingsByCanonicalUrl(
         snap.docs
@@ -423,6 +429,9 @@ async function getCachedNewsData(): Promise<any[]> {
       const snap = await utils.getDocs(
         utils.query(utils.collection(db, 'news'), utils.where('isApproved', '==', true), utils.limit(50))
       );
+      if (snap.metadata?.fromCache || snap.empty) {
+        throw new Error('Firestore news read returned cached/empty snapshot (offline?)');
+      }
       lastFirestoreClientReadOk = true;
       const items = snap.docs
         .map((docItem: any) => ({ id: docItem.id, ...docItem.data() }))
