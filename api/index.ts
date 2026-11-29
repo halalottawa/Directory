@@ -1,9 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import serverless from "serverless-http";
-import { createApp } from "../server";
+// Load the esbuild-bundled server (dist/server.cjs, produced by `npm run build`).
+// Importing "../server" directly fails on Vercel: package.json is "type": "module",
+// and native Node ESM cannot resolve extensionless imports (ERR_MODULE_NOT_FOUND).
+// @ts-ignore - generated at build time
+import serverBundle from "../dist/server.cjs";
+const createApp: () => Promise<any> = (serverBundle as any).createApp;
 
-let cachedApp: Awaited<ReturnType<typeof createApp>> | null = null;
+let cachedApp: any = null;
 let cachedLambdaHandler: ReturnType<typeof serverless> | null = null;
 
 function resolveStaticHtmlFallback(rawUrl: string | undefined): string | null {
