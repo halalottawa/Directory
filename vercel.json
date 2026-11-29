@@ -3,23 +3,29 @@
   "functions": {
     "api/index.ts": {
       "includeFiles": "{dist/template.spa.html,dist/index.html,dist/**/*.html,firebase-applet-config.json,redirects.json,public/*.txt,public/*.xml}",
-      "excludeFiles": "{public/uploads/**,dist/uploads/**,dist/assets/**,public/assets/**,scripts/**,android/**,**/*.map,**/*.d.ts,**/*.test.*,**/*.spec.*,**/puppeteer*,**/chromium*,**/@sparticuz/**,**/node_modules/sharp/**,**/node_modules/@img/**,**/node_modules/vite/**,**/node_modules/@vitejs/**,**/node_modules/@tailwindcss/**,**/node_modules/tailwindcss/**,**/node_modules/lightningcss*/**,**/node_modules/esbuild/**,**/node_modules/@esbuild/**,**/node_modules/rollup/**,**/node_modules/@rollup/**,**/node_modules/tsx/**,**/node_modules/typescript/**,**/node_modules/terser/**,**/node_modules/lucide-react/**,**/node_modules/date-fns/**,**/node_modules/leaflet/**,**/node_modules/react*/**,**/node_modules/framer-motion/**,**/node_modules/motion*/**,**/node_modules/@firebase/auth*/**,**/node_modules/@firebase/database*/**,**/node_modules/@firebase/ai/**,**/node_modules/@firebase/storage*/**,**/node_modules/@firebase/messaging*/**,**/node_modules/@firebase/analytics*/**,**/node_modules/@firebase/remote-config*/**,**/node_modules/@firebase/performance*/**,**/node_modules/@firebase/app-check*/**,**/node_modules/@firebase/functions*/**,**/node_modules/@firebase/data-connect/**,**/node_modules/@firebase/*-compat/**}"
+      "excludeFiles": "{public/uploads/**,dist/uploads/**,dist/assets/**,public/assets/**,scripts/**,android/**,**/*.map,**/node_modules/{sharp,@img,vite,@vitejs,esbuild,@esbuild,rollup,@rollup,typescript,terser,tailwindcss,@tailwindcss,lightningcss*}/**}"
     }
   },
   "routes": [
     {
       "src": "^/assets/(.*)$",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
       "continue": true
     },
     {
       "src": "^/fonts/(.*)$",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
       "continue": true
     },
     {
       "src": "^/uploads/(.*)$",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
       "continue": true
     },
     {
@@ -32,7 +38,12 @@
     },
     {
       "src": "^/$",
-      "has": [{ "type": "query", "key": "p" }],
+      "has": [
+        {
+          "type": "query",
+          "key": "p"
+        }
+      ],
       "dest": "/api/index"
     },
     {
@@ -89,17 +100,23 @@
     },
     {
       "src": "^/(sitemap\\.xml|sitemap-news\\.xml)$",
-      "headers": { "x-vercel-enable-rewrite-caching": "1" },
+      "headers": {
+        "x-vercel-enable-rewrite-caching": "1"
+      },
       "dest": "/api/index"
     },
     {
       "src": "^/(listings|restaurants|mosques|organizations|grocery|clothing|schools|butchers)$",
-      "headers": { "x-vercel-enable-rewrite-caching": "1" },
+      "headers": {
+        "x-vercel-enable-rewrite-caching": "1"
+      },
       "dest": "/api/index"
     },
     {
       "src": "^/(?:restaurants|mosques|organizations|grocery|clothing|schools|butchers|news)/(.*)$",
-      "headers": { "x-vercel-enable-rewrite-caching": "1" },
+      "headers": {
+        "x-vercel-enable-rewrite-caching": "1"
+      },
       "dest": "/api/index"
     },
     {
@@ -111,7 +128,9 @@
     },
     {
       "src": "^/(.*)$",
-      "headers": { "x-vercel-enable-rewrite-caching": "1" },
+      "headers": {
+        "x-vercel-enable-rewrite-caching": "1"
+      },
       "dest": "/api/index"
     }
   ]
