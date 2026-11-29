@@ -15,6 +15,7 @@ import { Helmet } from 'react-helmet-async';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
+import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
   getImageUrl,
   getImageSrcSet,
@@ -85,6 +86,14 @@ function consumeInitialHomeData(): any {
     const data = (window as any).__INITIAL_DATA__ || null;
     if (data?.settings) {
       (window as any).__INITIAL_SETTINGS__ = data.settings;
+    }
+    if (Array.isArray(data?.listings) && data.listings.length > 0) {
+      saveSSREmbeddedData('/', {
+        listings: data.listings,
+        totalCount: data.listings.length,
+        page: 1,
+        isPartial: true,
+      });
     }
     delete (window as any).__INITIAL_DATA__;
     delete (window as any).__INITIAL_ROUTE_TYPE__;

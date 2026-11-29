@@ -240,3 +240,80 @@ export const formatAddressWithoutProvinceAndPostalCode = (address: string): stri
     
   return cleaned;
 };
+
+export interface ValidatedPhoneDisplay {
+  display: string;
+  telHref: string;
+  digits: string;
+}
+
+/**
+ * Display-layer phone validator for North American numbers.
+ * Rejects malformed numbers (e.g. "(6130) 416-0507", wrong digit counts, letters, invalid NANP area/exchange).
+ */
+export const parseValidPhone = (rawPhone?: string | null): ValidatedPhoneDisplay | null => {
+  if (!rawPhone || typeof rawPhone !== 'string') return null;
+  const trimmed = rawPhone.trim();
+  if (!trimmed) return null;
+  if (/[a-zA-Z]/.test(trimmed)) return null;
+
+  // Reject malformed parenthesized area codes like "(6130) 416-0507"
+  const parenGroups = trimmed.match(/\(([^)]*)\)/g);
+  if (parenGroups) {
+    for (const grp of parenGroups) {
+      const grpDigits = grp.replace(/\D/g, '');
+      if (grpDigits.length !== 3) return null;
+    }
+  }
+
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length === 10) {
+    if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(digits)) return null;
+    return {
+      display: trimmed,
+      telHref: `tel:+1${digits}`,
+      digits,
+    };
+  }
+  if (digits.length === 11 && digits.startsWith('1')) {
+    if (!/^1[2-9]\d{2}[2-9]\d{6}$/.test(digits)) return null;
+    return {
+      display: trimmed,
+      telHref: `tel:+${digits}`,
+      digits,
+    };
+  }
+
+  return null;
+};
+
+export const getDisplayPhone = (rawPhone?: string | null): ValidatedPhoneDisplay | null => {
+  return parseValidPhone(rawPhone);
+};
+
+export type ContactDataIssueType = 'malformed_phone' | 'missing_phone' | 'missing_website';
+
+export interface ListingContactIssue {
+  type: ContactDataIssueType;
+  label: string;
+}
+
+export const getListingContactIssues = (listing: any): ListingContactIssue[] => {
+  if (!listing) return [];
+  const issues: ListingContactIssue[] = [];
+  const rawPhone = typeof listing.phoneNumber === 'string' ? listing.phoneNumber.trim() : '';
+  const rawWebsite = typeof listing.website === 'string' ? listing.website.trim() : '';
+
+  if (!rawPhone) {
+    issues.push({ type: 'missing_phone', label: 'Missing phone' });
+  } else if (!parseValidPhone(rawPhone)) {
+    issues.push({ type: 'malformed_phone', label: 'Malformed phone' });
+  }
+
+  if (!rawWebsite) {
+    issues.push({ type: 'missing_website', label: 'Missing website' });
+  }
+
+  return issues;
+};
+

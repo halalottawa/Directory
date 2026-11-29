@@ -4,6 +4,7 @@ import {
   getListingUrl,
   normalizeCategoryToSlug,
   formatAddressWithoutProvinceAndPostalCode,
+  getDisplayPhone,
 } from './url';
 import { getExcerpt, getPlainText } from './textUtils';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
@@ -716,10 +717,7 @@ export function buildListingStructuredData(
     isPlace && hasAccurateGeoCoordinates(listing.lat, listing.lng, Boolean(postalAddress));
   const areaServed = buildAreaServedSchema(listing.address, listing.suburb);
 
-  const phone =
-    typeof listing.phoneNumber === 'string' && listing.phoneNumber.trim() !== ''
-      ? listing.phoneNumber.trim()
-      : undefined;
+  const phone = getDisplayPhone(listing.phoneNumber)?.display;
   const email =
     isOrganizationCompatibleSchemaType(schemaType) &&
     typeof listing.email === 'string' &&

@@ -10,9 +10,15 @@ import { buildCategoryStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { SEO } from '../components/SEO';
 import { NotFound } from './NotFound';
-import { isAppWrapper } from '../utils/platform';
+import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getNeighborhoodFromAddress } from '../utils/geo';
 import { getCategoryPageMeta } from '../utils/categoryMeta';
+import {
+  getSSREmbeddedForPath,
+  getSSREmbeddedMatchingListings,
+  saveSSREmbeddedData,
+  SSREmbeddedEntry,
+} from '../utils/ssrStateCache';
 
 const ListingDetail = React.lazy(() => import('./ListingDetail').then(m => ({ default: m.ListingDetail })));
 
@@ -65,6 +71,116 @@ const LOCATION_BOUNDARIES: Record<string, {
 
 const normalizeCompare = (val: string): string =>
   String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/&/g, '').replace(/\s+/g, ' ');
+
+const normalizePathKey = (rawPath: string): string => {
+  const clean = String(rawPath || '/').split('?')[0].split('#')[0].trim().toLowerCase();
+  if (!clean || clean === '/') return '/';
+  return clean.length > 1 && clean.endsWith('/') ? clean.slice(0, -1) : clean;
+};
+
+const matchesCategoryFilter = (
+  listing: Listing | any,
+  formattedCategory: string,
+  isLocationCategory: boolean
+): boolean => {
+  if (!listing || isListingClosedOrDeleted(listing)) return false;
+  const listingCategories = Array.isArray(listing.category)
+    ? listing.category
+    : listing.category
+    ? [listing.category]
+    : [];
+
+  if (isLocationCategory) {
+    const computedNeighborhood = getNeighborhoodFromAddress(listing.address || '', listing.suburb || '');
+    const matchesLocation = normalizeCompare(computedNeighborhood || '') === normalizeCompare(formattedCategory);
+    const isRestaurant = listingCategories.some((cat: any) => {
+      const norm = normalizeCompare(String(cat));
+      return norm === 'restaurants' || norm === 'bakery' || norm === 'cafe' || norm === 'dessert';
+    });
+    return matchesLocation && isRestaurant;
+  }
+
+  const targetNorm = normalizeCompare(formattedCategory);
+  if (!targetNorm || targetNorm === 'listings' || targetNorm === 'all') return true;
+
+  const listingTypes = Array.isArray(listing.types) ? listing.types : listing.types ? [listing.types] : [];
+  const listingCuisines = Array.isArray(listing.cuisine) ? listing.cuisine : listing.cuisine ? [listing.cuisine] : [];
+
+  const matchVal = (val: any) => {
+    const norm = normalizeCompare(String(val));
+    return (
+      norm === targetNorm ||
+      (targetNorm === 'cafes' && norm === 'cafe') ||
+      (targetNorm === 'cafe' && norm === 'cafes') ||
+      (targetNorm === 'afghani' && norm === 'afghan') ||
+      (targetNorm === 'afghan' && norm === 'afghani') ||
+      (targetNorm === 'sandwiches' && norm === 'sandwiches subs') ||
+      (targetNorm === 'sandwiches subs' && norm === 'sandwiches') ||
+      (targetNorm === 'smoothies' && norm === 'juice smoothies') ||
+      (targetNorm === 'juice smoothies' && norm === 'smoothies')
+    );
+  };
+
+  return (
+    listingCategories.some(matchVal) ||
+    listingTypes.some(matchVal) ||
+    listingCuisines.some(matchVal)
+  );
+};
+
+const parseListingTime = (val: any): number => {
+  if (!val) return 0;
+  if (typeof val === 'number') return val;
+  if (typeof val.toDate === 'function') return val.toDate().getTime();
+  if (typeof val.seconds === 'number') return val.seconds * 1000;
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+};
+
+const computeFilterCountsFromListings = (listings: any[]) => {
+  const combined = [...listings, ...DEMO_LISTINGS].filter((l) => !isListingClosedOrDeleted(l));
+  const nCounts: Record<string, number> = {
+    orleans: 0,
+    kanata: 0,
+    barrhaven: 0,
+    downtown: 0,
+  };
+  const tCounts: Record<string, number> = {};
+  for (const item of LISTING_TYPES) tCounts[item] = 0;
+  const cCounts: Record<string, number> = {};
+  for (const item of CUISINES) cCounts[item] = 0;
+
+  for (const l of combined) {
+    const cats = Array.isArray(l.category) ? l.category : l.category ? [l.category] : [];
+    const isRestaurant = cats.some((cat: any) => String(cat).toLowerCase() === 'restaurants');
+    if (isRestaurant) {
+      const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
+      if (computedNeighborhood && nCounts[computedNeighborhood] !== undefined) {
+        nCounts[computedNeighborhood]++;
+      }
+    }
+
+    const types = Array.isArray(l.types) ? l.types : l.types ? [l.types] : [];
+    for (const item of LISTING_TYPES) {
+      if (types.includes(item as any) || cats.includes(item as any)) {
+        tCounts[item] = (tCounts[item] || 0) + 1;
+      }
+    }
+
+    const cuisines = Array.isArray(l.cuisine) ? l.cuisine : l.cuisine ? [l.cuisine] : [];
+    for (const item of CUISINES) {
+      if (cuisines.includes(item as any) || cats.includes(item as any)) {
+        cCounts[item] = (cCounts[item] || 0) + 1;
+      }
+    }
+  }
+
+  return {
+    neighborhoods: nCounts,
+    types: tCounts,
+    cuisines: cCounts,
+  };
+};
 
 const getCleanCategoriesAndTags = (listing: any) => {
   const findCanonical = (val: string, list: readonly any[]): string | undefined => {
@@ -137,32 +253,67 @@ export const CategoryListings: React.FC = () => {
   const pageTitle = meta.title;
   const seoDescription = meta.description;
 
-  const [hasValidSSRData] = useState(() => {
-    return (
+  const currentPathKey = normalizePathKey(meta.canonicalPath || pathname);
+
+  const [initialBootstrap] = useState<{
+    pathKey: string;
+    listings: Listing[];
+    introText: string;
+    ssrMeta: SSREmbeddedEntry;
+  } | null>(() => {
+    if (
       typeof window !== 'undefined' &&
       ((window as any).__INITIAL_ROUTE_TYPE__ === 'category' || (window as any).__INITIAL_ROUTE_TYPE__ === 'location') &&
       Array.isArray((window as any).__INITIAL_DATA__?.listings)
-    );
-  });
-
-  const initialSSRGuardRef = useRef<boolean>(hasValidSSRData);
-
-  const [introText, setIntroText] = useState<string>(() => {
-    if (hasValidSSRData && typeof (window as any).__INITIAL_DATA__?.introText === 'string') {
-      return (window as any).__INITIAL_DATA__.introText;
-    }
-    return '';
-  });
-
-  const [rawListings, setRawListings] = useState<Listing[]>(() => {
-    if (hasValidSSRData) {
-      const initListings = (window as any).__INITIAL_DATA__.listings;
+    ) {
+      const initData = (window as any).__INITIAL_DATA__;
+      const initPathKey = initData.categoryPath ? normalizePathKey(initData.categoryPath) : currentPathKey;
+      const entry: SSREmbeddedEntry = {
+        listings: initData.listings,
+        totalCount: typeof initData.totalCount === 'number' ? initData.totalCount : initData.listings.length,
+        page: typeof initData.page === 'number' ? initData.page : 1,
+        isPartial: Boolean(initData.isPartial),
+        filterCounts: initData.filterCounts,
+        introText: typeof initData.introText === 'string' ? initData.introText : '',
+      };
+      saveSSREmbeddedData(initPathKey, entry);
       delete (window as any).__INITIAL_DATA__;
       delete (window as any).__INITIAL_ROUTE_TYPE__;
-      return initListings;
+      if (initPathKey === currentPathKey) {
+        return {
+          pathKey: initPathKey,
+          listings: entry.listings,
+          introText: entry.introText || '',
+          ssrMeta: entry,
+        };
+      }
     }
-    return [];
+    const existingSSR = getSSREmbeddedForPath(currentPathKey);
+    if (existingSSR) {
+      return {
+        pathKey: currentPathKey,
+        listings: existingSSR.listings,
+        introText: existingSSR.introText || '',
+        ssrMeta: existingSSR,
+      };
+    }
+    return null;
   });
+
+  const initialSSRPathRef = useRef<string | null>(initialBootstrap ? initialBootstrap.pathKey : null);
+
+  const [introText, setIntroText] = useState<string>(() => initialBootstrap?.introText || '');
+  const [loadedPathKey, setLoadedPathKey] = useState<string>(() => initialBootstrap?.pathKey || '');
+  const [ssrMeta, setSsrMeta] = useState<SSREmbeddedEntry | null>(() => initialBootstrap?.ssrMeta || null);
+  const [apiFilterCounts, setApiFilterCounts] = useState<SSREmbeddedEntry['filterCounts'] | null>(
+    () => initialBootstrap?.ssrMeta?.filterCounts || null
+  );
+  const [rawListings, setRawListings] = useState<Listing[]>(() => initialBootstrap?.listings || []);
+  const [fetchStatus, setFetchStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(() =>
+    initialBootstrap ? 'success' : 'loading'
+  );
+  const [retryToken, setRetryToken] = useState(0);
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [showBoundaryDetails, setShowBoundaryDetails] = useState(true);
@@ -198,8 +349,39 @@ export const CategoryListings: React.FC = () => {
     if (!isValidCategory) return;
 
     let active = true;
-    fetch('/api/category-intros')
-      .then((r) => (r.ok ? r.json() : null))
+    const isInitialSSRMatch = initialSSRPathRef.current === currentPathKey;
+    if (isInitialSSRMatch) {
+      initialSSRPathRef.current = null;
+    }
+
+    const cachedSSR = getSSREmbeddedForPath(currentPathKey);
+    const canHydrateDirectlyFromSSR = Boolean(
+      cachedSSR &&
+        cachedSSR.listings.length > 0 &&
+        !user &&
+        !searchQuery.trim() &&
+        retryToken === 0 &&
+        (!cachedSSR.isPartial || currentPage === (cachedSSR.page || 1))
+    );
+
+    if (canHydrateDirectlyFromSSR && cachedSSR) {
+      setRawListings(cachedSSR.listings);
+      setLoadedPathKey(currentPathKey);
+      setSsrMeta(cachedSSR);
+      if (cachedSSR.filterCounts) {
+        setApiFilterCounts(cachedSSR.filterCounts);
+      }
+      if (cachedSSR.introText) {
+        setIntroText(cachedSSR.introText);
+      }
+      setFetchStatus('success');
+      return () => {
+        active = false;
+      };
+    }
+
+    fetch(getApiUrl('/api/category-intros'))
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((d) => {
         if (!active || !d?.intros) return;
         const nextIntro = typeof d.intros[meta.canonicalPath] === 'string' ? d.intros[meta.canonicalPath] : '';
@@ -207,166 +389,231 @@ export const CategoryListings: React.FC = () => {
       })
       .catch(() => {});
 
-    // Guard: skip redundant Firestore fetch if valid SSR-provided data exists for this route and user is not logged in
-    if (initialSSRGuardRef.current && !user) {
-      initialSSRGuardRef.current = false;
-      return () => { active = false; };
-    }
-    initialSSRGuardRef.current = false;
+    const activeControllers: AbortController[] = [];
 
-    let isMounted = true;
+    const filterAndSortListings = (items: Listing[]): Listing[] => {
+      const filtered = items.filter((l) => {
+        if (!matchesCategoryFilter(l, formattedCategory, isLocationCategory)) return false;
+        if (user?.role === 'admin') return true;
+        return l.isApproved !== false || (user && l.submittedBy === user.uid);
+      });
+      filtered.sort((a, b) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
+      return filtered;
+    };
 
-    const fetchListings = async () => {
+    const fetchApiCategoryWithTimeout = async (): Promise<{
+      listings: Listing[];
+      filterCounts?: SSREmbeddedEntry['filterCounts'];
+    }> => {
+      const controller = new AbortController();
+      activeControllers.push(controller);
+      const timer = setTimeout(() => controller.abort(), 8000);
       try {
-        const res = await fetch(`/api/listings?category=${encodeURIComponent(formattedCategory)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const firestoreListings = (Array.isArray(data.listings) ? data.listings : []) as Listing[];
-
-        if (!isMounted) return;
-        
-        // Filter client-side for better robustness (handles string vs array and pending vs approved)
-        const filtered = firestoreListings.filter(l => {
-          const listingCategories = Array.isArray(l.category) ? l.category : [l.category];
-          const listingTypes = l.types || [];
-          const listingCuisines = l.cuisine || [];
-
-          if (isLocationCategory) {
-            const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
-            const matchesLocation = normalizeCompare(computedNeighborhood || '') === normalizeCompare(formattedCategory);
-            const matchesCategory = listingCategories.some(cat => normalizeCompare(String(cat)) === 'restaurants');
-            if (!(matchesLocation && matchesCategory)) return false;
-          } else {
-            const targetNorm = normalizeCompare(formattedCategory);
-            const matchesCategory = listingCategories.some(cat => normalizeCompare(String(cat)) === targetNorm);
-            const matchesType = listingTypes.some(t => normalizeCompare(String(t)) === targetNorm);
-            const matchesCuisine = listingCuisines.some(c => normalizeCompare(String(c)) === targetNorm);
-            
-            if (!(matchesCategory || matchesType || matchesCuisine)) return false;
+        const res = await fetch(
+          getApiUrl(`/api/listings?category=${encodeURIComponent(formattedCategory)}`),
+          {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
           }
-          
-          if (user?.role === 'admin') return true;
-          return l.isApproved !== false || (user && l.submittedBy === user.uid);
-        });
-
-        const parseTime = (val: any): number => {
-          if (!val) return 0;
-          if (typeof val === 'number') return val;
-          if (typeof val.toDate === 'function') return val.toDate().getTime();
-          if (typeof val.seconds === 'number') return val.seconds * 1000;
-          const d = new Date(val);
-          return isNaN(d.getTime()) ? 0 : d.getTime();
-        };
-
-        // Sort: Recent added ones first
-        filtered.sort((a, b) => parseTime(b.createdAt) - parseTime(a.createdAt));
-        
-        setRawListings(filtered);
-      } catch (error) {
-        if (isMounted) {
-          console.error('Error fetching category listings from /api/listings:', error);
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.toLowerCase().includes('application/json')) {
+          throw new Error(`Expected JSON response, got ${contentType || 'unknown'}`);
         }
+        const data = await res.json();
+        if (!data || !Array.isArray(data.listings)) {
+          throw new Error('Malformed JSON payload from /api/listings');
+        }
+        return {
+          listings: filterAndSortListings(data.listings as Listing[]),
+          filterCounts: data.filterCounts || undefined,
+        };
+      } finally {
+        clearTimeout(timer);
       }
     };
 
-    fetchListings();
+    const fetchDirectFirestore = async (): Promise<{
+      listings: Listing[];
+      filterCounts?: SSREmbeddedEntry['filterCounts'];
+    }> => {
+      const [{ collection, query, where, getDocs }, { db }] = await Promise.all([
+        import('firebase/firestore'),
+        import('../firebase'),
+      ]);
+      const snap = await Promise.race([
+        getDocs(query(collection(db, 'listings'), where('isApproved', '==', true))),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 8000)),
+      ]);
+      const allDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Listing));
+      return {
+        listings: filterAndSortListings(allDocs),
+        filterCounts: computeFilterCountsFromListings(allDocs),
+      };
+    };
+
+    const collectEmbeddedFallback = (): {
+      listings: Listing[];
+      ssrEntry: SSREmbeddedEntry | null;
+    } => {
+      if (cachedSSR && cachedSSR.listings.length > 0) {
+        return {
+          listings: filterAndSortListings(cachedSSR.listings),
+          ssrEntry: cachedSSR,
+        };
+      }
+      if (loadedPathKey === currentPathKey && rawListings.length > 0) {
+        return {
+          listings: filterAndSortListings(rawListings),
+          ssrEntry: ssrMeta,
+        };
+      }
+      const poolMatches = filterAndSortListings(
+        getSSREmbeddedMatchingListings((l) => matchesCategoryFilter(l, formattedCategory, isLocationCategory))
+      );
+      return {
+        listings: poolMatches,
+        ssrEntry: null,
+      };
+    };
+
+    const loadListings = async () => {
+      const preservedSSR =
+        loadedPathKey === currentPathKey && rawListings.length > 0
+          ? rawListings
+          : cachedSSR?.listings || [];
+      if (preservedSSR.length > 0) {
+        setRawListings(preservedSSR);
+        setLoadedPathKey(currentPathKey);
+        if (cachedSSR) setSsrMeta(cachedSSR);
+      } else {
+        setSsrMeta(null);
+        setApiFilterCounts(null);
+        setFetchStatus('loading');
+      }
+
+      // Primary: /api/listings?category=...
+      try {
+        const result = await fetchApiCategoryWithTimeout();
+        if (!active) return;
+        setRawListings(result.listings);
+        setLoadedPathKey(currentPathKey);
+        setSsrMeta(null);
+        if (result.filterCounts) {
+          setApiFilterCounts(result.filterCounts);
+        }
+        setFetchStatus('success');
+        return;
+      } catch (primaryErr) {
+        if (!active) return;
+        console.error('Error fetching category listings from /api/listings:', primaryErr);
+      }
+
+      // Fallback (1): Embedded SSR / initial state
+      const embeddedFallback = collectEmbeddedFallback();
+      if (embeddedFallback.listings.length > 0) {
+        setRawListings(embeddedFallback.listings);
+        setLoadedPathKey(currentPathKey);
+        if (embeddedFallback.ssrEntry) {
+          setSsrMeta(embeddedFallback.ssrEntry);
+          if (embeddedFallback.ssrEntry.filterCounts) {
+            setApiFilterCounts(embeddedFallback.ssrEntry.filterCounts);
+          }
+        }
+      }
+
+      // Fallback (2): Direct Firestore read
+      try {
+        const fsResult = await fetchDirectFirestore();
+        if (!active) return;
+        setRawListings(fsResult.listings);
+        setLoadedPathKey(currentPathKey);
+        setSsrMeta(null);
+        if (fsResult.filterCounts) {
+          setApiFilterCounts(fsResult.filterCounts);
+        }
+        setFetchStatus('success');
+        return;
+      } catch (fsErr) {
+        if (!active) return;
+        console.warn('Direct Firestore category fallback failed, retrying API once:', fsErr);
+      }
+
+      // Fallback (3): Retry /api/listings once
+      try {
+        const retryResult = await fetchApiCategoryWithTimeout();
+        if (!active) return;
+        setRawListings(retryResult.listings);
+        setLoadedPathKey(currentPathKey);
+        setSsrMeta(null);
+        if (retryResult.filterCounts) {
+          setApiFilterCounts(retryResult.filterCounts);
+        }
+        setFetchStatus('success');
+        return;
+      } catch (retryErr) {
+        if (!active) return;
+        console.error('Retry /api/listings failed for category:', retryErr);
+      }
+
+      // Preserve any SSR/embedded cards instead of blanking them with empty state
+      if (embeddedFallback.listings.length > 0) {
+        setRawListings(embeddedFallback.listings);
+        setLoadedPathKey(currentPathKey);
+        setFetchStatus('error');
+        return;
+      }
+
+      if (loadedPathKey === currentPathKey && rawListings.length > 0) {
+        setFetchStatus('error');
+        return;
+      }
+
+      setRawListings([]);
+      setLoadedPathKey(currentPathKey);
+      setSsrMeta(null);
+      setFetchStatus('error');
+    };
+
+    loadListings();
 
     return () => {
-      isMounted = false;
+      active = false;
+      activeControllers.forEach((c) => {
+        try { c.abort(); } catch {}
+      });
     };
-  }, [formattedCategory, user, isValidCategory, isLocationCategory]);
+  }, [formattedCategory, currentPathKey, meta.canonicalPath, user, isValidCategory, isLocationCategory, currentPage, searchQuery, retryToken]);
+
+  const activeRawListings = loadedPathKey === currentPathKey ? rawListings : [];
 
   const filteredListings = React.useMemo(() => {
     // Merge with demo data and deduplicate by canonical URL
-    const allListings = deduplicateListingsByCanonicalUrl([...rawListings, ...DEMO_LISTINGS.filter(l => {
-        const cats = Array.isArray(l.category) ? l.category : [l.category];
-        const types = l.types || [];
-        const cuisines = l.cuisine || [];
-
-        if (isLocationCategory) {
-          const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
-          const matchesLocation = normalizeCompare(computedNeighborhood || '') === normalizeCompare(formattedCategory);
-          const matchesCategory = cats.some(cat => normalizeCompare(cat) === 'restaurants');
-          return matchesLocation && matchesCategory;
-        }
-
-        const targetNorm = normalizeCompare(formattedCategory);
-        return cats.some(cat => normalizeCompare(cat) === targetNorm) || 
-               types.some(t => normalizeCompare(t) === targetNorm) ||
-               cuisines.some(c => normalizeCompare(c) === targetNorm);
-    })].filter(l => !isListingClosedOrDeleted(l)));
-    
-    const parseTime = (val: any): number => {
-      if (!val) return 0;
-      if (typeof val === 'number') return val;
-      if (typeof val.toDate === 'function') return val.toDate().getTime();
-      if (typeof val.seconds === 'number') return val.seconds * 1000;
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? 0 : d.getTime();
-    };
+    const allListings = deduplicateListingsByCanonicalUrl([
+      ...activeRawListings,
+      ...DEMO_LISTINGS.filter((l) => matchesCategoryFilter(l, formattedCategory, isLocationCategory)),
+    ].filter((l) => !isListingClosedOrDeleted(l)));
 
     // Sort allListings: Recent added ones first
-    allListings.sort((a, b) => parseTime(b.createdAt) - parseTime(a.createdAt));
-    
+    allListings.sort((a, b) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
+
     let filtered = allListings;
 
     if (searchQuery) {
-      filtered = filtered.filter(l => 
+      filtered = filtered.filter((l) =>
         l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         l.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
     return filtered;
-  }, [rawListings, searchQuery, formattedCategory, isLocationCategory]);
+  }, [activeRawListings, searchQuery, formattedCategory, isLocationCategory]);
 
   const filterCounts = useMemo(() => {
-    const combined = [...rawListings, ...DEMO_LISTINGS].filter(l => !isListingClosedOrDeleted(l));
-    const nCounts: Record<string, number> = {
-      'orleans': 0,
-      'kanata': 0,
-      'barrhaven': 0,
-      'downtown': 0
-    };
-    const tCounts: Record<string, number> = {};
-    for (const item of LISTING_TYPES) {
-      tCounts[item] = 0;
-    }
-    const cCounts: Record<string, number> = {};
-    for (const item of CUISINES) {
-      cCounts[item] = 0;
-    }
-
-    for (const l of combined) {
-      const cats = Array.isArray(l.category) ? l.category : (l.category ? [l.category] : []);
-      const isRestaurant = cats.some((cat: any) => String(cat).toLowerCase() === 'restaurants');
-      if (isRestaurant) {
-        const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
-        if (computedNeighborhood && nCounts[computedNeighborhood] !== undefined) {
-          nCounts[computedNeighborhood]++;
-        }
-      }
-
-      const types = Array.isArray(l.types) ? l.types : (l.types ? [l.types] : []);
-      for (const item of LISTING_TYPES) {
-        if (types.includes(item as any) || cats.includes(item as any)) {
-          tCounts[item] = (tCounts[item] || 0) + 1;
-        }
-      }
-
-      const cuisines = Array.isArray(l.cuisine) ? l.cuisine : (l.cuisine ? [l.cuisine] : []);
-      for (const item of CUISINES) {
-        if (cuisines.includes(item as any) || cats.includes(item as any)) {
-          cCounts[item] = (cCounts[item] || 0) + 1;
-        }
-      }
-    }
-
-    return {
-      neighborhoods: nCounts,
-      types: tCounts,
-      cuisines: cCounts
-    };
-  }, [rawListings]);
+    if (apiFilterCounts) return apiFilterCounts;
+    if (ssrMeta?.filterCounts) return ssrMeta.filterCounts;
+    return computeFilterCountsFromListings(activeRawListings);
+  }, [apiFilterCounts, ssrMeta, activeRawListings]);
 
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [isApp, setIsApp] = useState(false);
@@ -380,11 +627,20 @@ export const CategoryListings: React.FC = () => {
 
   const shouldUseInfiniteScroll = isMobile && isApp;
 
-  const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
-  const currentListings = filteredListings.slice(
-    shouldUseInfiniteScroll ? 0 : (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const isShowingSSRSlice = Boolean(
+    ssrMeta?.isPartial &&
+    loadedPathKey === currentPathKey &&
+    !searchQuery.trim() &&
+    currentPage === ssrMeta.page
   );
+  const totalCategoryCount = isShowingSSRSlice ? ssrMeta!.totalCount : filteredListings.length;
+  const totalPages = Math.max(1, Math.ceil(totalCategoryCount / itemsPerPage));
+  const currentListings = isShowingSSRSlice
+    ? filteredListings.slice(0, itemsPerPage)
+    : filteredListings.slice(
+        shouldUseInfiniteScroll ? 0 : (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+      );
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -495,8 +751,8 @@ export const CategoryListings: React.FC = () => {
     Array.from(searchParams.keys()).some((k) =>
       ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'page', 'filter', 'return_url'].includes(k.toLowerCase())
     );
-  const isThinCategoryPage = filteredListings.length < 3;
-  const shouldNoindexCategoryPage = isThinCategoryPage || hasFilterOrSessionQuery;
+  const isThinCategoryPage = totalCategoryCount < 3;
+  const shouldNoindexCategoryPage = (fetchStatus === 'success' && isThinCategoryPage) || hasFilterOrSessionQuery;
   const isRestaurantSub = isUnderRestaurants && meta.canonicalPath !== '/restaurants';
 
   const structuredDataList = !shouldNoindexCategoryPage ? buildCategoryStructuredData({
@@ -692,6 +948,29 @@ export const CategoryListings: React.FC = () => {
               </div>
             </Link>
           ))
+        ) : fetchStatus === 'loading' ? (
+          Array.from({ length: 6 }).map((_, idx) => (
+            <div key={`skeleton-${idx}`} className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-50 flex flex-col sm:flex-row animate-pulse">
+              <div className="h-48 sm:w-48 bg-gray-200 shrink-0" />
+              <div className="p-4 flex-1 space-y-3">
+                <div className="h-5 bg-gray-200 rounded w-2/3" />
+                <div className="h-4 bg-gray-100 rounded w-1/2" />
+              </div>
+            </div>
+          ))
+        ) : fetchStatus === 'error' ? (
+          <div className="col-span-full text-center py-12 px-4 bg-gray-50 rounded-2xl border border-dashed border-gray-200 space-y-4">
+            <p className="text-gray-900 font-semibold">Couldn't load listings — Retry</p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setRetryToken((t) => t + 1)}
+                className="inline-block bg-[#e90b35] text-white px-5 py-2.5 rounded-full font-bold text-sm shadow-sm hover:bg-[#d00a2f] transition-colors"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="col-span-full text-center py-12 px-4 bg-gray-50 rounded-2xl border border-dashed border-gray-200 space-y-4">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto text-gray-400">

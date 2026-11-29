@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
-import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, formatAddressWithoutProvinceAndPostalCode, isListingClosedOrDeleted } from '../utils/url';
+import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, formatAddressWithoutProvinceAndPostalCode, isListingClosedOrDeleted, getDisplayPhone } from '../utils/url';
 import { buildListingStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { ConfirmationModal } from '../components/ConfirmationModal';
@@ -835,23 +835,27 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             <span className="text-[10px] font-bold text-gray-500 uppercase">Address</span>
           </button>
           
-          {listing.phoneNumber && (
-            <button 
-              onClick={() => handleInfoClick(
-                'Phone', 
-                listing.phoneNumber, 
-                <Phone className="w-6 h-6" />,
-                'Call Now',
-                () => window.open(`tel:${listing.phoneNumber}`, '_self')
-              )}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-                <Phone className="w-5 h-5" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Phone</span>
-            </button>
-          )}
+          {(() => {
+            const validPhone = getDisplayPhone(listing.phoneNumber);
+            if (!validPhone) return null;
+            return (
+              <button 
+                onClick={() => handleInfoClick(
+                  'Phone', 
+                  validPhone.display, 
+                  <Phone className="w-6 h-6" />,
+                  'Call Now',
+                  () => window.open(validPhone.telHref, '_self')
+                )}
+                className="flex flex-col items-center gap-2 group"
+              >
+                <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+                  <Phone className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold text-gray-500 uppercase">Phone</span>
+              </button>
+            );
+          })()}
 
           {listing.email && (
             <button 
@@ -1338,14 +1342,18 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
               <h2 className="text-xl font-bold mb-4">Contact</h2>
               
-              {listing.phoneNumber && (
-                <div className="flex items-center gap-4 text-sm text-gray-600">
-                  <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
-                    <Phone className="w-4 h-4" />
+              {(() => {
+                const validPhone = getDisplayPhone(listing.phoneNumber);
+                if (!validPhone) return null;
+                return (
+                  <div className="flex items-center gap-4 text-sm text-gray-600">
+                    <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <a href={validPhone.telHref} className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors">{validPhone.display}</a>
                   </div>
-                  <a href={`tel:${listing.phoneNumber}`} className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors">{listing.phoneNumber}</a>
-                </div>
-              )}
+                );
+              })()}
 
               {listing.email && (
                 <div className="flex items-center gap-4 text-sm text-gray-600 break-all">

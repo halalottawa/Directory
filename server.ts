@@ -44,6 +44,7 @@ import {
   buildStaticPageStructuredData,
   resolveCategoryLabelFromPath,
 } from "./src/utils/structuredData";
+import { LISTING_TYPES, CUISINES } from "./src/constants";
 
 // Cached Firebase variables across SSR request cycles to minimize Time to First Byte (TTFB)
 let cachedFirebaseConfig: any = null;
@@ -1804,12 +1805,26 @@ async function buildExpressApp(): Promise<express.Express> {
 
   app.get(["/api/listings", "/api/public/listings"], async (req, res) => {
     try {
-      const listings = await getCachedListingsData();
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=86400");
-      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
-      res.json({ listings, timestamp: Date.now() });
+      const allListings = await getCachedListingsData();
+      const rawCategory = typeof req.query.category === "string" ? req.query.category.trim() : "";
+      const filtered = rawCategory ? filterListingsForApiCategory(allListings, rawCategory) : allListings;
+      const catLower = normalizeCompare(rawCategory);
+      const includeFilterCounts = Boolean(
+        catLower &&
+        !["mosques", "organizations", "grocery", "clothing", "schools", "butchers", "all", "listings"].includes(catLower)
+      );
+      const filterCounts = includeFilterCounts ? computeRestaurantFilterCounts(allListings) : undefined;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=86400");
+      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=900, stale-while-revalidate=86400");
+      return res.status(200).json({
+        listings: filtered,
+        totalCount: filtered.length,
+        ...(filterCounts ? { filterCounts } : {}),
+        timestamp: Date.now(),
+      });
     } catch (err) {
-      res.status(500).json({ error: "Failed to load listings" });
+      return res.status(500).json({ error: "Failed to load listings" });
     }
   });
 
@@ -4005,8 +4020,96 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     return null;
   }
 
-  const normalizeCompare = (val: any): string =>
-    String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/&/g, '').replace(/\s+/g, ' ');
+  function normalizeCompare(val: any): string {
+    return String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/&/g, '').replace(/\s+/g, ' ');
+  }
+
+  function filterListingsForApiCategory(allListings: any[], rawCategory: string): any[] {
+    const cleanTarget = normalizeCompare(rawCategory.replace(/-/g, ' '));
+    if (!cleanTarget || cleanTarget === 'all' || cleanTarget === 'listings') {
+      return allListings;
+    }
+
+    const isLocation = ['orleans', 'kanata', 'barrhaven', 'downtown'].includes(cleanTarget);
+    if (isLocation) {
+      return allListings.filter((data: any) => {
+        if (!data || isListingClosedOrDeleted(data)) return false;
+        const listingCategories = Array.isArray(data.category) ? data.category : (data.category ? [data.category] : []);
+        const isRestaurant = listingCategories.some((cat: any) => {
+          const norm = normalizeCompare(cat);
+          return norm === 'restaurants' || norm === 'bakery' || norm === 'cafe' || norm === 'dessert';
+        });
+        if (!isRestaurant) return false;
+        return getNeighborhoodFromAddress(data.address || '', data.suburb || '') === cleanTarget;
+      });
+    }
+
+    const matchItem = (val: any) => {
+      const norm = normalizeCompare(val);
+      return (
+        norm === cleanTarget ||
+        (cleanTarget === 'cafes' && norm === 'cafe') ||
+        (cleanTarget === 'cafe' && norm === 'cafes') ||
+        (cleanTarget === 'afghani' && norm === 'afghan') ||
+        (cleanTarget === 'afghan' && norm === 'afghani') ||
+        (cleanTarget === 'sandwiches' && norm === 'sandwiches subs') ||
+        (cleanTarget === 'sandwiches subs' && norm === 'sandwiches') ||
+        (cleanTarget === 'smoothies' && norm === 'juice smoothies') ||
+        (cleanTarget === 'juice smoothies' && norm === 'smoothies')
+      );
+    };
+
+    return allListings.filter((data: any) => {
+      if (!data || isListingClosedOrDeleted(data)) return false;
+      const listingCategories = Array.isArray(data.category) ? data.category : (data.category ? [data.category] : []);
+      const listingTypes = Array.isArray(data.types) ? data.types : (data.types ? [data.types] : []);
+      const listingCuisines = Array.isArray(data.cuisine) ? data.cuisine : (data.cuisine ? [data.cuisine] : []);
+      return listingCategories.some(matchItem) || listingTypes.some(matchItem) || listingCuisines.some(matchItem);
+    });
+  }
+
+  function computeRestaurantFilterCounts(allListings: any[]) {
+    const nCounts: Record<string, number> = {
+      orleans: 0,
+      kanata: 0,
+      barrhaven: 0,
+      downtown: 0,
+    };
+    const tCounts: Record<string, number> = {};
+    for (const item of LISTING_TYPES) tCounts[item] = 0;
+    const cCounts: Record<string, number> = {};
+    for (const item of CUISINES) cCounts[item] = 0;
+
+    for (const l of allListings) {
+      if (!l || isListingClosedOrDeleted(l)) continue;
+      const cats = Array.isArray(l.category) ? l.category : (l.category ? [l.category] : []);
+      const isRestaurant = cats.some((cat: any) => String(cat).toLowerCase() === 'restaurants');
+      if (isRestaurant) {
+        const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
+        if (computedNeighborhood && nCounts[computedNeighborhood] !== undefined) {
+          nCounts[computedNeighborhood]++;
+        }
+      }
+      const types = Array.isArray(l.types) ? l.types : (l.types ? [l.types] : []);
+      for (const item of LISTING_TYPES) {
+        if (types.includes(item as any) || cats.includes(item as any)) {
+          tCounts[item] = (tCounts[item] || 0) + 1;
+        }
+      }
+      const cuisines = Array.isArray(l.cuisine) ? l.cuisine : (l.cuisine ? [l.cuisine] : []);
+      for (const item of CUISINES) {
+        if (cuisines.includes(item as any) || cats.includes(item as any)) {
+          cCounts[item] = (cCounts[item] || 0) + 1;
+        }
+      }
+    }
+
+    return {
+      neighborhoods: nCounts,
+      types: tCounts,
+      cuisines: cCounts,
+    };
+  }
 
   const RESTAURANT_SUBCATEGORY_CHECK_SET = new Set<string>([
     "orleans", "kanata", "barrhaven", "downtown",
@@ -4120,6 +4223,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     let ogType = "website";
     
     let initialData: any = null;
+    let ssrFullCategoryListings: any[] | null = null;
     let routeType: string = '';
     const pathParts = decodedCleanPath.split('/').filter(Boolean);
     let isNotFound = false;
@@ -4291,9 +4395,20 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
                 String(c).toLowerCase().trim() === targetCat.toLowerCase().trim()
               );
             });
+            ssrFullCategoryListings = filteredListings;
+            const rawPageNum = Number(req?.query?.page || 1);
+            const ssrPageNum = Number.isFinite(rawPageNum) && rawPageNum > 1 ? Math.floor(rawPageNum) : 1;
+            const ssrPageSize = 18;
+            const pageListings = filteredListings.slice((ssrPageNum - 1) * ssrPageSize, ssrPageNum * ssrPageSize);
 
             initialData = {
-              listings: filteredListings,
+              listings: pageListings,
+              totalCount: filteredListings.length,
+              page: ssrPageNum,
+              pageSize: ssrPageSize,
+              isPartial: filteredListings.length > pageListings.length,
+              categoryPath: catMeta.canonicalPath,
+              ...(p0 === 'restaurants' ? { filterCounts: computeRestaurantFilterCounts(allListings) } : {}),
               introText: (categoryIntros[catMeta.canonicalPath] || '').trim(),
               timestamp: Date.now()
             };
@@ -4313,8 +4428,18 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               getCachedListingsData(),
               getCachedCategoryIntrosData(),
             ]);
+            ssrFullCategoryListings = sortedListings;
+            const rawPageNum = Number(req?.query?.page || 1);
+            const ssrPageNum = Number.isFinite(rawPageNum) && rawPageNum > 1 ? Math.floor(rawPageNum) : 1;
+            const ssrPageSize = 18;
+            const pageListings = sortedListings.slice((ssrPageNum - 1) * ssrPageSize, ssrPageNum * ssrPageSize);
             initialData = {
-              listings: sortedListings,
+              listings: pageListings,
+              totalCount: sortedListings.length,
+              page: ssrPageNum,
+              pageSize: ssrPageSize,
+              isPartial: sortedListings.length > pageListings.length,
+              categoryPath: '/listings',
               introText: (categoryIntros['/listings'] || '').trim(),
               timestamp: Date.now()
             };
@@ -4376,8 +4501,20 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
                 }
               });
 
+              ssrFullCategoryListings = filteredListings;
+              const rawPageNum = Number(req?.query?.page || 1);
+              const ssrPageNum = Number.isFinite(rawPageNum) && rawPageNum > 1 ? Math.floor(rawPageNum) : 1;
+              const ssrPageSize = 18;
+              const pageListings = filteredListings.slice((ssrPageNum - 1) * ssrPageSize, ssrPageNum * ssrPageSize);
+
               initialData = {
-                listings: filteredListings,
+                listings: pageListings,
+                totalCount: filteredListings.length,
+                page: ssrPageNum,
+                pageSize: ssrPageSize,
+                isPartial: filteredListings.length > pageListings.length,
+                categoryPath: catMeta.canonicalPath,
+                filterCounts: computeRestaurantFilterCounts(allListings),
                 introText: (categoryIntros[catMeta.canonicalPath] || '').trim(),
                 timestamp: Date.now()
               };
@@ -4840,10 +4977,17 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         )
       );
 
+      const categoryListingsCount =
+        ssrFullCategoryListings !== null
+          ? ssrFullCategoryListings.length
+          : typeof initialData?.totalCount === 'number'
+          ? initialData.totalCount
+          : Array.isArray(initialData?.listings)
+          ? initialData.listings.length
+          : 0;
       const isThinCategoryOrLocation =
         (routeType === 'category' || routeType === 'location') &&
-        Array.isArray(initialData?.listings) &&
-        initialData.listings.length < 3;
+        categoryListingsCount < 3;
 
       // Inject dynamic, accurate Schema.org JSON-LD for public canonical pages via shared builders
       if (!isNotFound && !hasFilterOrSessionQuery && !isThinCategoryOrLocation && (pathParts.length === 1 || pathParts.length === 2) && !['saved', 'login', 'add_listing'].includes(routeType)) {
@@ -4874,7 +5018,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             description,
             categoryLabel,
             isRestaurantSubcategory,
-            listings: initialData?.listings || [],
+            listings: ssrFullCategoryListings || initialData?.listings || [],
           });
         } else if (['faq', 'privacy-policy', 'terms', 'qibla'].includes(routeType)) {
           const labelMap: Record<string, string> = {
@@ -4927,7 +5071,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           description,
           formattedCategory: catMeta.isValid ? catMeta.formattedCategory : categoryName,
           urlPath: canonicalPath,
-          listings: initialData.listings,
+          listings: ssrFullCategoryListings || initialData.listings,
           introText: initialData.introText || '',
           currentPage,
         });

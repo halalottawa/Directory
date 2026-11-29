@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, Camera, MapPin, Info, Tag, Phone, Globe, Clock, Mail, Save, Trash2, Star, Loader2, Upload, FileText, Facebook, Instagram, Twitter, Smartphone, Send, Sparkles, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Camera, MapPin, Info, Tag, Phone, Globe, Clock, Mail, Save, Trash2, Star, Loader2, Upload, FileText, Facebook, Instagram, Twitter, Smartphone, Send, Sparkles, RefreshCw, CalendarCheck } from 'lucide-react';
 import { doc, getDoc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +39,7 @@ export const EditListing: React.FC = () => {
     email: '',
     website: '',
     openingHours: '',
+    contactVerifiedAt: '',
     photos: [] as string[],
     isFeatured: false,
     slug: '',
@@ -228,6 +229,7 @@ export const EditListing: React.FC = () => {
             email: data.email || '',
             website: data.website || '',
             openingHours: data.openingHours,
+            contactVerifiedAt: data.contactVerifiedAt || '',
             photos: data.photos?.length ? data.photos : [''],
             isFeatured: data.isFeatured || false,
             slug: data.slug || '',
@@ -717,16 +719,32 @@ export const EditListing: React.FC = () => {
             />
 
             {user?.role === 'admin' && (
-              <div className="space-y-4 md:col-span-2">
+              <div className="space-y-4 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative">
                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
                     type="text"
                     placeholder="Custom Slug (URL path)"
+                    aria-label="Custom Slug"
                     className="w-full pl-12 pr-4 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-[#e90b35] outline-none transition-all"
                     value={formData.slug}
                     onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
                   />
+                </div>
+                <div className="bg-gray-50 rounded-2xl px-4 py-2.5 flex items-center gap-3">
+                  <CalendarCheck className="w-5 h-5 text-gray-400 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <label htmlFor="contact-verified-at" className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                      Contact verified on
+                    </label>
+                    <input
+                      id="contact-verified-at"
+                      type="date"
+                      className="w-full bg-transparent text-sm text-gray-900 outline-none focus:ring-0"
+                      value={formData.contactVerifiedAt}
+                      onChange={(e) => setFormData({ ...formData, contactVerifiedAt: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
             )}

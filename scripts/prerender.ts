@@ -34,6 +34,7 @@ import {
 import { RESTAURANT_SUBCATEGORIES } from '../src/utils/sitemapBuilder';
 import { getCategoryPageMeta } from '../src/utils/categoryMeta';
 import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS, HERO_IMAGE_SIZES } from '../src/config/images';
+import { LISTING_TYPES, CUISINES } from '../src/constants';
 
 const BASE_URL = 'https://www.halalottawa.ca';
 
@@ -303,6 +304,7 @@ async function prerender() {
     filePath: string;
     routeType: string;
     initialData?: any;
+    fullListings?: any[];
     title: string;
     description: string;
     ogImage: string;
@@ -571,6 +573,45 @@ async function prerender() {
         butchers: 'Butchers'
       };
 
+      const computePrerenderFilterCounts = (listingsPool: any[]) => {
+        const nCounts: Record<string, number> = {
+          orleans: 0,
+          kanata: 0,
+          barrhaven: 0,
+          downtown: 0,
+        };
+        const tCounts: Record<string, number> = {};
+        for (const item of LISTING_TYPES) tCounts[item] = 0;
+        const cCounts: Record<string, number> = {};
+        for (const item of CUISINES) cCounts[item] = 0;
+
+        for (const l of listingsPool) {
+          const cats = Array.isArray(l.category) ? l.category : (l.category ? [l.category] : []);
+          const isRestaurant = cats.some((cat: any) => String(cat).toLowerCase() === 'restaurants');
+          if (isRestaurant) {
+            const computedNeighborhood = getNeighborhoodFromAddress(l.address || '', l.suburb || '');
+            if (computedNeighborhood && nCounts[computedNeighborhood] !== undefined) {
+              nCounts[computedNeighborhood]++;
+            }
+          }
+          const types = Array.isArray(l.types) ? l.types : (l.types ? [l.types] : []);
+          for (const item of LISTING_TYPES) {
+            if (types.includes(item as any) || cats.includes(item as any)) {
+              tCounts[item] = (tCounts[item] || 0) + 1;
+            }
+          }
+          const cuisines = Array.isArray(l.cuisine) ? l.cuisine : (l.cuisine ? [l.cuisine] : []);
+          for (const item of CUISINES) {
+            if (cuisines.includes(item as any) || cats.includes(item as any)) {
+              cCounts[item] = (cCounts[item] || 0) + 1;
+            }
+          }
+        }
+        return { neighborhoods: nCounts, types: tCounts, cuisines: cCounts };
+      };
+      const prerenderRestaurantFilterCounts = computePrerenderFilterCounts(allApprovedListings);
+      const SSR_PAGE_SIZE = 18;
+
       for (const [slug, catName] of Object.entries(categoryMapSSG)) {
         const catPage = pagesToPrerender.find(p => p.urlPath === `/${slug}`);
         if (catPage) {
@@ -582,9 +623,17 @@ async function prerender() {
             })
             .sort((a, b) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
 
+          const firstPage = filtered.slice(0, SSR_PAGE_SIZE);
           catPage.routeType = 'category';
+          catPage.fullListings = filtered;
           catPage.initialData = {
-            listings: filtered,
+            listings: firstPage,
+            totalCount: filtered.length,
+            page: 1,
+            pageSize: SSR_PAGE_SIZE,
+            isPartial: filtered.length > firstPage.length,
+            categoryPath: `/${slug}`,
+            ...(slug === 'restaurants' ? { filterCounts: prerenderRestaurantFilterCounts } : {}),
             introText: String(categoryIntros[`/${slug}`] || '').trim(),
             timestamp: Date.now()
           };
@@ -593,9 +642,17 @@ async function prerender() {
 
       const listingsAllPage = pagesToPrerender.find(p => p.urlPath === '/listings');
       if (listingsAllPage) {
+        const sortedAll = [...allApprovedListings].sort((a: any, b: any) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
+        const firstPageAll = sortedAll.slice(0, SSR_PAGE_SIZE);
         listingsAllPage.routeType = 'category';
+        listingsAllPage.fullListings = sortedAll;
         listingsAllPage.initialData = {
-          listings: allApprovedListings.sort((a: any, b: any) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt)),
+          listings: firstPageAll,
+          totalCount: sortedAll.length,
+          page: 1,
+          pageSize: SSR_PAGE_SIZE,
+          isPartial: sortedAll.length > firstPageAll.length,
+          categoryPath: '/listings',
           introText: String(categoryIntros['/listings'] || '').trim(),
           timestamp: Date.now()
         };
@@ -615,9 +672,17 @@ async function prerender() {
             })
             .sort((a, b) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
 
+          const firstPageLoc = filtered.slice(0, SSR_PAGE_SIZE);
           locPage.routeType = 'location';
+          locPage.fullListings = filtered;
           locPage.initialData = {
-            listings: filtered,
+            listings: firstPageLoc,
+            totalCount: filtered.length,
+            page: 1,
+            pageSize: SSR_PAGE_SIZE,
+            isPartial: filtered.length > firstPageLoc.length,
+            categoryPath: `/restaurants/${loc}`,
+            filterCounts: prerenderRestaurantFilterCounts,
             introText: String(categoryIntros[`/restaurants/${loc}`] || '').trim(),
             timestamp: Date.now()
           };
@@ -652,9 +717,17 @@ async function prerender() {
             })
             .sort((a, b) => parseListingTime(b.createdAt) - parseListingTime(a.createdAt));
 
+          const firstPageSub = filtered.slice(0, SSR_PAGE_SIZE);
           subPage.routeType = 'category';
+          subPage.fullListings = filtered;
           subPage.initialData = {
-            listings: filtered,
+            listings: firstPageSub,
+            totalCount: filtered.length,
+            page: 1,
+            pageSize: SSR_PAGE_SIZE,
+            isPartial: filtered.length > firstPageSub.length,
+            categoryPath: `/restaurants/${sub}`,
+            filterCounts: prerenderRestaurantFilterCounts,
             introText: String(categoryIntros[`/restaurants/${sub}`] || '').trim(),
             timestamp: Date.now()
           };
@@ -690,10 +763,17 @@ async function prerender() {
   for (const page of pagesToPrerender) {
     try {
       const normalizedUrlPath = String(page.urlPath || '/').trim().toLowerCase().replace(/\/+$/, '') || '/';
+      const categoryListingCount =
+        Array.isArray(page.fullListings)
+          ? page.fullListings.length
+          : typeof page.initialData?.totalCount === 'number'
+          ? page.initialData.totalCount
+          : Array.isArray(page.initialData?.listings)
+          ? page.initialData.listings.length
+          : 0;
       const isThinCategoryOrLocation =
         (page.routeType === 'category' || page.routeType === 'location') &&
-        Array.isArray(page.initialData?.listings) &&
-        page.initialData.listings.length < 3;
+        categoryListingCount < 3;
 
       // Do not write static 200 OK files for thin (< 3 listings) or redirected/gone pages
       if (isThinCategoryOrLocation || excludedPrerenderPaths.has(normalizedUrlPath)) {
@@ -749,8 +829,7 @@ async function prerender() {
 
       const isSubcategoryThin =
         (page.routeType === 'category' || page.routeType === 'location') &&
-        Array.isArray(page.initialData?.listings) &&
-        page.initialData.listings.length < 3;
+        categoryListingCount < 3;
 
       if (isSubcategoryThin) {
         extraTags += `\n    <meta name="robots" content="noindex, follow" />`;
@@ -820,7 +899,7 @@ async function prerender() {
             description: page.description,
             categoryLabel,
             isRestaurantSubcategory,
-            listings: page.initialData?.listings || [],
+            listings: page.fullListings || page.initialData?.listings || [],
           });
         } else if (['faq', 'privacy-policy', 'terms', 'qibla'].includes(page.routeType)) {
           const labelMap: Record<string, string> = {
@@ -862,7 +941,7 @@ async function prerender() {
           description: page.description,
           formattedCategory: catMeta.isValid ? catMeta.formattedCategory : categoryName,
           urlPath: page.urlPath,
-          listings: page.initialData.listings,
+          listings: page.fullListings || page.initialData.listings,
           introText: page.initialData.introText || '',
         });
       } else if ((page.routeType === 'author' || page.urlPath === '/author/youssef-agrebi') && page.initialData) {

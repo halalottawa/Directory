@@ -9,7 +9,8 @@ import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, deduplicateListingsByCa
 import { buildCategoryStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { SEO } from '../components/SEO';
-import { isAppWrapper } from '../utils/platform';
+import { getApiUrl, isAppWrapper } from '../utils/platform';
+import { getSSREmbeddedForPath, getSSREmbeddedMatchingListings, saveSSREmbeddedData } from '../utils/ssrStateCache';
 
 const getCleanCategoriesAndTags = (listing: any) => {
   const findCanonical = (val: string, list: readonly any[]): string | undefined => {
@@ -61,19 +62,40 @@ export const Listings: React.FC = () => {
   const { subcategory } = useParams();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [ssrMeta, setSsrMeta] = useState<{ totalCount: number; page: number; isPartial: boolean } | null>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      ((window as any).__INITIAL_ROUTE_TYPE__ === 'listings' || (window as any).__INITIAL_ROUTE_TYPE__ === 'category') &&
+      Array.isArray((window as any).__INITIAL_DATA__?.listings)
+    ) {
+      const initData = (window as any).__INITIAL_DATA__;
+      return {
+        totalCount: typeof initData.totalCount === 'number' ? initData.totalCount : initData.listings.length,
+        page: typeof initData.page === 'number' ? initData.page : 1,
+        isPartial: Boolean(initData.isPartial),
+      };
+    }
+    return null;
+  });
   const [rawListings, setRawListings] = useState<Listing[]>(() => {
     if (
       typeof window !== 'undefined' &&
       ((window as any).__INITIAL_ROUTE_TYPE__ === 'listings' || (window as any).__INITIAL_ROUTE_TYPE__ === 'category') &&
       Array.isArray((window as any).__INITIAL_DATA__?.listings)
     ) {
-      const initListings = (window as any).__INITIAL_DATA__.listings;
+      const initData = (window as any).__INITIAL_DATA__;
+      saveSSREmbeddedData('/listings', initData);
       delete (window as any).__INITIAL_DATA__;
       delete (window as any).__INITIAL_ROUTE_TYPE__;
-      return initListings;
+      return initData.listings;
     }
     return [];
   });
+  const [fetchStatus, setFetchStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(() =>
+    rawListings.length > 0 ? 'success' : 'loading'
+  );
+  const [retryToken, setRetryToken] = useState(0);
+  const initialSSRGuardRef = useRef<boolean>(rawListings.length > 0);
   const itemsPerPage = 18;
   const [activeCategories, setActiveCategories] = useState<string[]>(() => {
     const cats = searchParams.getAll('category');
@@ -130,36 +152,145 @@ export const Listings: React.FC = () => {
   };
 
   useEffect(() => {
-    let isMounted = true;
-    fetch('/api/listings')
-      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then(data => {
-        if (!isMounted) return;
-        const firestoreListings = (Array.isArray(data.listings) ? data.listings : []) as Listing[];
-        const parseTime = (val: any): number => {
-          if (!val) return 0;
-          if (typeof val === 'number') return val;
-          if (typeof val.toDate === 'function') return val.toDate().getTime();
-          if (typeof val.seconds === 'number') return val.seconds * 1000;
-          const d = new Date(val);
-          return isNaN(d.getTime()) ? 0 : d.getTime();
-        };
+    const needsFullDataset =
+      !initialSSRGuardRef.current ||
+      Boolean(user) ||
+      Boolean(searchQuery.trim()) ||
+      !activeCategories.includes('All') ||
+      (ssrMeta?.isPartial && currentPage !== (ssrMeta.page || 1)) ||
+      retryToken > 0;
 
-        firestoreListings.sort((a, b) => {
+    if (!needsFullDataset) {
+      initialSSRGuardRef.current = false;
+      setFetchStatus('success');
+      return;
+    }
+    initialSSRGuardRef.current = false;
+
+    let isMounted = true;
+    const activeControllers: AbortController[] = [];
+
+    const parseTime = (val: any): number => {
+      if (!val) return 0;
+      if (typeof val === 'number') return val;
+      if (typeof val.toDate === 'function') return val.toDate().getTime();
+      if (typeof val.seconds === 'number') return val.seconds * 1000;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? 0 : d.getTime();
+    };
+
+    const sortListings = (items: Listing[]): Listing[] => {
+      return [...items]
+        .filter((l) => !isListingClosedOrDeleted(l))
+        .sort((a, b) => {
           if (a.isFeatured && !b.isFeatured) return -1;
           if (!a.isFeatured && b.isFeatured) return 1;
           return parseTime(b.createdAt) - parseTime(a.createdAt);
         });
-        setRawListings(firestoreListings);
-      })
-      .catch(error => {
-        console.error('Error fetching listings from /api/listings:', error);
-      });
+    };
+
+    const fetchApiWithTimeout = async (): Promise<Listing[]> => {
+      const controller = new AbortController();
+      activeControllers.push(controller);
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(getApiUrl('/api/listings'), {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.toLowerCase().includes('application/json')) {
+          throw new Error(`Expected JSON response, got ${contentType || 'unknown'}`);
+        }
+        const data = await res.json();
+        if (!data || !Array.isArray(data.listings)) {
+          throw new Error('Malformed JSON response from /api/listings');
+        }
+        return sortListings(data.listings as Listing[]);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const fetchDirectFirestore = async (): Promise<Listing[]> => {
+      const [{ collection, query, where, getDocs }, { db }] = await Promise.all([
+        import('firebase/firestore'),
+        import('../firebase'),
+      ]);
+      const snap = await Promise.race([
+        getDocs(query(collection(db, 'listings'), where('isApproved', '==', true))),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 8000)),
+      ]);
+      const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Listing));
+      return sortListings(docs);
+    };
+
+    const loadListings = async () => {
+      setFetchStatus((prev) => (rawListings.length > 0 ? prev : 'loading'));
+      try {
+        const sorted = await fetchApiWithTimeout();
+        if (!isMounted) return;
+        setRawListings(sorted);
+        setSsrMeta(null);
+        setFetchStatus('success');
+      } catch (primaryErr) {
+        if (!isMounted) return;
+        console.error('Error fetching listings from /api/listings:', primaryErr);
+
+        const ssrExact = getSSREmbeddedForPath('/listings');
+        const ssrMatches = ssrExact?.listings?.length
+          ? sortListings(ssrExact.listings)
+          : sortListings(getSSREmbeddedMatchingListings(() => true));
+
+        if (ssrMatches.length > 0 && rawListings.length === 0) {
+          setRawListings(ssrMatches);
+        }
+
+        try {
+          const fsListings = await fetchDirectFirestore();
+          if (!isMounted) return;
+          setRawListings(fsListings);
+          setSsrMeta(null);
+          setFetchStatus('success');
+          return;
+        } catch (fsErr) {
+          if (!isMounted) return;
+          console.warn('Firestore listings fallback failed, retrying API once:', fsErr);
+        }
+
+        try {
+          const retried = await fetchApiWithTimeout();
+          if (!isMounted) return;
+          setRawListings(retried);
+          setSsrMeta(null);
+          setFetchStatus('success');
+          return;
+        } catch (retryErr) {
+          if (!isMounted) return;
+          console.error('Retry /api/listings failed:', retryErr);
+        }
+
+        if (rawListings.length > 0 || ssrMatches.length > 0) {
+          if (rawListings.length === 0) {
+            setRawListings(ssrMatches);
+          }
+          setFetchStatus('error');
+        } else {
+          setFetchStatus('error');
+        }
+      }
+    };
+
+    loadListings();
 
     return () => {
       isMounted = false;
+      activeControllers.forEach((c) => {
+        try { c.abort(); } catch {}
+      });
     };
-  }, [user]);
+  }, [user, retryToken, currentPage, searchQuery, activeCategories, ssrMeta?.isPartial, ssrMeta?.page]);
 
   const filteredListings = React.useMemo(() => {
     // Merge with demo data and deduplicate by canonical URL
@@ -212,11 +343,20 @@ export const Listings: React.FC = () => {
 
   const shouldUseInfiniteScroll = isMobile && isApp;
 
-  const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
-  const currentListings = filteredListings.slice(
-    shouldUseInfiniteScroll ? 0 : (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const isShowingSSRSlice = Boolean(
+    ssrMeta?.isPartial &&
+    !searchQuery.trim() &&
+    activeCategories.includes('All') &&
+    currentPage === ssrMeta.page
   );
+  const totalCount = isShowingSSRSlice ? ssrMeta!.totalCount : filteredListings.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / itemsPerPage));
+  const currentListings = isShowingSSRSlice
+    ? filteredListings.slice(0, itemsPerPage)
+    : filteredListings.slice(
+        shouldUseInfiniteScroll ? 0 : (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+      );
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -243,7 +383,7 @@ export const Listings: React.FC = () => {
     Array.from(searchParams.keys()).some((k) =>
       ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'page', 'filter', 'return_url'].includes(k.toLowerCase())
     );
-  const isEmptyState = filteredListings.length === 0;
+  const isEmptyState = fetchStatus === 'success' && totalCount === 0;
   const shouldNoindex = hasActiveSearchOrFilter || isEmptyState;
 
   return (
@@ -392,8 +532,29 @@ export const Listings: React.FC = () => {
               </div>
             </Link>
           ))
+        ) : fetchStatus === 'loading' ? (
+          Array.from({ length: 6 }).map((_, idx) => (
+            <div key={`skeleton-${idx}`} className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-50 flex flex-col sm:flex-row animate-pulse">
+              <div className="h-48 sm:w-48 bg-gray-200 shrink-0" />
+              <div className="p-4 flex-1 space-y-3">
+                <div className="h-5 bg-gray-200 rounded w-2/3" />
+                <div className="h-4 bg-gray-100 rounded w-1/2" />
+              </div>
+            </div>
+          ))
+        ) : fetchStatus === 'error' ? (
+          <div className="col-span-full text-center py-12 space-y-4">
+            <p className="text-gray-900 font-semibold">Couldn't load listings — Retry</p>
+            <button
+              type="button"
+              onClick={() => setRetryToken((t) => t + 1)}
+              className="inline-block bg-[#e90b35] text-white px-5 py-2.5 rounded-full font-bold text-sm shadow-sm hover:bg-[#d00a2f] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
-          <div className="text-center py-12 space-y-4">
+          <div className="col-span-full text-center py-12 space-y-4">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto text-gray-400">
               <Search className="w-8 h-8" />
             </div>

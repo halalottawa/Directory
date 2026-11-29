@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Shield, Eye, MapPin, Calendar, Briefcase, Newspaper, MessageSquare, Star, Users, Check, Trash2, Bell, Mail, Search, Pencil, RefreshCw, X, Link as LinkIcon, UserX, UserMinus, UserCheck, Download, Copy, Plus, Upload, FileText } from 'lucide-react';
+import { Shield, Eye, MapPin, Calendar, Briefcase, Newspaper, MessageSquare, Star, Users, Check, Trash2, Bell, Mail, Search, Pencil, RefreshCw, X, Link as LinkIcon, UserX, UserMinus, UserCheck, Download, Copy, Plus, Upload, FileText, AlertTriangle, Ban } from 'lucide-react';
 import { collection, query, getDocs, doc, updateDoc, deleteDoc, where, getDoc, setDoc, collectionGroup, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, clearGeneralSettingsCache } from '../firebase';
 import { Listing, Event, Job, NewsArticle, Review, Comment, UserProfile } from '../types';
@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { Pagination } from '../components/Pagination';
 import { uploadFile } from '../utils/storageUtils';
 import { getApiUrl } from '../utils/platform';
-import { getListingUrl } from '../utils/url';
+import { getListingUrl, getListingContactIssues, isListingClosedOrDeleted } from '../utils/url';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { notifyContentChanged } from '../utils/revalidate';
 import { getAllEditableCategoryPages, countWords } from '../utils/categoryMeta';
@@ -45,11 +45,15 @@ export const AdminDashboard: React.FC = () => {
   // Search states
   const [moderationSearchQuery, setModerationSearchQuery] = useState('');
   const [feedbackSearchQuery, setFeedbackSearchQuery] = useState('');
+  const [contactIssuesSearchQuery, setContactIssuesSearchQuery] = useState('');
+  const [contactIssuesFilter, setContactIssuesFilter] = useState<'all' | 'malformed_phone' | 'missing_phone' | 'missing_website'>('all');
+  const [closingListingIds, setClosingListingIds] = useState<string[]>([]);
 
   // Pagination states
   const [currentModerationPage, setCurrentModerationPage] = useState(1);
   const [currentFeedbackPage, setCurrentFeedbackPage] = useState(1);
   const [currentUsersPage, setCurrentUsersPage] = useState(1);
+  const [currentContactIssuesPage, setCurrentContactIssuesPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
   // Bulk selection states
@@ -1805,6 +1809,36 @@ export const AdminDashboard: React.FC = () => {
     });
   };
 
+  const handleMarkPermanentlyClosed = async (listing: Listing) => {
+    if (!listing?.id) return;
+    setClosingListingIds((prev) => (prev.includes(listing.id) ? prev : [...prev, listing.id]));
+    try {
+      const nowIso = new Date().toISOString();
+      await updateDoc(doc(db, 'listings', listing.id), {
+        status: 'permanently_closed',
+        updatedAt: nowIso,
+        contentUpdatedAt: nowIso,
+      });
+      setPendingListings((prev) =>
+        prev.map((l) => (l.id === listing.id ? { ...l, status: 'permanently_closed', updatedAt: nowIso } : l))
+      );
+      setApprovedListings((prev) =>
+        prev.map((l) => (l.id === listing.id ? { ...l, status: 'permanently_closed', updatedAt: nowIso } : l))
+      );
+      notifyContentChanged('listing:edit', {
+        collection: 'listings',
+        docId: listing.id,
+        isApproved: Boolean(listing.isApproved),
+      });
+      toast.success(`Marked "${listing.name}" as permanently closed.`);
+    } catch (err: any) {
+      console.error('Failed to mark listing permanently closed:', err);
+      toast.error(`Failed to mark "${listing.name}" permanently closed: ${err?.message || String(err)}`);
+    } finally {
+      setClosingListingIds((prev) => prev.filter((id) => id !== listing.id));
+    }
+  };
+
   if (!user || user.role !== 'admin') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -1917,6 +1951,10 @@ export const AdminDashboard: React.FC = () => {
                 }`}>
                   {item.status === 'pending' ? 'Pending' : 'Resolved'}
                 </span>
+              ) : type === 'listings' && item.status === 'permanently_closed' ? (
+                <span className="text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tighter shrink-0 bg-red-50 text-red-700 border border-red-200">
+                  Permanently Closed
+                </span>
               ) : (
                 <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tighter shrink-0 ${
                   item.isApproved === false ? 'bg-yellow-50 text-yellow-600' : 'bg-green-50 text-green-600'
@@ -2003,6 +2041,17 @@ export const AdminDashboard: React.FC = () => {
               <Pencil className="w-4 h-4" />
             </button>
           )}
+          {type === 'listings' && item.status !== 'permanently_closed' && (
+            <button
+              type="button"
+              onClick={() => handleMarkPermanentlyClosed(item)}
+              disabled={closingListingIds.includes(item.id)}
+              className="px-2.5 py-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+              title="Mark permanently closed"
+            >
+              {closingListingIds.includes(item.id) ? 'Closing...' : 'Mark permanently closed'}
+            </button>
+          )}
           <button 
             onClick={() => handleDelete(type, item.id || item.uid)}
             className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
@@ -2038,6 +2087,31 @@ export const AdminDashboard: React.FC = () => {
       );
     }
     return items;
+  })();
+
+  const contactDataIssueItems = (() => {
+    const all = [...pendingListings, ...approvedListings].filter(
+      (item) => item && !isListingClosedOrDeleted(item) && item.status !== 'permanently_closed'
+    );
+    const enriched = all
+      .map((listing) => ({
+        listing,
+        issues: getListingContactIssues(listing),
+      }))
+      .filter((entry) => entry.issues.length > 0);
+
+    const byType = contactIssuesFilter === 'all'
+      ? enriched
+      : enriched.filter((entry) => entry.issues.some((i) => i.type === contactIssuesFilter));
+
+    if (!contactIssuesSearchQuery.trim()) return byType;
+    const q = contactIssuesSearchQuery.toLowerCase();
+    return byType.filter(({ listing }) =>
+      listing.name?.toLowerCase().includes(q) ||
+      listing.phoneNumber?.toLowerCase().includes(q) ||
+      listing.website?.toLowerCase().includes(q) ||
+      listing.address?.toLowerCase().includes(q)
+    );
   })();
 
   const feedbackItems = (() => {
@@ -2557,6 +2631,141 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Contact Data Issues Section */}
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 ml-2 mr-2">
+            <h2 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">
+              Contact data issues ({contactDataIssueItems.length})
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { key: 'all', label: 'All issues' },
+                  { key: 'malformed_phone', label: 'Malformed phone' },
+                  { key: 'missing_phone', label: 'Missing phone' },
+                  { key: 'missing_website', label: 'Missing website' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setContactIssuesFilter(tab.key);
+                    setCurrentContactIssuesPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                    contactIssuesFilter === tab.key
+                      ? 'bg-gray-900 text-white'
+                      : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative ml-2 mr-2 mb-2">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search contact data issues by listing name, phone, or website..."
+              className="w-full pl-12 pr-4 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm outline-none focus:ring-2 focus:ring-[#e90b35]"
+              value={contactIssuesSearchQuery}
+              onChange={(e) => {
+                setContactIssuesSearchQuery(e.target.value);
+                setCurrentContactIssuesPage(1);
+              }}
+            />
+          </div>
+
+          <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="p-10 flex justify-center">
+                <div className="w-8 h-8 border-4 border-gray-100 border-t-gray-400 rounded-full animate-spin" />
+              </div>
+            ) : contactDataIssueItems.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-gray-400 text-sm font-medium italic">No contact data issues found.</p>
+              </div>
+            ) : (
+              <>
+                {contactDataIssueItems
+                  .slice((currentContactIssuesPage - 1) * ITEMS_PER_PAGE, currentContactIssuesPage * ITEMS_PER_PAGE)
+                  .map(({ listing, issues }, idx, arr) => (
+                    <div
+                      key={listing.id}
+                      className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50 transition-colors ${
+                        idx < arr.length - 1 ? 'border-b border-gray-50' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={getListingUrl(listing)}
+                            className="font-bold text-sm text-gray-900 hover:text-[#e90b35] truncate"
+                          >
+                            {listing.name}
+                          </Link>
+                          {issues.map((issue) => (
+                            <span
+                              key={issue.type}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
+                                issue.type === 'malformed_phone'
+                                  ? 'bg-red-50 text-red-700 border border-red-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              <AlertTriangle className="w-3 h-3" />
+                              {issue.label}
+                            </span>
+                          ))}
+                          {listing.contactVerifiedAt && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Verified: {listing.contactVerifiedAt}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
+                          <span>Phone: {listing.phoneNumber ? listing.phoneNumber : <em className="text-gray-400">none</em>}</span>
+                          <span>Website: {listing.website ? listing.website : <em className="text-gray-400">none</em>}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/listings/edit/${listing.id}`)}
+                          className="px-3 py-1.5 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors inline-flex items-center gap-1.5"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                        {listing.status !== 'permanently_closed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkPermanentlyClosed(listing)}
+                            disabled={closingListingIds.includes(listing.id)}
+                            className="px-3 py-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            {closingListingIds.includes(listing.id) ? 'Closing...' : 'Mark permanently closed'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                {contactDataIssueItems.length > ITEMS_PER_PAGE && (
+                  <Pagination
+                    currentPage={currentContactIssuesPage}
+                    totalPages={Math.ceil(contactDataIssueItems.length / ITEMS_PER_PAGE)}
+                    onPageChange={setCurrentContactIssuesPage}
+                  />
+                )}
+              </>
+            )}
           </div>
         </section>
 

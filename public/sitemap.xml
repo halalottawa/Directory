@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.halalottawa.ca/</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.halalottawa.ca/author/youssef-agrebi</loc>
@@ -11,7 +11,7 @@
   </url>
   <url>
     <loc>https://www.halalottawa.ca/butchers</loc>
-    <lastmod>2026-10-03</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.halalottawa.ca/clothing</loc>
@@ -22,11 +22,11 @@
   </url>
   <url>
     <loc>https://www.halalottawa.ca/grocery</loc>
-    <lastmod>2026-10-03</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.halalottawa.ca/listings</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.halalottawa.ca/mosques</loc>
@@ -455,6 +455,14 @@
     <image:image>
       <image:loc>https://pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/uploads/north-af-market.webp</image:loc>
       <image:title>North AF Market</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.halalottawa.ca/grocery/numidis</loc>
+    <lastmod>2026-11-21</lastmod>
+    <image:image>
+      <image:loc>https://pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/uploads/numidis-photo.webp</image:loc>
+      <image:title>Numidis</image:title>
     </image:image>
   </url>
   <url>

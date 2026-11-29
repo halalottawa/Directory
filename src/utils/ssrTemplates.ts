@@ -24,6 +24,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
+import { getDisplayPhone } from './url';
 
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
@@ -817,7 +818,7 @@ export function renderListingDetailSSRHtml(listing: any): string {
   const rating = listing.averageRating ? Number(listing.averageRating).toFixed(1) : '0';
   const reviewCount = listing.reviewCount || 0;
   const address = listing.address || 'Ottawa, ON';
-  const phone = listing.phoneNumber;
+  const validPhone = getDisplayPhone(listing.phoneNumber);
   const website = listing.website;
   const description = listing.description || '';
 
@@ -928,8 +929,8 @@ export function renderListingDetailSSRHtml(listing: any): string {
                   <span class="text-[10px] font-bold text-gray-500 uppercase">Directions</span>
                 </a>` : ''}
 
-                ${phone ? `
-                <a href="tel:${escapeHtmlAttr(phone)}" class="flex flex-col items-center gap-2 text-decoration-none group">
+                ${validPhone ? `
+                <a href="${escapeHtmlAttr(validPhone.telHref)}" class="flex flex-col items-center gap-2 text-decoration-none group">
                   <div class="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35]">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                   </div>
@@ -1033,12 +1034,12 @@ export function renderListingDetailSSRHtml(listing: any): string {
               <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
                 <h2 class="text-xl font-bold mb-4 m-0 text-gray-900">Contact</h2>
                 
-                ${phone ? `
+                ${validPhone ? `
                 <div class="flex items-center gap-4 text-sm text-gray-600">
                   <div class="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                   </div>
-                  <a href="tel:${escapeHtmlAttr(phone)}" class="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors text-decoration-none">${escapeHtmlText(phone)}</a>
+                  <a href="${escapeHtmlAttr(validPhone.telHref)}" class="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors text-decoration-none">${escapeHtmlText(validPhone.display)}</a>
                 </div>` : ''}
 
                 ${listing.email ? `

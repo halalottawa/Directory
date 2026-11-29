@@ -144,14 +144,14 @@ export function getApiBaseUrl(): string {
       return storedUrl;
     }
 
-    // Default fallbacks: Use the active premium/development URL or production
-    const isDev = (import.meta as any).env?.DEV;
-    return isDev 
-      ? 'https://ais-dev-o3grau7ukgun6nvnjrynhh-118138859761.us-east5.run.app' 
-      : 'https://ais-pre-o3grau7ukgun6nvnjrynhh-118138859761.us-east5.run.app';
+    // Never route deployed / WebView API traffic to temporary *.run.app preview URLs
+    if (origin.startsWith('http://localhost:3000') || origin.startsWith('http://127.0.0.1:3000')) {
+      return '';
+    }
+    return 'https://www.halalottawa.ca';
   }
 
-  // Live web application on Cloud Run directly can use relative path
+  // Browser session on same origin uses relative paths (/api/*)
   return '';
 }
 

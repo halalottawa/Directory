@@ -54,6 +54,7 @@ export interface Listing {
   createdAt: string;
   updatedAt?: string;
   contentUpdatedAt?: string;
+  contactVerifiedAt?: string;
   views?: number;
   status?: 'active' | 'permanently_closed' | 'closed' | 'deleted';
   deleted?: boolean;
