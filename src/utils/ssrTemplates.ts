@@ -769,7 +769,9 @@ export function renderCategorySSRHtml(options: {
   const guideHtml = pageContent && safePage === 1 && introParagraphs.length > 0
     ? `<section class="border-t border-gray-200 pt-8 space-y-3">
         ${pageContent.guideHeading ? `<h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>` : ''}
-        ${introParagraphs.map((p) => `<p class="text-gray-500 m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
+        ${introParagraphs.map((p) => p.startsWith('### ')
+          ? `<h3 class="text-lg font-bold text-gray-900 m-0 pt-3">${escapeHtmlText(p.slice(4).trim())}</h3>`
+          : `<p class="text-gray-500 m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
       </section>`
     : '';
   const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
