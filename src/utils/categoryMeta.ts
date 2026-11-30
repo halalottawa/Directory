@@ -1,7 +1,8 @@
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 import { normalizeSubcategorySlug } from './url';
+import { RESTAURANT_AREA_SLUGS } from './geo';
 
-export const AREA_SLUGS = ['orleans', 'kanata', 'barrhaven', 'downtown'] as const;
+export const AREA_SLUGS = RESTAURANT_AREA_SLUGS;
 
 export type CategoryPageKind = 'all' | 'main' | 'area' | 'cuisine' | 'food_style' | 'unknown';
 
@@ -141,6 +142,11 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       kanata: 'Kanata',
       barrhaven: 'Barrhaven',
       downtown: 'Downtown',
+      nepean: 'Nepean',
+      gloucester: 'Gloucester',
+      vanier: 'Vanier',
+      'alta-vista': 'Alta Vista',
+      'south-keys': 'South Keys',
     };
 
     if (areaMap[normalizedSubSlug]) {
@@ -244,6 +250,11 @@ export function getAllEditableCategoryPages(): EditableCategoryPageItem[] {
     kanata: 'Kanata',
     barrhaven: 'Barrhaven',
     downtown: 'Downtown Ottawa',
+    nepean: 'Nepean',
+    gloucester: 'Gloucester',
+    vanier: 'Vanier',
+    'alta-vista': 'Alta Vista',
+    'south-keys': 'South Keys',
   };
   for (const slug of AREA_SLUGS) {
     items.push({
