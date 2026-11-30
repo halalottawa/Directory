@@ -14,6 +14,7 @@
 
 import { getPlainText, getExcerpt } from './textUtils';
 import { getCategoryPageContent } from './categoryPageContent';
+import { LISTING_TYPES, CUISINES } from '../constants';
 import {
   getImageUrl,
   getImageSrcSet,
@@ -774,6 +775,26 @@ export function renderCategorySSRHtml(options: {
           : `<p class="text-gray-500 m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
       </section>`
     : '';
+  const browseSlug = (v: string) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/&/g, '').replace(/\s+/g, '-');
+  const browseSection = (heading: string, paras: string[] | undefined, items: string[]) => {
+    if (!paras || paras.length === 0) return '';
+    return `<section class="space-y-6 pt-4 pb-2">
+        <div class="space-y-1">
+          <h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(heading)}</h2>
+          ${paras.map((t) => `<p class="text-gray-500 m-0">${escapeHtmlText(t)}</p>`).join('\n          ')}
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          ${items.map((it) => `<a href="/restaurants/${browseSlug(it)}" class="flex flex-col items-center justify-center py-8 px-4 bg-white border border-gray-100 rounded-2xl text-decoration-none"><h3 class="font-semibold text-gray-900 m-0">${escapeHtmlText(it)}</h3></a>`).join('\n          ')}
+        </div>
+      </section>`;
+  };
+  const browseHtml = pageContent?.browseTexts
+    ? [
+        browseSection('Browse by Location', pageContent.browseTexts.location, ['Orleans', 'Kanata', 'Barrhaven', 'Downtown']),
+        browseSection('Browse by Food Style', pageContent.browseTexts.foodStyle, LISTING_TYPES as string[]),
+        browseSection('Browse by Cuisine', pageContent.browseTexts.cuisine, CUISINES as string[]),
+      ].join('\n      ')
+    : '';
   const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
     ? `<section class="space-y-8 pt-8 pb-4">
         <div class="text-center space-y-2">
@@ -846,6 +867,8 @@ export function renderCategorySSRHtml(options: {
       ${guideHtml}
 
       ${faqHtml}
+
+      ${browseHtml}
     </div>
   `);
 }
