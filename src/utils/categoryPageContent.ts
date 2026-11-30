@@ -118,7 +118,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
   },
   '/grocery': {
     lead:
-      'Find halal grocery stores in Ottawa, from Middle Eastern and North African markets to Somali, Afghan and South Asian grocers, most with a halal meat counter.',
+      'Find halal grocery stores in Ottawa, from Arabic and Middle Eastern markets to North African, Somali, Afghan and South Asian grocers, most with a halal meat counter.',
     listHeading: 'Best Halal Grocery Stores in Ottawa',
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal grocery stores in Ottawa',
