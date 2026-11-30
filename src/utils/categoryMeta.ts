@@ -85,19 +85,19 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
 
     if (matchedMainCategory === 'Restaurants') {
       h1 = 'Halal Restaurants in Ottawa';
-      description = 'Find the best halal restaurants in Ottawa, all fully halal with no pork and no alcohol: shawarma, Lebanese, Turkish, Afghan, Pakistani, burgers and more, with hours and phone numbers.';
+      description = 'Find the best halal restaurants in Ottawa, from shawarma and Lebanese grills to Turkish, Afghan and Pakistani kitchens, all with no pork and no alcohol.';
     } else if (matchedMainCategory === 'Mosques') {
       h1 = 'Mosques in Ottawa';
       description = 'Find a mosque in Ottawa near you, from large Islamic centres to small musallas, with addresses, phone numbers and opening hours for every masjid.';
     } else if (matchedMainCategory === 'Grocery') {
       h1 = 'Halal Grocery Stores in Ottawa';
-      description = 'Find halal grocery stores in Ottawa, from Middle Eastern and Arabic markets to African and South Asian grocers, with halal meat counters, hours and phone numbers.';
+      description = 'Find halal grocery stores in Ottawa, from Middle Eastern and Arabic markets to African and South Asian grocers, most with a halal meat counter.';
     } else if (matchedMainCategory === 'Clothing') {
       h1 = 'Islamic Clothing in Ottawa';
       description = 'Where to buy Islamic clothing in Ottawa: modest clothing stores for abayas, hijabs, jilbabs and thobes, with addresses, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Schools') {
       h1 = 'Islamic Schools in Ottawa';
-      description = 'Compare Islamic schools in Ottawa, from full-time private schools teaching the Ontario curriculum to weekend Quran, hifz and Arabic programs, with addresses and contact details.';
+      description = 'Compare Islamic schools in Ottawa, from full-time private schools teaching the Ontario curriculum to weekend Quran, hifz and Arabic programs.';
     } else if (matchedMainCategory === 'Butchers') {
       h1 = 'Halal Butchers in Ottawa';
       description = 'Find halal butchers in Ottawa for fresh halal beef, lamb, goat and chicken, with cuts to order, Eid orders, opening hours and phone numbers.';
@@ -162,7 +162,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isLocationCategory: true,
         h1,
         title,
-        description: `Find verified halal restaurants and food spots in ${areaLabel}, Ottawa. Browse by cuisine or food style, read reviews, and get directions.`,
+        description: `Find halal restaurants in ${normalizedSubSlug === 'downtown' ? 'downtown Ottawa' : `${areaLabel}, Ottawa`}, all with no pork and no alcohol. Compare cuisines, opening hours, addresses and phone numbers.`,
       };
     }
 
@@ -180,7 +180,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isLocationCategory: false,
         h1,
         title: `${h1} | Halal Ottawa`,
-        description: `Discover verified halal ${matchedCuisine} restaurants and food spots in Ottawa. Browse hours, addresses, menus, and community reviews.`,
+        description: `Find halal ${matchedCuisine} restaurants in Ottawa, all fully halal with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
 
@@ -205,7 +205,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isLocationCategory: false,
         h1,
         title: `${h1} | Halal Ottawa`,
-        description: `Discover verified halal ${matchedType.toLowerCase()} spots in Ottawa. Find locations, operating hours, phone numbers, and reviews.`,
+        description: `Find halal ${matchedType.toLowerCase()} in Ottawa at fully halal places with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
   }
