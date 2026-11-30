@@ -50,6 +50,39 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/mosques': {
+    lead:
+      'Find a mosque in Ottawa near you, from large Islamic centres with daily prayers and Jumu’ah to small musallas in your neighbourhood.',
+    listHeading: 'Mosques and Islamic Centres in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about mosques in Ottawa',
+    faqs: [
+      {
+        q: 'How many mosques are there in Ottawa?',
+        a: 'Halal Ottawa lists more than 20 mosques, musallas and Islamic centres across Ottawa, from large centres such as the Ottawa Muslim Association on Northwestern Avenue and the South Nepean Muslim Community (SNMC) on Woodroffe Avenue to small neighbourhood prayer spaces.',
+      },
+      {
+        q: 'Where can I pray Jumu’ah in Ottawa?',
+        a: 'Most of the larger mosques on this page hold Jumu’ah every Friday, and several run more than one session to fit everyone. Times change with the seasons, so check the mosque’s website or social media for this week’s khutbah times before you go.',
+      },
+      {
+        q: 'Which mosques are in Barrhaven, Kanata and Orléans?',
+        a: 'In Barrhaven, there is the Barrhaven Islamic Centre and SNMC on Woodroffe Avenue. In the west end, there is the Kanata Muslim Association and the Stittsville Muslim Association. In the east end, Masjid Bilal on Innes Road, Jamia Islamia on St. Joseph Boulevard and the Islamic Society of Gloucester serve Orléans and Gloucester. Downtown, the Centretown Mosque is on Kent Street.',
+      },
+      {
+        q: 'Do mosques in Ottawa have prayer space for women?',
+        a: 'Most of the larger mosques have a separate prayer area and entrance for women. Smaller musallas and workplace prayer rooms may have limited space or none, so contact the mosque before you go if you are not sure.',
+      },
+      {
+        q: 'Where can I find prayer times for Ottawa mosques?',
+        a: 'Each mosque sets its own iqamah times and publishes them on its website, app or social media, so the times can differ by a few minutes from one mosque to another. If you are praying on your own, you can use our Qibla direction tool to find the direction of prayer from anywhere in Ottawa.',
+      },
+      {
+        q: 'How do I add a mosque or musalla to Halal Ottawa?',
+        a: 'Adding a mosque, musalla or Islamic centre is free. Use the Add Listing button on this page, enter the details, and our team reviews it before it appears in the directory.',
+      },
+    ],
+  },
 };
 
 export function getCategoryPageContent(path: string | undefined | null): CategoryPageContent | null {
