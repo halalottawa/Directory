@@ -56,7 +56,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
   const isUnderRestaurants = p0 === 'restaurants';
 
   if (parts.length === 1 && p0 === 'listings') {
-    const h1 = 'Browse Halal Directories in Ottawa';
+    const h1 = 'All Halal Listings in Ottawa';
     return {
       canonicalPath: '/listings',
       formattedCategory: 'Listings',
@@ -65,8 +65,8 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isUnderRestaurants: false,
       isLocationCategory: false,
       h1,
-      title: `${h1} | Halal Ottawa`,
-      description: 'Browse our community directory of verified halal businesses, restaurants, mosques, grocery stores, and Islamic schools in Ottawa.',
+      title: 'All Halal Listings in Ottawa – Full Directory | Halal Ottawa',
+      description: 'The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau.',
     };
   }
 
@@ -85,7 +85,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
 
     if (matchedMainCategory === 'Restaurants') {
       h1 = 'Halal Restaurants in Ottawa';
-      description = 'Discover verified halal restaurants and food spots in Ottawa. Browse by cuisine or neighbourhood, read reviews, and get directions.';
+      description = 'Browse 150+ fully halal restaurants in Ottawa with no pork and no alcohol: shawarma, Turkish, Lebanese, Afghan, burgers and more, with hours, phone numbers and directions.';
     } else if (matchedMainCategory === 'Mosques') {
       h1 = 'Mosques in Ottawa';
       description = 'Locate local mosques, musallahs, and Islamic prayer spaces around Ottawa. Find addresses, prayer space details, and contact info.';
@@ -94,7 +94,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       description = 'Find halal grocery stores, supermarkets, and specialty food shops in Ottawa offering certified halal products and ingredients.';
     } else if (matchedMainCategory === 'Clothing') {
       h1 = 'Islamic Clothing in Ottawa';
-      description = 'Explore Islamic clothing stores and boutiques in Ottawa offering modest wear, hijabs, abayas, and thobes.';
+      description = 'Where to buy Islamic clothing in Ottawa: modest clothing stores for abayas, hijabs, jilbabs and thobes, with addresses, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Schools') {
       h1 = 'Islamic Schools in Ottawa';
       description = 'Browse Islamic schools, preschools, daycares, and weekend Quran educational programs in Ottawa.';
@@ -114,7 +114,11 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isUnderRestaurants: canonicalPath === '/restaurants',
       isLocationCategory: false,
       h1,
-      title: `${h1} | Halal Ottawa`,
+      title: matchedMainCategory === 'Restaurants'
+        ? 'Halal Restaurants in Ottawa – No Pork, No Alcohol | Halal Ottawa'
+        : matchedMainCategory === 'Clothing'
+        ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
+        : `${h1} | Halal Ottawa`,
       description,
     };
   }
