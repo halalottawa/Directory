@@ -1,4 +1,4 @@
-import { getCategoryPageContent } from './src/utils/categoryPageContent';
+import { getCategoryPageContent, getListingsLastUpdated } from './src/utils/categoryPageContent';
 import dotenv from "dotenv";
 import dns from "node:dns";
 import express from "express";
@@ -50,7 +50,7 @@ import {
   buildStaticPageStructuredData,
   resolveCategoryLabelFromPath,
 } from "./src/utils/structuredData";
-import { LISTING_TYPES, CUISINES } from "./src/constants";
+import { LISTING_TYPES, CUISINES, MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from "./src/constants";
 
 // Cached Firebase variables across SSR request cycles to minimize Time to First Byte (TTFB)
 let cachedFirebaseConfig: any = null;
@@ -1939,6 +1939,25 @@ async function buildExpressApp(): Promise<express.Express> {
     } catch (err) {
       res.setHeader("Retry-After", "30");
       res.status(503).json({ error: "Settings temporarily unavailable" });
+    }
+  });
+
+  app.get("/api/restaurant-subpage-counts", async (req, res) => {
+    try {
+      const allListings = await getCachedListingsData();
+      const slugs = [
+        "orleans", "kanata", "barrhaven", "downtown",
+        ...LISTING_TYPES.map((t) => normalizeCompare(t).replace(/\s+/g, "-")),
+        ...CUISINES.map((c) => normalizeCompare(c).replace(/\s+/g, "-")),
+      ];
+      const counts: Record<string, number> = {};
+      for (const slug of slugs) counts[slug] = countSubcategoryListings(slug, allListings);
+      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=900, stale-while-revalidate=86400");
+      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=900, stale-while-revalidate=86400");
+      res.json({ counts, min: MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS });
+    } catch (err) {
+      res.setHeader("Retry-After", "30");
+      res.status(503).json({ error: "Counts temporarily unavailable" });
     }
   });
 
@@ -4214,7 +4233,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         if (count === 0) {
           return { isGone: true };
         }
-        if (count < 3) {
+        if (count < MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS) {
           return { redirectUrl: "/restaurants" };
         }
         return { redirectUrl: target };
@@ -5044,9 +5063,11 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           : Array.isArray(initialData?.listings)
           ? initialData.listings.length
           : 0;
+      const isRestaurantSubpagePath =
+        pathParts.length === 2 && String(pathParts[0] || '').toLowerCase() === 'restaurants';
       const isThinCategoryOrLocation =
         (routeType === 'category' || routeType === 'location') &&
-        categoryListingsCount < 3;
+        categoryListingsCount < (isRestaurantSubpagePath ? MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS : 3);
 
       // Inject dynamic, accurate Schema.org JSON-LD for public canonical pages via shared builders
       if (!isNotFound && !hasFilterOrSessionQuery && !isIndexablePaginatedPage && !isThinCategoryOrLocation && (pathParts.length === 1 || pathParts.length === 2) && !['saved', 'login', 'add_listing'].includes(routeType)) {
@@ -5079,6 +5100,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             isRestaurantSubcategory,
             listings: ssrFullCategoryListings || initialData?.listings || [],
             faqs: getCategoryPageContent(canonicalPath)?.faqs,
+            dateModified: getListingsLastUpdated(ssrFullCategoryListings || initialData?.listings || [])?.toISOString(),
           });
         } else if (['faq', 'privacy-policy', 'terms', 'qibla'].includes(routeType)) {
           const labelMap: Record<string, string> = {
@@ -5125,6 +5147,22 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         const rawPageParam = Number(req?.query?.page || 1);
         const currentPage = Number.isFinite(rawPageParam) && rawPageParam > 1 ? Math.floor(rawPageParam) : 1;
 
+        let browseCounts: Record<string, number> | undefined;
+        if (canonicalPath === '/restaurants' || canonicalPath.startsWith('/restaurants/')) {
+          try {
+            const allListingsForCounts = await getCachedListingsData();
+            browseCounts = {};
+            const browseSlugs = [
+              'orleans', 'kanata', 'barrhaven', 'downtown',
+              ...LISTING_TYPES.map((t) => normalizeCompare(t).replace(/\s+/g, '-')),
+              ...CUISINES.map((c) => normalizeCompare(c).replace(/\s+/g, '-')),
+            ];
+            for (const slug of browseSlugs) browseCounts[slug] = countSubcategoryListings(slug, allListingsForCounts);
+          } catch {
+            browseCounts = undefined;
+          }
+        }
+
         ssrBodyHtml = renderCategorySSRHtml({
           title,
           h1Text: h1,
@@ -5134,6 +5172,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           listings: ssrFullCategoryListings || initialData.listings,
           introText: initialData.introText || '',
           currentPage,
+          browseCounts,
+          browseMin: MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS,
         });
       } else if (routeType === 'news_list' && initialData) {
         ssrBodyHtml = renderNewsListSSRHtml(initialData.news);
