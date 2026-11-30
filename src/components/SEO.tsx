@@ -74,7 +74,7 @@ export const SEO: React.FC<SEOProps> = ({
     }
   }, [structuredData, canonicalUrl, noindex]);
 
-  const siteTitle = title.includes('Halal Ottawa - Halal Places in Ottawa') || disableSuffix
+  const siteTitle = title.includes('Halal Ottawa - Halal Places in Ottawa') || title.startsWith('Halal Ottawa: ') || disableSuffix
     ? title 
     : `${title} | Halal Ottawa`;
 
