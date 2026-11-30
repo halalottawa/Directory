@@ -13,6 +13,7 @@ import { NotFound } from './NotFound';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getNeighborhoodFromAddress } from '../utils/geo';
 import { getCategoryPageMeta } from '../utils/categoryMeta';
+import { getCategoryPageContent, getOpenStatus } from '../utils/categoryPageContent';
 import {
   getSSREmbeddedForPath,
   getSSREmbeddedMatchingListings,
@@ -303,6 +304,13 @@ export const CategoryListings: React.FC = () => {
   const initialSSRPathRef = useRef<string | null>(initialBootstrap ? initialBootstrap.pathKey : null);
 
   const [introText, setIntroText] = useState<string>(() => initialBootstrap?.introText || '');
+  // Current time for "Open now" labels — client only, so SSR and hydration stay identical.
+  const [clientNow, setClientNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setClientNow(new Date());
+    const timer = window.setInterval(() => setClientNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [loadedPathKey, setLoadedPathKey] = useState<string>(() => initialBootstrap?.pathKey || '');
   const [ssrMeta, setSsrMeta] = useState<SSREmbeddedEntry | null>(() => initialBootstrap?.ssrMeta || null);
   const [apiFilterCounts, setApiFilterCounts] = useState<SSREmbeddedEntry['filterCounts'] | null>(
@@ -744,31 +752,58 @@ export const CategoryListings: React.FC = () => {
   const currentLocationKey = isLocationCategory ? formattedCategory.toLowerCase() : null;
   const currentGuide = currentLocationKey ? locationGuides[currentLocationKey] : null;
 
-  const canonicalCategoryPageUrl = getCanonicalUrl(meta.canonicalPath || pathname);
+  // Paginated pages (?page=N, N >= 2, no other params) are indexable with a self-referencing canonical.
+  // Uses the URL (not infinite-scroll state) so the canonical never changes while scrolling.
+  const urlPageParam = searchParams.get('page');
+  const urlPageNumber = urlPageParam && /^\d+$/.test(urlPageParam) ? parseInt(urlPageParam, 10) : 1;
+  const nonPageQueryKeys = Array.from(searchParams.keys()).filter((k) => k.toLowerCase() !== 'page');
+  const isIndexablePaginatedPage =
+    urlPageNumber >= 2 &&
+    nonPageQueryKeys.length === 0 &&
+    !searchQuery.trim() &&
+    (fetchStatus !== 'success' || urlPageNumber <= totalPages);
+  const baseCanonicalCategoryPageUrl = getCanonicalUrl(meta.canonicalPath || pathname);
+  const canonicalCategoryPageUrl = isIndexablePaginatedPage
+    ? `${baseCanonicalCategoryPageUrl}?page=${urlPageNumber}`
+    : baseCanonicalCategoryPageUrl;
+  const seoPageTitle = isIndexablePaginatedPage
+    ? (pageTitle.endsWith(' | Halal Ottawa')
+        ? `${pageTitle.slice(0, -' | Halal Ottawa'.length)} – Page ${urlPageNumber} | Halal Ottawa`
+        : `${pageTitle} – Page ${urlPageNumber}`)
+    : pageTitle;
+  const seoPageDescription = isIndexablePaginatedPage
+    ? `Page ${urlPageNumber} of ${totalPages}. ${seoDescription}`
+    : seoDescription;
   const hasFilterOrSessionQuery =
     Boolean(searchQuery.trim()) ||
-    currentPage > 1 ||
-    Array.from(searchParams.keys()).some((k) =>
-      ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'page', 'filter', 'return_url'].includes(k.toLowerCase())
-    );
+    (!isIndexablePaginatedPage && urlPageNumber > 1) ||
+    nonPageQueryKeys.some((k) =>
+      ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'filter', 'return_url'].includes(k.toLowerCase())
+    ) ||
+    (urlPageParam !== null && !/^\d+$/.test(urlPageParam));
   const isThinCategoryPage = totalCategoryCount < 3;
   const shouldNoindexCategoryPage = (fetchStatus === 'success' && isThinCategoryPage) || hasFilterOrSessionQuery;
   const isRestaurantSub = isUnderRestaurants && meta.canonicalPath !== '/restaurants';
 
-  const structuredDataList = !shouldNoindexCategoryPage ? buildCategoryStructuredData({
+  // Redesigned layout (lead, "Best ..." heading, guide below listings, FAQ) for categories with content.
+  const pageContent = getCategoryPageContent(meta.canonicalPath || pathname);
+  const CardHeading = (pageContent ? 'h3' : 'h2') as 'h2' | 'h3';
+
+  const structuredDataList = !shouldNoindexCategoryPage && !isIndexablePaginatedPage ? buildCategoryStructuredData({
     urlPath: meta.canonicalPath || pathname,
     title: pageTitle,
     description: seoDescription,
     categoryLabel: formattedCategory,
     isRestaurantSubcategory: isRestaurantSub,
-    listings: currentListings
+    listings: currentListings,
+    faqs: pageContent?.faqs
   }) : undefined;
 
   return (
     <div className="p-4 md:p-8 space-y-6 md:space-y-8 animate-in fade-in duration-500 max-w-7xl xl:max-w-[1400px] mx-auto">
       <SEO 
-        title={pageTitle} 
-        description={seoDescription} 
+        title={seoPageTitle} 
+        description={seoPageDescription} 
         canonicalUrl={canonicalCategoryPageUrl} 
         disableSuffix={true}
         noindex={shouldNoindexCategoryPage}
@@ -808,6 +843,12 @@ export const CategoryListings: React.FC = () => {
           <Plus className="w-6 h-6 md:w-5 md:h-5" />
         </Link>
       </div>
+
+      {pageContent && (
+        <p className="-mt-3 md:-mt-5 text-sm md:text-base text-gray-600 leading-relaxed max-w-3xl">
+          {pageContent.lead}
+        </p>
+      )}
 
       {/* Search & Main Category Tabs */}
       <div className="space-y-4">
@@ -867,10 +908,14 @@ export const CategoryListings: React.FC = () => {
       </div>
 
       {/* Editable Intro Text (shown above listings when populated in Admin) */}
-      {introText && introText.trim().length > 0 && (
+      {!pageContent && introText && introText.trim().length > 0 && urlPageNumber === 1 && (
         <div className="bg-white border border-gray-100 rounded-2xl p-4 md:p-6 shadow-sm space-y-3 text-sm md:text-base text-gray-700 leading-relaxed whitespace-pre-line">
           {introText.trim()}
         </div>
+      )}
+
+      {pageContent && (
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{pageContent.listHeading}</h2>
       )}
 
       {/* Listings Grid */}
@@ -912,7 +957,7 @@ export const CategoryListings: React.FC = () => {
               <div className="p-4 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start">
-                    <h2 className="font-bold text-lg leading-tight">{listing.name}</h2>
+                    <CardHeading className="font-bold text-lg leading-tight">{listing.name}</CardHeading>
                     <div className="flex items-center gap-1 text-xs font-bold bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg">
                       <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                       {listing.averageRating}
@@ -942,6 +987,12 @@ export const CategoryListings: React.FC = () => {
                     })()}
                   </div>
                 </div>
+                {pageContent && clientNow && (() => {
+                  const status = getOpenStatus(listing.openingHours, clientNow);
+                  return status ? (
+                    <p className={`mt-3 text-xs font-bold ${status.open ? 'text-green-700' : 'text-amber-700'}`}>{status.label}</p>
+                  ) : null;
+                })()}
                 <div className="mt-4 flex justify-between items-center">
                   <span className="text-xs text-gray-400">{listing.reviewCount} reviews</span>
                 </div>
@@ -994,41 +1045,83 @@ export const CategoryListings: React.FC = () => {
         </div>
       )}
 
-      {/* Pagination */}
+      {/* Pagination (real links so crawlers can follow every page) */}
       {totalPages > 1 && !shouldUseInfiniteScroll && (
-        <div className="flex justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12">
-          <button
-            onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-            disabled={currentPage === 1}
-            className="p-2 border border-gray-100 rounded-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 text-gray-600" />
-          </button>
-          
+        <nav aria-label="Pagination" className="flex justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12">
+          {currentPage > 1 ? (
+            <Link
+              to={currentPage - 1 > 1 ? `${pathname}?page=${currentPage - 1}` : pathname}
+              rel="prev"
+              aria-label="Previous page"
+              className="p-2 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5 text-gray-600" />
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="p-2 border border-gray-100 rounded-xl opacity-30 cursor-not-allowed">
+              <ChevronLeft className="w-5 h-5 text-gray-600" />
+            </span>
+          )}
+
           <div className="flex items-center gap-1.5 md:gap-2">
             {[...Array(totalPages)].map((_, i) => (
-              <button
+              <Link
                 key={i}
-                onClick={() => handlePageChange(i + 1)}
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl font-bold text-xs md:text-sm transition-all ${
+                to={i + 1 > 1 ? `${pathname}?page=${i + 1}` : pathname}
+                aria-current={currentPage === i + 1 ? 'page' : undefined}
+                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl font-bold text-xs md:text-sm transition-all flex items-center justify-center ${
                   currentPage === i + 1 
                     ? 'bg-[#e90b35] text-white' 
                     : 'bg-white text-gray-500 border border-gray-100 hover:bg-gray-50'
                 }`}
               >
                 {i + 1}
-              </button>
+              </Link>
             ))}
           </div>
           
-          <button
-            onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
-            disabled={currentPage === totalPages}
-            className="p-2 border border-gray-100 rounded-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 text-gray-600 rotate-180" />
-          </button>
-        </div>
+          {currentPage < totalPages ? (
+            <Link
+              to={`${pathname}?page=${currentPage + 1}`}
+              rel="next"
+              aria-label="Next page"
+              className="p-2 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5 text-gray-600 rotate-180" />
+            </Link>
+          ) : (
+            <span aria-hidden="true" className="p-2 border border-gray-100 rounded-xl opacity-30 cursor-not-allowed">
+              <ChevronLeft className="w-5 h-5 text-gray-600 rotate-180" />
+            </span>
+          )}
+        </nav>
+      )}
+
+      {/* Guide (admin intro text) and FAQ, below the listings, page 1 only */}
+      {pageContent && urlPageNumber === 1 && introText && introText.trim().length > 0 && (
+        <section className="border-t border-gray-200 pt-8 space-y-4">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{pageContent.guideHeading}</h2>
+          {introText.trim().split(/\n{2,}/).map((para, idx) => (
+            <p key={idx} className="text-sm md:text-base text-gray-700 leading-relaxed max-w-3xl whitespace-pre-line">{para.trim()}</p>
+          ))}
+        </section>
+      )}
+
+      {pageContent && urlPageNumber === 1 && pageContent.faqs.length > 0 && (
+        <section className="border-t border-gray-200 pt-8 space-y-4">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">Frequently asked questions</h2>
+          <div className="space-y-3">
+            {pageContent.faqs.map((faq, idx) => (
+              <details key={idx} className="group bg-white border border-gray-100 rounded-2xl px-5 py-4 shadow-sm" open={idx === 0}>
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold text-gray-900 text-sm md:text-base">
+                  <h3 className="m-0 text-sm md:text-base font-semibold">{faq.q}</h3>
+                  <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="mt-3 text-sm text-gray-600 leading-relaxed">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Categories & Dining Guides for Restaurants and Locations */}
