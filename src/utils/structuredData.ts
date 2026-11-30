@@ -591,6 +591,7 @@ export function buildCategoryStructuredData(options: {
   isRestaurantSubcategory?: boolean;
   listings?: any[];
   faqs?: { q: string; a: string }[];
+  dateModified?: string;
 }): Record<string, any>[] {
   const canonicalUrl = getCanonicalUrl(options.urlPath);
   const breadcrumbId = getBreadcrumbSchemaId(canonicalUrl);
@@ -634,6 +635,7 @@ export function buildCategoryStructuredData(options: {
   const collectionSchema: Record<string, any> = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
+    ...(options.dateModified ? { dateModified: options.dateModified } : {}),
     '@id': getWebPageSchemaId(canonicalUrl),
     url: canonicalUrl,
     name: options.title,
