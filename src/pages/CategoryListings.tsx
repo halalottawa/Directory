@@ -1091,9 +1091,14 @@ export const CategoryListings: React.FC = () => {
           {pageContent.guideHeading && (
             <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.guideHeading}</h2>
           )}
-          {introText.trim().split(/\n{2,}/).map((para, idx) => (
-            <p key={idx} className="text-gray-500 whitespace-pre-line">{para.trim()}</p>
-          ))}
+          {introText.trim().split(/\n{2,}/).map((para, idx) => {
+            const text = para.trim();
+            return text.startsWith('### ') ? (
+              <h3 key={idx} className="text-lg font-bold text-gray-900 pt-3">{text.slice(4).trim()}</h3>
+            ) : (
+              <p key={idx} className="text-gray-500 whitespace-pre-line">{text}</p>
+            );
+          })}
         </section>
       )}
 
