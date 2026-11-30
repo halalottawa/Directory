@@ -13,6 +13,7 @@
  */
 
 import { getPlainText, getExcerpt } from './textUtils';
+import { getCategoryPageContent } from './categoryPageContent';
 import {
   getImageUrl,
   getImageSrcSet,
@@ -649,7 +650,8 @@ export function renderCategorySSRHtml(options: {
   const introParagraphs = trimmedIntro
     ? trimmedIntro.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
     : [];
-  const introBlockHtml = introParagraphs.length > 0
+  const pageContent = getCategoryPageContent(cleanUrlPath);
+  const introBlockHtml = !pageContent && introParagraphs.length > 0 && safePage === 1
     ? `<div class="bg-white border border-gray-100 rounded-2xl p-4 md:p-6 shadow-sm space-y-3 text-sm md:text-base text-gray-700 leading-relaxed">
         ${introParagraphs.map((p) => `<p class="m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
       </div>`
@@ -716,7 +718,7 @@ export function renderCategorySSRHtml(options: {
       <div class="p-4 flex-1 flex flex-col justify-between">
         <div>
           <div class="flex justify-between items-start">
-            <h2 class="font-bold text-lg leading-tight group-hover:text-[#e90b35] transition-colors m-0 text-gray-900">${escapeHtmlText(l.name)}</h2>
+            <${pageContent ? 'h3' : 'h2'} class="font-bold text-lg leading-tight group-hover:text-[#e90b35] transition-colors m-0 text-gray-900">${escapeHtmlText(l.name)}</${pageContent ? 'h3' : 'h2'}>
             ${hasReviews ? `
             <div class="flex items-center gap-1 text-xs font-bold bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg">
               <svg class="w-3 h-3 fill-yellow-400 text-yellow-400" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
@@ -758,6 +760,30 @@ export function renderCategorySSRHtml(options: {
       }).join('\n      ')}
     </nav>` : '';
 
+  const leadHtml = pageContent
+    ? `<p class="text-sm md:text-base text-gray-600 leading-relaxed max-w-3xl m-0" style="margin-top:-0.75rem">${escapeHtmlText(pageContent.lead)}</p>`
+    : '';
+  const listHeadingHtml = pageContent
+    ? `<h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">${escapeHtmlText(pageContent.listHeading)}</h2>`
+    : '';
+  const guideHtml = pageContent && safePage === 1 && introParagraphs.length > 0
+    ? `<section class="border-t border-gray-200 pt-8 space-y-4">
+        <h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>
+        ${introParagraphs.map((p) => `<p class="text-sm md:text-base text-gray-700 leading-relaxed max-w-3xl m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
+      </section>`
+    : '';
+  const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
+    ? `<section class="border-t border-gray-200 pt-8 space-y-4">
+        <h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">Frequently asked questions</h2>
+        <div class="space-y-3">
+          ${pageContent.faqs.map((f, i) => `<details class="bg-white border border-gray-100 rounded-2xl px-5 py-4 shadow-sm"${i === 0 ? ' open' : ''}>
+            <summary class="cursor-pointer list-none font-semibold text-gray-900"><h3 class="m-0 text-sm md:text-base font-semibold">${escapeHtmlText(f.q)}</h3></summary>
+            <p class="mt-3 mb-0 text-sm text-gray-600 leading-relaxed">${escapeHtmlText(f.a)}</p>
+          </details>`).join('\n          ')}
+        </div>
+      </section>`
+    : '';
+
   const breadcrumbsHtml = isUnderRestaurants && cleanUrlPath !== '/restaurants'
     ? `<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs md:text-sm text-gray-500">
         <a href="/" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Home</a>
@@ -783,6 +809,8 @@ export function renderCategorySSRHtml(options: {
         </a>
       </div>
 
+      ${leadHtml}
+
       <div class="space-y-4">
         <div class="relative w-full">
           <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -797,11 +825,17 @@ export function renderCategorySSRHtml(options: {
 
       ${introBlockHtml}
 
+      ${listHeadingHtml}
+
       <div class="grid md:grid-cols-2 lg:grid-cols-2 gap-4 md:gap-6">
         ${listingsCardsHtml}
       </div>
 
       ${paginationHtml}
+
+      ${guideHtml}
+
+      ${faqHtml}
     </div>
   `);
 }
