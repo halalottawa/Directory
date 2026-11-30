@@ -13,7 +13,8 @@
  */
 
 import { getPlainText, getExcerpt } from './textUtils';
-import { getCategoryPageContent } from './categoryPageContent';
+import { getVercelImageUrl } from './imageUtils';
+import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from './categoryPageContent';
 import { LISTING_TYPES, CUISINES } from '../constants';
 import {
   getImageUrl,
@@ -62,6 +63,9 @@ export function normalizeCategoryToSlug(cat: string): string {
 export function getOptimizedImageUrlSSR(url: string | null | undefined, width: number = 800, height?: number): string | undefined {
   if (!url) return undefined;
   const lowerUrl = url.toLowerCase();
+  if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/')) {
+    return getVercelImageUrl(url, width);
+  }
   if (lowerUrl.startsWith('data:') || lowerUrl.endsWith('.svg') || lowerUrl.includes('google.com/images/') || lowerUrl.includes('.gstatic.com/') || lowerUrl.includes('r2.dev') || lowerUrl.includes('r2.cloudflarestorage.com')) {
     return url;
   }
@@ -144,13 +148,13 @@ function renderSSRLayoutShell(innerHtml: string, logoUrl: string = DEFAULT_SITE_
           </button>
         </div>
         <div class="hidden md:flex items-center justify-start gap-2 cursor-pointer" aria-label="Halal Ottawa Home" role="link">
-          <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-[52px] w-[180px] object-contain" width="180" height="52" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[52px] w-[180px] object-contain" width="180" height="52" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <nav class="hidden md:flex shrink-0 justify-center items-center gap-4 lg:gap-6">
           ${topNavLinksHtml}
         </nav>
         <div class="absolute left-1/2 -translate-x-1/2 flex md:hidden items-center gap-2 cursor-pointer" aria-label="Halal Ottawa Home" role="link">
-          <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <div class="flex justify-end items-center gap-3 relative">
           <a href="/login" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200 text-gray-400 hover:bg-gray-200 transition-colors shadow-sm" aria-label="Login or Account">
@@ -452,13 +456,13 @@ export function renderHomeSSRHtml(data: {
           </button>
         </div>
         <div class="hidden md:flex items-center justify-start gap-2 cursor-pointer" aria-label="Halal Ottawa Home" role="link">
-          <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-[52px] w-[180px] object-contain" width="180" height="52" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[52px] w-[180px] object-contain" width="180" height="52" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <nav class="hidden md:flex shrink-0 justify-center items-center gap-4 lg:gap-6">
           ${topNavLinksHtml}
         </nav>
         <div class="absolute left-1/2 -translate-x-1/2 flex md:hidden items-center gap-2 cursor-pointer" aria-label="Halal Ottawa Home" role="link">
-          <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <div class="flex justify-end items-center gap-3 relative">
           <a href="/login" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200 text-gray-400 hover:bg-gray-200 transition-colors shadow-sm" aria-label="Login or Account">
@@ -638,8 +642,11 @@ export function renderCategorySSRHtml(options: {
   listings: any[];
   introText?: string;
   currentPage?: number;
+  /** Listing counts per restaurant subpage slug; tiles below browseMin are hidden. */
+  browseCounts?: Record<string, number>;
+  browseMin?: number;
 }): string {
-  const { h1Text, formattedCategory, urlPath, listings, introText, currentPage = 1 } = options;
+  const { h1Text, formattedCategory, urlPath, listings, introText, currentPage = 1, browseCounts, browseMin = 5 } = options;
   const isUnderRestaurants = urlPath.startsWith('/restaurants') || urlPath.startsWith('/restaurants/');
   const cleanUrlPath = urlPath.replace(/\/+$/, '') || '/';
   const itemsPerPage = 18;
@@ -738,7 +745,7 @@ export function renderCategorySSRHtml(options: {
           </div>` : ''}
         </div>
         <div class="mt-4 flex justify-between items-center">
-          <span class="text-xs text-gray-400">${hasReviews ? `${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : 'Be the first to review'}</span>
+          ${hasReviews ? `<span class="text-xs text-gray-400">${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}</span>` : ''}
         </div>
       </div>
     </a>`;
@@ -761,8 +768,9 @@ export function renderCategorySSRHtml(options: {
       }).join('\n      ')}
     </nav>` : '';
 
+  const updatedLabel = formatUpdatedLabel(getListingsLastUpdated(listings));
   const leadHtml = pageContent
-    ? `<p class="text-gray-500 m-0" style="margin-top:-0.75rem">${escapeHtmlText(pageContent.lead)}</p>`
+    ? `<p class="text-gray-500 m-0" style="margin-top:-0.75rem">${escapeHtmlText(pageContent.lead)}</p>${updatedLabel ? `\n      <p class="text-xs text-gray-400 m-0" style="margin-top:-0.5rem">${escapeHtmlText(updatedLabel)}</p>` : ''}`
     : '';
   const listHeadingHtml = pageContent
     ? `<h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.listHeading)}</h2>`
@@ -776,23 +784,32 @@ export function renderCategorySSRHtml(options: {
       </section>`
     : '';
   const browseSlug = (v: string) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/&/g, '').replace(/\s+/g, '-');
-  const browseSection = (heading: string, paras: string[] | undefined, items: string[]) => {
-    if (!paras || paras.length === 0) return '';
+  const isTileIndexable = (it: string) => {
+    const slug = browseSlug(it);
+    if (`/restaurants/${slug}` === cleanUrlPath) return false;
+    if (!browseCounts) return true;
+    return (browseCounts[slug] || 0) >= browseMin;
+  };
+  const browseSection = (heading: string, paras: string[] | undefined, allItems: string[]) => {
+    const items = allItems.filter(isTileIndexable);
+    if (!paras || paras.length === 0 || items.length === 0) return '';
     return `<section class="space-y-6 pt-4 pb-2">
         <div class="space-y-1">
           <h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(heading)}</h2>
           ${paras.map((t) => `<p class="text-gray-500 m-0">${escapeHtmlText(t)}</p>`).join('\n          ')}
         </div>
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          ${items.map((it) => `<a href="/restaurants/${browseSlug(it)}" class="flex flex-col items-center justify-center py-8 px-4 bg-white border border-gray-100 rounded-2xl text-decoration-none"><h3 class="font-semibold text-gray-900 m-0">${escapeHtmlText(it)}</h3></a>`).join('\n          ')}
+          ${items.map((it) => `<a href="/restaurants/${browseSlug(it)}" class="flex flex-col items-center justify-center py-8 px-4 bg-white border border-gray-100 rounded-2xl text-decoration-none"><span class="font-semibold text-gray-900">${escapeHtmlText(it)}</span></a>`).join('\n          ')}
         </div>
       </section>`;
   };
-  const browseHtml = pageContent?.browseTexts
+  const isLocationPage = ['/restaurants/orleans', '/restaurants/kanata', '/restaurants/barrhaven', '/restaurants/downtown'].includes(cleanUrlPath);
+  const browseTexts = pageContent?.browseTexts;
+  const browseHtml = isUnderRestaurants && safePage === 1
     ? [
-        browseSection('Browse by Location', pageContent.browseTexts.location, ['Orleans', 'Kanata', 'Barrhaven', 'Downtown']),
-        browseSection('Browse by Food Style', pageContent.browseTexts.foodStyle, LISTING_TYPES as string[]),
-        browseSection('Browse by Cuisine', pageContent.browseTexts.cuisine, CUISINES as string[]),
+        browseSection(isLocationPage ? 'Explore Other Ottawa Neighborhoods' : 'Browse by Location', browseTexts?.location || [BROWSE_DEFAULT_TEXTS.location], ['Orleans', 'Kanata', 'Barrhaven', 'Downtown']),
+        browseSection('Browse by Food Style', browseTexts?.foodStyle || [BROWSE_DEFAULT_TEXTS.foodStyle], LISTING_TYPES as string[]),
+        browseSection('Browse by Cuisine', browseTexts?.cuisine || [BROWSE_DEFAULT_TEXTS.cuisine], CUISINES as string[]),
       ].join('\n      ')
     : '';
   const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
