@@ -85,7 +85,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
 
     if (matchedMainCategory === 'Restaurants') {
       h1 = 'Halal Restaurants in Ottawa';
-      description = 'Browse 150+ fully halal restaurants in Ottawa with no pork and no alcohol: shawarma, Turkish, Lebanese, Afghan, burgers and more, with hours, phone numbers and directions.';
+      description = 'Find the best halal restaurants in Ottawa, all fully halal with no pork and no alcohol: shawarma, Lebanese, Turkish, Afghan, Pakistani, burgers and more, with hours and phone numbers.';
     } else if (matchedMainCategory === 'Mosques') {
       h1 = 'Mosques in Ottawa';
       description = 'Find a mosque in Ottawa near you, from large Islamic centres to small musallas, with addresses, phone numbers and opening hours for every masjid.';
@@ -115,7 +115,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isLocationCategory: false,
       h1,
       title: matchedMainCategory === 'Restaurants'
-        ? 'Halal Restaurants in Ottawa – No Pork, No Alcohol | Halal Ottawa'
+        ? 'Halal Restaurants in Ottawa – Best Halal Food | Halal Ottawa'
         : matchedMainCategory === 'Mosques'
         ? 'Mosques in Ottawa – Masjids and Islamic Centres | Halal Ottawa'
         : matchedMainCategory === 'Schools'
