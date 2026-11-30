@@ -1,4 +1,5 @@
 import { getNeighborhoodFromAddress } from './geo';
+import { MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from '../constants';
 import { normalizeCategoryToSlug, isListingClosedOrDeleted } from './url';
 
 export const CANONICAL_BASE_URL = 'https://www.halalottawa.ca';
@@ -372,7 +373,7 @@ export function buildMainSitemapXml(
     });
   }
 
-  // 5. Restaurant Neighbourhood Hubs (only included when indexable: >= 3 approved listings)
+  // 5. Restaurant Neighbourhood Hubs (only included when indexable: >= 5 approved listings)
   for (const loc of RESTAURANT_LOCATIONS) {
     const locListings = approvedListings.filter((l) => {
       const catArray = Array.isArray(l.category) ? l.category : l.category ? [l.category] : [];
@@ -380,7 +381,7 @@ export function buildMainSitemapXml(
       if (!isRestaurant) return false;
       return getNeighborhoodFromAddress(l.address || '', l.suburb || '') === loc;
     });
-    if (locListings.length >= MIN_INDEXABLE_CATEGORY_LISTINGS) {
+    if (locListings.length >= MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS) {
       upsertEntry({
         loc: `${CANONICAL_BASE_URL}/restaurants/${loc}`,
         lastmodDate: getLatestDate(locListings.map(getListingLastmod)),
@@ -389,7 +390,7 @@ export function buildMainSitemapXml(
     }
   }
 
-  // 6. Populated Restaurant Subcategory Hubs (only included when indexable: >= 3 approved listings)
+  // 6. Populated Restaurant Subcategory Hubs (only included when indexable: >= 5 approved listings)
   for (const sub of RESTAURANT_SUBCATEGORIES) {
     const cleanSub = normalizeCompare(sub.replace(/-/g, ' '));
     const subListings = approvedListings.filter((l) => {
@@ -411,7 +412,7 @@ export function buildMainSitemapXml(
         cuisinesArray.some(matchItem)
       );
     });
-    if (subListings.length >= MIN_INDEXABLE_CATEGORY_LISTINGS) {
+    if (subListings.length >= MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS) {
       upsertEntry({
         loc: `${CANONICAL_BASE_URL}/restaurants/${sub}`,
         lastmodDate: getLatestDate(subListings.map(getListingLastmod)),
