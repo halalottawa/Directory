@@ -49,6 +49,11 @@ const RESTAURANT_SUBCATEGORY_SLUGS = new Set([
   'kanata',
   'barrhaven',
   'downtown',
+  'nepean',
+  'gloucester',
+  'vanier',
+  'alta-vista',
+  'south-keys',
   ...RESTAURANT_SUBCATEGORIES,
 ]);
 
