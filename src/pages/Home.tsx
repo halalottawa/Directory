@@ -231,12 +231,12 @@ export const Home: React.FC = () => {
         <meta name="man-site-verification" content="a2a54c227a8165de30c8765717af49c3" />
       </Helmet>
       <SEO 
-        title="Halal Ottawa - Halal Places in Ottawa"
-        description="Discover verified Halal restaurants, cafes, mosques, grocery stores, schools, and Muslim organizations in Ottawa. Stay connected with local community news."
+        title="Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory"
+        description="Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants."
         canonicalUrl={getCanonicalUrl("/")}
         disableSuffix={true}
         ogImage={getImageUrl(heroImageUrl || GLOBAL_HERO_IMAGE_PATH, 750)}
-        structuredData={buildHomeStructuredData("Discover verified Halal restaurants, cafes, mosques, grocery stores, schools, and Muslim organizations in Ottawa. Stay connected with local community news.")}
+        structuredData={buildHomeStructuredData("Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants.")}
       />
 
       {isApp ? (
