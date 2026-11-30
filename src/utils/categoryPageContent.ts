@@ -149,6 +149,43 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/butchers': {
+    lead:
+      'Find halal butchers in Ottawa for fresh halal beef, lamb, goat and chicken, from dedicated meat shops to grocery stores with a full halal meat counter.',
+    listHeading: 'Best Halal Butchers in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about halal butchers and halal meat in Ottawa',
+    faqs: [
+      {
+        q: 'Where can I buy halal meat in Ottawa?',
+        a: 'Halal butchers and meat shops are spread across Ottawa, with the most in Nepean, along Bank Street around South Keys, in Vanier and in Orléans. Gatineau also has several Moroccan and Algerian boucheries on Boulevard Saint-Joseph and Boulevard Gréber.',
+      },
+      {
+        q: 'Where can I buy halal steak in Ottawa?',
+        a: 'Many halal butchers in Ottawa cut steaks to order, such as ribeye, striploin and T-bone. Call ahead if you want a specific thickness or a larger cut, since steak stock is smaller than ground beef and stewing meat.',
+      },
+      {
+        q: 'Can I buy halal burgers and ground beef in Ottawa?',
+        a: 'Yes. Halal butchers sell fresh ground beef and lamb, and many also make their own burger patties, kofta mix and marinated meats for the grill.',
+      },
+      {
+        q: 'Do halal butchers in Ottawa deliver?',
+        a: 'Some do, and many take orders by phone so your meat is cut and ready for pickup. Call the shop to ask about delivery areas and minimum orders.',
+      },
+      {
+        q: 'How do I order a lamb for Eid al-Adha or an aqiqah in Ottawa?',
+        a: 'Call a halal butcher a few weeks before Eid to reserve a whole or half lamb or goat, tell them how you want it cut, and confirm the pickup day. Orders often fill up before Eid al-Adha, so book early.',
+      },
+      {
+        q: 'Is all halal meat in Ottawa hand-slaughtered (zabiha)?',
+        a: 'Not always. Some suppliers use hand slaughter and others use mechanical slaughter with a blessing. If it matters to you, ask the butcher which supplier they use and how the meat is certified.',
+      },
+      {
+        q: 'How do I add my halal butcher shop to Halal Ottawa?',
+        a: 'Listing your shop is free. Use the Add Listing button on this page, enter your shop’s details, and our team reviews it before it appears in the directory.',
+      },
+    ],
+  },
 };
 
 export function getCategoryPageContent(path: string | undefined | null): CategoryPageContent | null {
