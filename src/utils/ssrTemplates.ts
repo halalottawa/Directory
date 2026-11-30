@@ -768,7 +768,7 @@ export function renderCategorySSRHtml(options: {
     : '';
   const guideHtml = pageContent && safePage === 1 && introParagraphs.length > 0
     ? `<section class="border-t border-gray-200 pt-8 space-y-3">
-        <h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>
+        ${pageContent.guideHeading ? `<h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>` : ''}
         ${introParagraphs.map((p) => `<p class="text-gray-500 m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
       </section>`
     : '';
