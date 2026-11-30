@@ -100,7 +100,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       description = 'Compare Islamic schools in Ottawa, from full-time private schools teaching the Ontario curriculum to weekend Quran, hifz and Arabic programs, with addresses and contact details.';
     } else if (matchedMainCategory === 'Butchers') {
       h1 = 'Halal Butchers in Ottawa';
-      description = 'Find certified halal butcher shops and fresh meat markets in Ottawa providing hand-slaughtered zabihah meat.';
+      description = 'Find halal butchers in Ottawa for fresh halal beef, lamb, goat and chicken, with cuts to order, Eid orders, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Organizations') {
       h1 = 'Muslim Organizations in Ottawa';
       description = 'Connect with Islamic organizations, community support networks, and local charities in Ottawa.';
@@ -122,6 +122,8 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         ? 'Islamic Schools in Ottawa – Full-Time and Weekend Programs | Halal Ottawa'
         : matchedMainCategory === 'Grocery'
         ? 'Halal Grocery Stores in Ottawa – Middle Eastern Markets | Halal Ottawa'
+        : matchedMainCategory === 'Butchers'
+        ? 'Halal Butchers in Ottawa – Halal Meat Shops | Halal Ottawa'
         : matchedMainCategory === 'Clothing'
         ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
         : `${h1} | Halal Ottawa`,
