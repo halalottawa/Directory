@@ -11,7 +11,7 @@ import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { SEO } from '../components/SEO';
 import { NotFound } from './NotFound';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
-import { getNeighborhoodFromAddress } from '../utils/geo';
+import { getNeighborhoodFromAddress, RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } from '../utils/geo';
 import { getCategoryPageMeta } from '../utils/categoryMeta';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from '../utils/categoryPageContent';
 import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
@@ -94,7 +94,8 @@ const matchesCategoryFilter = (
 
   if (isLocationCategory) {
     const computedNeighborhood = getNeighborhoodFromAddress(listing.address || '', listing.suburb || '');
-    const matchesLocation = normalizeCompare(computedNeighborhood || '') === normalizeCompare(formattedCategory);
+    const matchesLocation =
+      normalizeCompare((computedNeighborhood || '').replace(/-/g, ' ')) === normalizeCompare(formattedCategory.replace(/-/g, ' '));
     const isRestaurant = listingCategories.some((cat: any) => {
       const norm = normalizeCompare(String(cat));
       return norm === 'restaurants' || norm === 'bakery' || norm === 'cafe' || norm === 'dessert';
@@ -141,12 +142,7 @@ const parseListingTime = (val: any): number => {
 
 const computeFilterCountsFromListings = (listings: any[]) => {
   const combined = [...listings, ...DEMO_LISTINGS].filter((l) => !isListingClosedOrDeleted(l));
-  const nCounts: Record<string, number> = {
-    orleans: 0,
-    kanata: 0,
-    barrhaven: 0,
-    downtown: 0,
-  };
+  const nCounts: Record<string, number> = Object.fromEntries(RESTAURANT_AREA_SLUGS.map((slug) => [slug, 0]));
   const tCounts: Record<string, number> = {};
   for (const item of LISTING_TYPES) tCounts[item] = 0;
   const cCounts: Record<string, number> = {};
@@ -1202,20 +1198,15 @@ export const CategoryListings: React.FC = () => {
                 <p className="text-gray-500">{BROWSE_DEFAULT_TEXTS.location}</p>
               )}
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { name: 'Orleans', desc: 'East End Dining' },
-                { name: 'Kanata', desc: 'West End Hub' },
-                { name: 'Barrhaven', desc: 'South End Eats' },
-                { name: 'Downtown', desc: 'Urban Flavors' }
-              ].filter((item) => isSubpageLinkable(item.name)).map((item) => {
-                const displayCount = filterCounts.neighborhoods[item.name.toLowerCase()] || 0;
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {RESTAURANT_AREAS.map((area) => ({ name: area.label, slug: area.slug })).filter((item) => isSubpageLinkable(item.slug)).map((item) => {
+                const displayCount = filterCounts.neighborhoods[item.slug] || 0;
                 const isCurrent = formattedCategory.toLowerCase() === item.name.toLowerCase();
                 
                 return (
                   <Link
-                    key={item.name}
-                    to={`/restaurants/${item.name.toLowerCase()}`}
+                    key={item.slug}
+                    to={`/restaurants/${item.slug}`}
                     className={`group flex flex-col items-center justify-center gap-3 py-8 px-4 bg-white border rounded-2xl transition-all duration-300 ${
                       isCurrent
                         ? 'border-[#e90b35] shadow-md ring-1 ring-[#e90b35]'
