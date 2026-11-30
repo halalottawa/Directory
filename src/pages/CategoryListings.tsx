@@ -1101,7 +1101,9 @@ export const CategoryListings: React.FC = () => {
       {/* Guide (admin intro text) and FAQ, below the listings, page 1 only */}
       {pageContent && urlPageNumber === 1 && introText && introText.trim().length > 0 && (
         <section className="border-t border-gray-200 pt-8 space-y-3">
-          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.guideHeading}</h2>
+          {pageContent.guideHeading && (
+            <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.guideHeading}</h2>
+          )}
           {introText.trim().split(/\n{2,}/).map((para, idx) => (
             <p key={idx} className="text-gray-500 whitespace-pre-line">{para.trim()}</p>
           ))}
