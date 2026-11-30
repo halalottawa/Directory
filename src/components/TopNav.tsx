@@ -8,12 +8,14 @@ import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 import { isAppWrapper } from '../utils/platform';
 import { normalizeCategoryToSlug, normalizeSubcategorySlug } from '../utils/url';
 import { CategoryIcon } from './CategoryIcon';
+import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
 
 interface TopNavProps {
   showBack?: boolean;
 }
 
 export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
+  const isSubpageLinkable = useRestaurantSubpageFilter();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRestaurantsMobileExpanded, setIsRestaurantsMobileExpanded] = useState(false);
@@ -86,12 +88,12 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
           role="link"
         >
           <img 
-            src={siteLogoUrl || DEFAULT_SITE_LOGO_URL} 
+            src={getOptimizedImageUrl(siteLogoUrl || DEFAULT_SITE_LOGO_URL, 384) || siteLogoUrl || DEFAULT_SITE_LOGO_URL} 
             alt="Halal Ottawa" 
             className="h-[52px] w-[180px] object-contain"
             width="180"
             height="52"
-            loading="lazy"
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -131,7 +133,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
                         Food
                       </div>
                       <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                        {LISTING_TYPES.map((type) => {
+                        {LISTING_TYPES.filter((type) => isSubpageLinkable(type)).map((type) => {
                           const typePath = `/restaurants/${normalizeSubcategorySlug(type)}`;
                           return (
                             <Link
@@ -154,7 +156,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
                         Cuisines
                       </div>
                       <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                        {CUISINES.map((cuisine) => {
+                        {CUISINES.filter((cuisine) => isSubpageLinkable(cuisine)).map((cuisine) => {
                           const cuisinePath = `/restaurants/${normalizeSubcategorySlug(cuisine)}`;
                           return (
                             <Link
@@ -185,12 +187,12 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
           role="link"
         >
           <img 
-            src={siteLogoUrl || DEFAULT_SITE_LOGO_URL} 
+            src={getOptimizedImageUrl(siteLogoUrl || DEFAULT_SITE_LOGO_URL, 384) || siteLogoUrl || DEFAULT_SITE_LOGO_URL} 
             alt="Halal Ottawa" 
             className="h-[44px] w-[152px] object-contain"
             width="152"
             height="44"
-            loading="lazy"
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -372,7 +374,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
                                 <div>
                                   <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-1.5">Food</span>
                                   <div className="flex flex-wrap gap-1.5">
-                                    {LISTING_TYPES.map((type) => {
+                                    {LISTING_TYPES.filter((type) => isSubpageLinkable(type)).map((type) => {
                                       const typePath = `/restaurants/${normalizeSubcategorySlug(type)}`;
                                       return (
                                         <Link
@@ -396,7 +398,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
                                 <div>
                                   <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-1.5">Cuisines</span>
                                   <div className="flex flex-wrap gap-1.5">
-                                    {CUISINES.map((cuisine) => {
+                                    {CUISINES.filter((cuisine) => isSubpageLinkable(cuisine)).map((cuisine) => {
                                       const cuisinePath = `/restaurants/${normalizeSubcategorySlug(cuisine)}`;
                                       return (
                                         <Link
