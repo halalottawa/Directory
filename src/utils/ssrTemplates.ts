@@ -761,15 +761,15 @@ export function renderCategorySSRHtml(options: {
     </nav>` : '';
 
   const leadHtml = pageContent
-    ? `<p class="text-sm md:text-base text-gray-600 leading-relaxed max-w-3xl m-0" style="margin-top:-0.75rem">${escapeHtmlText(pageContent.lead)}</p>`
+    ? `<p class="text-gray-500 m-0" style="margin-top:-0.75rem">${escapeHtmlText(pageContent.lead)}</p>`
     : '';
   const listHeadingHtml = pageContent
-    ? `<h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">${escapeHtmlText(pageContent.listHeading)}</h2>`
+    ? `<h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.listHeading)}</h2>`
     : '';
   const guideHtml = pageContent && safePage === 1 && introParagraphs.length > 0
-    ? `<section class="border-t border-gray-200 pt-8 space-y-4">
-        <h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>
-        ${introParagraphs.map((p) => `<p class="text-sm md:text-base text-gray-700 leading-relaxed max-w-3xl m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
+    ? `<section class="border-t border-gray-200 pt-8 space-y-3">
+        <h2 class="text-2xl font-bold text-gray-900 tracking-tight m-0">${escapeHtmlText(pageContent.guideHeading)}</h2>
+        ${introParagraphs.map((p) => `<p class="text-gray-500 m-0">${escapeHtmlText(p).replace(/\n/g, '<br />')}</p>`).join('\n        ')}
       </section>`
     : '';
   const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
