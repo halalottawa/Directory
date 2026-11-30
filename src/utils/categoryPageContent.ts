@@ -16,6 +16,7 @@ export interface CategoryPageContent {
   lead: string;
   listHeading: string;
   guideHeading: string;
+  faqSubtitle: string;
   faqs: CategoryFaq[];
 }
 
@@ -25,6 +26,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       'Where to buy Islamic clothing in Ottawa: independent stores selling abayas, hijabs, jilbabs, thobes and modest clothing for everyday wear and Eid. Addresses, hours and phone numbers are checked against each store’s Google profile.',
     listHeading: 'Best Islamic Clothing Stores in Ottawa',
     guideHeading: 'Guide to Islamic clothing stores in Ottawa',
+    faqSubtitle: 'Everything you need to know about buying Islamic clothing in Ottawa',
     faqs: [
       {
         q: 'Where can I buy Islamic clothing in Ottawa?',
