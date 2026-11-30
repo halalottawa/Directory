@@ -773,13 +773,21 @@ export function renderCategorySSRHtml(options: {
       </section>`
     : '';
   const faqHtml = pageContent && safePage === 1 && pageContent.faqs.length > 0
-    ? `<section class="border-t border-gray-200 pt-8 space-y-4">
-        <h2 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 m-0">Frequently asked questions</h2>
-        <div class="space-y-3">
-          ${pageContent.faqs.map((f, i) => `<details class="bg-white border border-gray-100 rounded-2xl px-5 py-4 shadow-sm"${i === 0 ? ' open' : ''}>
-            <summary class="cursor-pointer list-none font-semibold text-gray-900"><h3 class="m-0 text-sm md:text-base font-semibold">${escapeHtmlText(f.q)}</h3></summary>
-            <p class="mt-3 mb-0 text-sm text-gray-600 leading-relaxed">${escapeHtmlText(f.a)}</p>
-          </details>`).join('\n          ')}
+    ? `<section class="space-y-8 pt-8 pb-4">
+        <div class="text-center space-y-2">
+          <h2 class="text-2xl font-bold text-gray-900 m-0">Frequently Asked Questions</h2>
+          <p class="text-gray-600 m-0">${escapeHtmlText(pageContent.faqSubtitle)}</p>
+        </div>
+        <div class="space-y-4">
+          ${pageContent.faqs.map((f) => `<div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
+            <button aria-expanded="false" class="w-full text-left p-6 flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-[#e90b35] focus:ring-inset">
+              <h3 class="font-bold text-lg text-gray-900 m-0">${escapeHtmlText(f.q)}</h3>
+              <svg class="w-5 h-5 text-gray-500 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <div class="transition-all duration-300 ease-in-out" style="max-height:0;opacity:0">
+              <div class="p-6 pt-0 text-gray-600 text-sm leading-relaxed">${escapeHtmlText(f.a)}</div>
+            </div>
+          </div>`).join('\n          ')}
         </div>
       </section>`
     : '';
