@@ -1,4 +1,4 @@
-import { getNeighborhoodFromAddress } from './geo';
+import { getNeighborhoodFromAddress, RESTAURANT_AREA_SLUGS } from './geo';
 import { MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from '../constants';
 import { normalizeCategoryToSlug, isListingClosedOrDeleted } from './url';
 
@@ -14,7 +14,7 @@ export const MAIN_CATEGORIES_MAP: Record<string, string> = {
   butchers: 'Butchers',
 };
 
-export const RESTAURANT_LOCATIONS = ['orleans', 'kanata', 'barrhaven', 'downtown'] as const;
+export const RESTAURANT_LOCATIONS = RESTAURANT_AREA_SLUGS;
 
 export const RESTAURANT_SUBCATEGORIES = [
   'bakery', 'pizza', 'burgers', 'cafes', 'seafood', 'steakhouse', 'shawarma', 'poutine',
