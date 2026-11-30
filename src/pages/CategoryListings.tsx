@@ -4,7 +4,7 @@ import { MapPin, Star, Plus, Search, ChevronLeft, UtensilsCrossed, Globe, Compas
 import { useAuth } from '../context/AuthContext';
 import { Listing } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
-import { CATEGORIES, DEMO_LISTINGS, LISTING_TYPES, CUISINES } from '../constants';
+import { CATEGORIES, DEMO_LISTINGS, LISTING_TYPES, CUISINES, MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from '../constants';
 import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, deduplicateListingsByCanonicalUrl, formatAddressWithoutProvinceAndPostalCode, isListingClosedOrDeleted } from '../utils/url';
 import { buildCategoryStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
@@ -13,7 +13,8 @@ import { NotFound } from './NotFound';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getNeighborhoodFromAddress } from '../utils/geo';
 import { getCategoryPageMeta } from '../utils/categoryMeta';
-import { getCategoryPageContent } from '../utils/categoryPageContent';
+import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from '../utils/categoryPageContent';
+import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
 import {
   getSSREmbeddedForPath,
   getSSREmbeddedMatchingListings,
@@ -775,13 +776,17 @@ export const CategoryListings: React.FC = () => {
       ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'filter', 'return_url'].includes(k.toLowerCase())
     ) ||
     (urlPageParam !== null && !/^\d+$/.test(urlPageParam));
-  const isThinCategoryPage = totalCategoryCount < 3;
+  const isRestaurantSubpagePath = /^\/restaurants\/[^/]+$/.test(meta.canonicalPath || '');
+  const isThinCategoryPage = totalCategoryCount < (isRestaurantSubpagePath ? MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS : 3);
   const shouldNoindexCategoryPage = (fetchStatus === 'success' && isThinCategoryPage) || hasFilterOrSessionQuery;
   const isRestaurantSub = isUnderRestaurants && meta.canonicalPath !== '/restaurants';
 
   // Redesigned layout (lead, "Best ..." heading, guide below listings, FAQ) for categories with content.
   const pageContent = getCategoryPageContent(meta.canonicalPath || pathname);
   const CardHeading = (pageContent ? 'h3' : 'h2') as 'h2' | 'h3';
+  const isSubpageLinkable = useRestaurantSubpageFilter();
+  const lastUpdatedDate = getListingsLastUpdated(currentListings);
+  const updatedLabel = formatUpdatedLabel(lastUpdatedDate);
 
   const structuredDataList = !shouldNoindexCategoryPage && !isIndexablePaginatedPage ? buildCategoryStructuredData({
     urlPath: meta.canonicalPath || pathname,
@@ -790,7 +795,8 @@ export const CategoryListings: React.FC = () => {
     categoryLabel: formattedCategory,
     isRestaurantSubcategory: isRestaurantSub,
     listings: currentListings,
-    faqs: pageContent?.faqs
+    faqs: pageContent?.faqs,
+    dateModified: lastUpdatedDate?.toISOString(),
   }) : undefined;
 
   return (
@@ -842,6 +848,9 @@ export const CategoryListings: React.FC = () => {
         <p className="-mt-3 md:-mt-5 text-gray-500">
           {pageContent.lead}
         </p>
+      )}
+      {pageContent && updatedLabel && (
+        <p className="-mt-4 md:-mt-6 text-xs text-gray-400">{updatedLabel}</p>
       )}
 
       {/* Search & Main Category Tabs */}
@@ -982,7 +991,9 @@ export const CategoryListings: React.FC = () => {
                   </div>
                 </div>
                 <div className="mt-4 flex justify-between items-center">
-                  <span className="text-xs text-gray-400">{listing.reviewCount} reviews</span>
+                  {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
+                    <span className="text-xs text-gray-400">{listing.reviewCount} {Number(listing.reviewCount) === 1 ? 'review' : 'reviews'}</span>
+                  )}
                 </div>
               </div>
             </Link>
@@ -1139,7 +1150,7 @@ export const CategoryListings: React.FC = () => {
       {isUnderRestaurants && (
         <div className="mt-12 space-y-12">
           {/* Location Area Guide & FAQs (When on a specific location page) */}
-          {currentGuide && (
+          {currentGuide && !pageContent && (
             <section className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 space-y-6 shadow-sm">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-50 text-[#e90b35] rounded-full text-xs font-bold uppercase tracking-wider">
@@ -1188,7 +1199,7 @@ export const CategoryListings: React.FC = () => {
               {pageContent?.browseTexts?.location ? (
                 pageContent.browseTexts.location.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
               ) : (
-                <p className="text-gray-500">Find the perfect halal spot near you by exploring top-rated restaurants across Ottawa's key neighborhoods and districts.</p>
+                <p className="text-gray-500">{BROWSE_DEFAULT_TEXTS.location}</p>
               )}
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1197,7 +1208,7 @@ export const CategoryListings: React.FC = () => {
                 { name: 'Kanata', desc: 'West End Hub' },
                 { name: 'Barrhaven', desc: 'South End Eats' },
                 { name: 'Downtown', desc: 'Urban Flavors' }
-              ].map((item) => {
+              ].filter((item) => isSubpageLinkable(item.name)).map((item) => {
                 const displayCount = filterCounts.neighborhoods[item.name.toLowerCase()] || 0;
                 const isCurrent = formattedCategory.toLowerCase() === item.name.toLowerCase();
                 
@@ -1215,7 +1226,7 @@ export const CategoryListings: React.FC = () => {
                        <MapPin className="w-5 h-5" />
                     </div>
                     <div className="text-center">
-                      <h3 className="font-semibold text-gray-900">{item.name}</h3>
+                      <p className="font-semibold text-gray-900">{item.name}</p>
                       <p className="text-xs text-gray-500 mt-1">{displayCount} restaurant{displayCount !== 1 ? 's' : ''}</p>
                     </div>
                   </Link>
@@ -1231,11 +1242,11 @@ export const CategoryListings: React.FC = () => {
               {pageContent?.browseTexts?.foodStyle ? (
                 pageContent.browseTexts.foodStyle.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
               ) : (
-                <p className="text-gray-500">Looking for a quick bite, sweet dessert, or specialty dish? Explore local food spots by their specific food offerings and styles.</p>
+                <p className="text-gray-500">{BROWSE_DEFAULT_TEXTS.foodStyle}</p>
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {LISTING_TYPES.map((item) => {
+              {LISTING_TYPES.filter((item) => isSubpageLinkable(item)).map((item) => {
                 const displayCount = filterCounts.types[item] || 0;
                 
                 return (
@@ -1248,7 +1259,7 @@ export const CategoryListings: React.FC = () => {
                        <UtensilsCrossed className="w-5 h-5" />
                     </div>
                     <div className="text-center">
-                      <h3 className="font-semibold text-gray-900">{item}</h3>
+                      <p className="font-semibold text-gray-900">{item}</p>
                       <p className="text-xs text-gray-500 mt-1">{displayCount} listing{displayCount !== 1 ? 's' : ''}</p>
                     </div>
                   </Link>
@@ -1264,11 +1275,11 @@ export const CategoryListings: React.FC = () => {
               {pageContent?.browseTexts?.cuisine ? (
                 pageContent.browseTexts.cuisine.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
               ) : (
-                <p className="text-gray-500">Embark on a culinary journey and discover authentic halal restaurants featuring traditional flavors and recipes from around the globe.</p>
+                <p className="text-gray-500">{BROWSE_DEFAULT_TEXTS.cuisine}</p>
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {CUISINES.map((item) => {
+              {CUISINES.filter((item) => isSubpageLinkable(item)).map((item) => {
                 const displayCount = filterCounts.cuisines[item] || 0;
                 
                 return (
@@ -1281,7 +1292,7 @@ export const CategoryListings: React.FC = () => {
                        <Utensils className="w-5 h-5" />
                     </div>
                     <div className="text-center">
-                      <h3 className="font-semibold text-gray-900">{item}</h3>
+                      <p className="font-semibold text-gray-900">{item}</p>
                       <p className="text-xs text-gray-500 mt-1">{displayCount} listing{displayCount !== 1 ? 's' : ''}</p>
                     </div>
                   </Link>
