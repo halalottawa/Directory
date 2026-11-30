@@ -429,7 +429,7 @@ export function renderHomeSSRHtml(data: {
     .map(
       (f) => `
                 <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
-                  <button aria-expanded="false" class="w-full text-left p-6 flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-[#e90b35] focus:ring-inset">
+                  <button aria-expanded="false" class="w-full text-left p-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35] focus-visible:ring-inset">
                     <h3 class="font-bold text-lg text-gray-900 m-0">${escapeHtmlText(f.question)}</h3>
                     <svg class="w-5 h-5 text-gray-500 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
                   </button>
@@ -780,7 +780,7 @@ export function renderCategorySSRHtml(options: {
         </div>
         <div class="space-y-4">
           ${pageContent.faqs.map((f) => `<div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
-            <button aria-expanded="false" class="w-full text-left p-6 flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-[#e90b35] focus:ring-inset">
+            <button aria-expanded="false" class="w-full text-left p-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35] focus-visible:ring-inset">
               <h3 class="font-bold text-lg text-gray-900 m-0">${escapeHtmlText(f.q)}</h3>
               <svg class="w-5 h-5 text-gray-500 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
             </button>
