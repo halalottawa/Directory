@@ -200,6 +200,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       ],
       foodStyle: [
         'Beyond shawarma, Ottawa has dozens of halal burger, fried chicken and pizza places, plus bakeries and cafés for breakfast, brunch and desserts. Shawarma wraps, falafel and manakish are the best value for a cheap meal.',
+        'Many shawarma, burger and pizza places stay open past midnight, some until 3 a.m. on weekends. For a special occasion, Turkish, Lebanese, Afghan and mandi restaurants have full dining rooms with family platters and set menus for groups.',
       ],
       cuisine: [
         'Middle Eastern food leads halal dining in Ottawa, with Lebanese and Syrian shawarma, grills and mezze, and Yemeni mandi. Turkish, Afghan, Persian, Pakistani, Indian and North African kitchens are also easy to find, while halal Chinese, Mexican and Italian food is rarer.',
