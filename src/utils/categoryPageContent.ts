@@ -116,6 +116,39 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/grocery': {
+    lead:
+      'Find halal grocery stores in Ottawa, from Middle Eastern and North African markets to Somali, Afghan and South Asian grocers, most with a halal meat counter.',
+    listHeading: 'Best Halal Grocery Stores in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about halal grocery stores in Ottawa',
+    faqs: [
+      {
+        q: 'Where can I find a halal grocery store in Ottawa?',
+        a: 'Halal grocery stores are spread across Ottawa, with the most on Merivale Road in Nepean, on Bank Street near South Keys, on McArthur Avenue in Vanier, on Mann Avenue in Sandy Hill and on Montréal Road. Across the river, Gatineau has several more along Boulevard Saint-Joseph and Boulevard Gréber.',
+      },
+      {
+        q: 'Where can I find a Middle Eastern or Arabic grocery store in Ottawa?',
+        a: 'Most halal grocery stores in Ottawa are Middle Eastern, Lebanese, Syrian or North African. They carry tahini, za’atar, olives, pickles, labneh, bulgur, fresh pita and Middle Eastern sweets, along with halal meat and chicken.',
+      },
+      {
+        q: 'Is there an African grocery store in Ottawa?',
+        a: 'Yes. Somali and East African grocers are grouped on Mann Avenue in Sandy Hill, and Moroccan and Algerian grocers in Ottawa and Gatineau stock couscous, harissa, msemen and North African sweets.',
+      },
+      {
+        q: 'Do halal grocery stores in Ottawa sell halal meat?',
+        a: 'Most of them have a halal butcher counter with fresh chicken, beef, lamb and goat, and many will cut to order. For dedicated meat shops, see our Butchers page.',
+      },
+      {
+        q: 'Are halal grocery stores in Ottawa open on Sundays?',
+        a: 'Almost all of them are open seven days a week, although some close earlier on Sundays. Each listing shows the store’s current opening hours and phone number.',
+      },
+      {
+        q: 'How do I add my halal grocery store to Halal Ottawa?',
+        a: 'Listing your store is free. Use the Add Listing button on this page, enter your store’s details, and our team reviews it before it appears in the directory.',
+      },
+    ],
+  },
 };
 
 export function getCategoryPageContent(path: string | undefined | null): CategoryPageContent | null {
