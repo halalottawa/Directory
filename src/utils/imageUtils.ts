@@ -1,10 +1,24 @@
 import { getApiUrl } from './platform';
 
+/** Widths allowed by the "images.sizes" setting in vercel.json. */
+export const VERCEL_IMAGE_SIZES = [256, 384, 400, 640, 828, 1080, 1200, 1920];
+
+/** Resized WebP version of a remote image served by Vercel Image Optimization (absolute URL, so it also works in the app). */
+export const getVercelImageUrl = (url: string, width: number): string => {
+  const w = VERCEL_IMAGE_SIZES.find((s) => s >= width) || VERCEL_IMAGE_SIZES[VERCEL_IMAGE_SIZES.length - 1];
+  return `https://www.halalottawa.ca/_vercel/image?url=${encodeURIComponent(url)}&w=${w}&q=75`;
+};
+
 export const getOptimizedImageUrl = (url: string | null | undefined, width: number = 800, height?: number, quality: number = 85): string | undefined => {
   if (!url) return undefined;
 
   try {
     const lowerUrl = url.toLowerCase();
+
+    // 0. Cloudflare R2 public images: resize and convert to WebP through Vercel Image Optimization
+    if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/')) {
+      return getVercelImageUrl(url, width);
+    }
 
     // 1. Bypass optimization for data URLs, SVGs, Google static branding assets, or Cloudflare R2 direct storage URLs
     if (
