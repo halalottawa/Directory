@@ -1,3 +1,4 @@
+import { getCategoryPageContent } from './src/utils/categoryPageContent';
 import dotenv from "dotenv";
 import dns from "node:dns";
 import express from "express";
@@ -4242,8 +4243,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
 
     // Basic SEO injection for specific routes
     const defaultHeroImage = await getHeroImageUrl();
-    let title = "Halal Ottawa - Halal Places in Ottawa";
-    let description = "Discover Halal restaurants, mosques, grocery stores, and Islamic organizations in Ottawa.";
+    let title = "Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory";
+    let description = "Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants.";
     let ogImage = defaultHeroImage;
     let ogType = "website";
     
@@ -4896,6 +4897,32 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     html = html.replace(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
     html = html.replace(/<div\s+id=["']root["']>[\s\S]*?<\/div>/i, '<div id="root"></div>');
 
+    // Paginated category/location pages (?page=N, N >= 2, no other query params) are indexable
+    // in their own right: self-referencing canonical and a unique "Page N" title/description.
+    const isCategoryLikeRoute = routeType === 'category' || routeType === 'location';
+    const requestQueryKeys = req?.query ? Object.keys(req.query) : [];
+    const rawPageQueryValue = req?.query && typeof req.query.page === 'string' ? req.query.page : '';
+    const categoryListingCountForPaging = isCategoryLikeRoute
+      ? (Array.isArray(ssrFullCategoryListings)
+          ? ssrFullCategoryListings.length
+          : Array.isArray(initialData?.listings)
+          ? initialData.listings.length
+          : 0)
+      : 0;
+    const categoryTotalPagesForPaging = Math.max(1, Math.ceil(categoryListingCountForPaging / 18));
+    const paginatedPageNumber =
+      isCategoryLikeRoute && requestQueryKeys.length === 1 && /^\d+$/.test(rawPageQueryValue)
+        ? parseInt(rawPageQueryValue, 10)
+        : 1;
+    const isIndexablePaginatedPage =
+      !isNotFound && paginatedPageNumber >= 2 && paginatedPageNumber <= categoryTotalPagesForPaging;
+    if (isIndexablePaginatedPage) {
+      title = title.endsWith(' | Halal Ottawa')
+        ? `${title.slice(0, -' | Halal Ottawa'.length)} – Page ${paginatedPageNumber} | Halal Ottawa`
+        : `${title} – Page ${paginatedPageNumber}`;
+      description = `Page ${paginatedPageNumber} of ${categoryTotalPagesForPaging}. ${description}`;
+    }
+
     if (isNotFound) {
       title = isGone ? "Content Permanently Removed (410) | Halal Ottawa" : "Page Not Found (404) | Halal Ottawa";
       description = isGone
@@ -4954,7 +4981,9 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       }
     }
 
-    const canonicalUrl = getCanonicalUrl(canonicalPath);
+    const canonicalUrl = isIndexablePaginatedPage
+      ? `${getCanonicalUrl(canonicalPath)}?page=${paginatedPageNumber}`
+      : getCanonicalUrl(canonicalPath);
 
     let extraTags = `
     <meta property="og:site_name" content="Halal Ottawa" />
@@ -5000,7 +5029,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       }
     }
 
-      const hasFilterOrSessionQuery = Boolean(
+      const hasFilterOrSessionQuery = !isIndexablePaginatedPage && Boolean(
         req?.query &&
         Object.keys(req.query).some((k) =>
           ['search', 'q', 'category', 'suburb', 'location', 'cuisine', 'type', 'sort', 'page', 'filter', 'return_url'].includes(k.toLowerCase())
@@ -5020,7 +5049,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         categoryListingsCount < 3;
 
       // Inject dynamic, accurate Schema.org JSON-LD for public canonical pages via shared builders
-      if (!isNotFound && !hasFilterOrSessionQuery && !isThinCategoryOrLocation && (pathParts.length === 1 || pathParts.length === 2) && !['saved', 'login', 'add_listing'].includes(routeType)) {
+      if (!isNotFound && !hasFilterOrSessionQuery && !isIndexablePaginatedPage && !isThinCategoryOrLocation && (pathParts.length === 1 || pathParts.length === 2) && !['saved', 'login', 'add_listing'].includes(routeType)) {
         let schemasToEmit: Record<string, any>[] = [];
 
         if (routeType === 'listing' && initialData) {
@@ -5049,6 +5078,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             categoryLabel,
             isRestaurantSubcategory,
             listings: ssrFullCategoryListings || initialData?.listings || [],
+            faqs: getCategoryPageContent(canonicalPath)?.faqs,
           });
         } else if (['faq', 'privacy-policy', 'terms', 'qibla'].includes(routeType)) {
           const labelMap: Record<string, string> = {
