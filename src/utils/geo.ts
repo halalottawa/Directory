@@ -156,12 +156,59 @@ export async function getSuburbFromAddress(address: string): Promise<string> {
   return '';
 }
 
+/** Restaurant area pages (/restaurants/{slug}). */
+export const RESTAURANT_AREAS = [
+  { slug: 'orleans', label: 'Orleans' },
+  { slug: 'kanata', label: 'Kanata' },
+  { slug: 'barrhaven', label: 'Barrhaven' },
+  { slug: 'downtown', label: 'Downtown' },
+  { slug: 'nepean', label: 'Nepean' },
+  { slug: 'gloucester', label: 'Gloucester' },
+  { slug: 'vanier', label: 'Vanier' },
+  { slug: 'alta-vista', label: 'Alta Vista' },
+  { slug: 'south-keys', label: 'South Keys' },
+] as const;
+
+export type RestaurantAreaSlug = (typeof RESTAURANT_AREAS)[number]['slug'];
+export const RESTAURANT_AREA_SLUGS: RestaurantAreaSlug[] = RESTAURANT_AREAS.map((a) => a.slug);
+
+const streetNumber = (addr: string, street: RegExp): number | null => {
+  const m = addr.match(new RegExp(`(\\d+)[a-z]?\\s+${street.source}`));
+  return m ? parseInt(m[1], 10) : null;
+};
+
+/** Areas added after the original four, matched by postal code (FSA) and street. */
+function getExtraAreaFromFsa(fsa: string, addr: string): RestaurantAreaSlug | null {
+  if (fsa === 'K1L') return 'vanier';
+  if (fsa === 'K1K') {
+    const montreal = streetNumber(addr, /montr[eé]al\s+r/);
+    const stLaurent = streetNumber(addr, /st\.?\s+laurent/);
+    if ((montreal !== null && montreal < 700) || (stLaurent !== null && stLaurent < 500) || /mcarthur|beechwood|vanier p|marier/.test(addr)) return 'vanier';
+    return null;
+  }
+  if (fsa === 'K1B' || fsa === 'K1J') return 'gloucester';
+  if (fsa === 'K1H') return 'alta-vista';
+  if (fsa === 'K1G') {
+    const stLaurent = streetNumber(addr, /st\.?\s+laurent/);
+    if ((stLaurent !== null && stLaurent >= 2000) || /lorry greenberg|hunt club/.test(addr)) return 'south-keys';
+    return 'alta-vista';
+  }
+  if (fsa === 'K1V' || fsa === 'K1T') return 'south-keys';
+  if (fsa === 'K2G') {
+    // K2G also covers the north edge of Barrhaven; leave those to the Barrhaven street checks.
+    const southBlock = streetNumber(addr, /(greenbank|woodroffe)/);
+    if (/strandherd|marketplace ave|berrigan|cresthaven|chapman mills|jockvale/.test(addr) || (southBlock !== null && southBlock >= 2800)) return null;
+    return 'nepean';
+  }
+  if (['K2H', 'K2E', 'K2C', 'K2B'].includes(fsa)) return 'nepean';
+  return null;
+}
+
 /**
- * Maps a listing's address and suburb to one of the four key Ottawa districts:
- * orleans, kanata, barrhaven, or downtown.
- * Returns null if the address is not situated in these domains.
+ * Maps a listing's address and suburb to one of the restaurant area pages
+ * (see RESTAURANT_AREAS). Returns null if the address is in none of them.
  */
-export function getNeighborhoodFromAddress(address: string = '', suburb: string = ''): 'orleans' | 'kanata' | 'barrhaven' | 'downtown' | null {
+export function getNeighborhoodFromAddress(address: string = '', suburb: string = ''): RestaurantAreaSlug | null {
   const normalizedAddr = address.toLowerCase();
   const normalizedSub = suburb.toLowerCase();
 
@@ -182,6 +229,8 @@ export function getNeighborhoodFromAddress(address: string = '', suburb: string 
         return 'barrhaven';
       }
     }
+    const extraArea = getExtraAreaFromFsa(fsa, normalizedAddr);
+    if (extraArea) return extraArea;
   }
 
   // 2. Suburb or Neighborhood Name Keyword Matching
@@ -285,5 +334,12 @@ export function getNeighborhoodFromAddress(address: string = '', suburb: string 
     return 'downtown';
   }
 
+
+  // Newer areas, for listings without a postal code
+  if (/\bvanier\b/.test(normalizedSub)) return 'vanier';
+  if (/\bnepean\b/.test(normalizedSub)) return 'nepean';
+  if (/\bgloucester\b/.test(normalizedSub) && !/southgate/.test(normalizedSub)) return 'gloucester';
+  if (/\balta vista\b/.test(normalizedSub)) return 'alta-vista';
+  if (/\bsouth keys\b/.test(normalizedSub)) return 'south-keys';
   return null;
 }
