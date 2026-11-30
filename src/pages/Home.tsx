@@ -60,7 +60,7 @@ const FAQItem: React.FC<{ question: string, answer: string, isOpen: boolean, onT
       <button 
         onClick={onToggle} 
         aria-expanded={isOpen}
-        className="w-full text-left p-6 flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-[#e90b35] focus:ring-inset"
+        className="w-full text-left p-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35] focus-visible:ring-inset"
       >
         <h3 className="font-bold text-lg text-gray-900">{question}</h3>
         <ChevronDown className={`w-5 h-5 text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
