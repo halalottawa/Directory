@@ -37,6 +37,7 @@ import {
 import { getExcerpt } from "./src/utils/textUtils";
 import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS, HERO_IMAGE_SIZES } from "./src/config/images";
 import { buildMainSitemapXml, buildNewsSitemapXml, RESTAURANT_SUBCATEGORIES } from "./src/utils/sitemapBuilder";
+import { getNeighborhoodFromAddress as getNeighborhoodShared, RESTAURANT_AREA_SLUGS } from "./src/utils/geo";
 import { getCategoryPageMeta } from "./src/utils/categoryMeta";
 import { getCanonicalUrl, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
 import { isFirestoreQuotaError, getFallbackListings, getFallbackNews } from "./src/utils/firestoreQuotaFallback";
@@ -1321,7 +1322,7 @@ async function buildExpressApp(): Promise<express.Express> {
           const subNorm = normalizeCompare(parts[1]).replace(/\s+/g, "-");
           const canonicalSub = subNorm === "cafe" ? "cafes" : subNorm === "afghan" ? "afghani" : subNorm;
           const isKnownSub =
-            ["orleans", "kanata", "barrhaven", "downtown"].includes(canonicalSub) ||
+            (RESTAURANT_AREA_SLUGS as string[]).includes(canonicalSub) ||
             RESTAURANT_SUBCATEGORIES.includes(canonicalSub as any);
           if (isKnownSub && cleanPath !== `/restaurants/${canonicalSub}`) {
             normalizedPath = `/restaurants/${canonicalSub}`;
@@ -1946,7 +1947,7 @@ async function buildExpressApp(): Promise<express.Express> {
     try {
       const allListings = await getCachedListingsData();
       const slugs = [
-        "orleans", "kanata", "barrhaven", "downtown",
+        ...RESTAURANT_AREA_SLUGS,
         ...LISTING_TYPES.map((t) => normalizeCompare(t).replace(/\s+/g, "-")),
         ...CUISINES.map((c) => normalizeCompare(c).replace(/\s+/g, "-")),
       ];
@@ -3973,96 +3974,9 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     return c.trim().replace(/\s+/g, '-').replace(/[^a-z0-9\-]+/g, '');
   }
 
-  function getNeighborhoodFromAddress(address: string = '', suburb: string = ''): 'orleans' | 'kanata' | 'barrhaven' | 'downtown' | null {
-    const normalizedAddr = (address || '').toLowerCase();
-    const normalizedSub = (suburb || '').toLowerCase();
-    const combined = `${normalizedSub} ${normalizedAddr}`;
-
-    // 1. Direct Postal Code / Forward Sortation Area (FSA) matching
-    const fsaMatch = combined.match(/\b([kK][0-2][a-zA-Z])\s?\d/);
-    if (fsaMatch) {
-      const fsa = fsaMatch[1].toUpperCase();
-      if (['K1C', 'K1E', 'K1W', 'K4A'].includes(fsa)) return 'orleans';
-      if (['K2K', 'K2L', 'K2M', 'K2T', 'K2S', 'K2V'].includes(fsa)) return 'kanata';
-      if (['K2J', 'K2R'].includes(fsa)) return 'barrhaven';
-      if (['K1N', 'K1P', 'K1R', 'K1S', 'K1Y', 'K1A', 'K2P', 'K1Z'].includes(fsa)) return 'downtown';
-      if (['K2G'].includes(fsa)) {
-        if (combined.includes('barrhaven') || combined.includes('chapman') || combined.includes('strandherd') || combined.includes('longfields')) {
-          return 'barrhaven';
-        }
-      }
-    }
-
-    // 2. Suburb or Neighborhood Name Keyword Matching
-    const orleansKeywords = [
-      'orleans', 'orléans', 'convent glen', 'chateauneuf', 'queenswood', 'fallingbrook', 
-      'chatelaine village', 'cardinal creek', 'avalon', 'notting gate', 'chapel hill',
-      'cumberland', 'blackburn hamlet', 'bilberry creek'
-    ];
-    if (orleansKeywords.some(keyword => combined.includes(keyword))) return 'orleans';
-
-    const kanataKeywords = [
-      'kanata', 'stittsville', 'glen cairn', 'hazeldean', 'beaverbrook', 'katimavik', 
-      'morgan\'s grant', 'morgans grant', 'bridlewood', 'emerald meadows', 'carp'
-    ];
-    if (kanataKeywords.some(keyword => combined.includes(keyword))) return 'kanata';
-
-    const barrhavenKeywords = [
-      'barrhaven', 'stonebridge', 'half moon bay', 'chapman mills', 'longfields', 
-      'davidson heights', 'jockvale', 'cedarhill', 'orchard estates', 'manotick'
-    ];
-    if (barrhavenKeywords.some(keyword => combined.includes(keyword))) return 'barrhaven';
-
-    const downtownKeywords = [
-      'downtown', 'centretown', 'byward market', 'byward', 'lowertown', 'sandy hill', 
-      'the glebe', 'glebe', 'golden triangle', 'lebreton flats', 'hintonburg', 
-      'chinatown', 'little italy', 'westboro', 'old ottawa south', 'old ottawa east',
-      'centretown west', 'wellington west', 'parliament hill'
-    ];
-    if (downtownKeywords.some(keyword => combined.includes(keyword))) return 'downtown';
-
-    // 3. Street checks
-    const orleansStreets = [
-      'st. joseph blvd', 'st joseph blvd', 'st-joseph', 'tenth line', '10th line', 'trim rd', 'trim road',
-      'jeanne d\'arc', 'jeanne darc', 'prestone', 'dufount', 'prestwick', 'charette', 'portobello',
-      'watters', 'valin', 'charlemagne', 'belcourt', 'cumberland'
-    ];
-    if (orleansStreets.some(street => normalizedAddr.includes(street))) return 'orleans';
-    if (normalizedAddr.includes('innes') && !normalizedAddr.includes('kanata') && !normalizedAddr.includes('barrhaven')) return 'orleans';
-
-    const kanataStreets = [
-      'terry fox', 'earl grey', 'campeau', 'march rd', 'march road', 'hazeldean', 
-      'eagleson', 'kanata ave', 'castlefrank', 'katimavik road', 'palladium', 'iber rd'
-    ];
-    if (kanataStreets.some(street => normalizedAddr.includes(street))) return 'kanata';
-
-    const barrhavenStreets = [
-      'strandherd', 'marketplace ave', 'berrigan', 'cresthaven', 'chapman mills', 'jockvale'
-    ];
-    if (barrhavenStreets.some(street => normalizedAddr.includes(street))) return 'barrhaven';
-    const blockCheck = normalizedAddr.match(/(\d+)\s+(greenbank|woodroffe)/);
-    if (blockCheck && parseInt(blockCheck[1], 10) >= 2800) return 'barrhaven';
-
-    const downtownStreets = [
-      'rideau st', 'elgin st', 'laurier ave', 'sparks st', 'dalhousie st', 
-      'albert st', 'slater st', 'o\'connor', 'metcalfe', 'kent st', 'lyon st', 
-      'gloucester st', 'cooper st', 'lisgar st', 'gladstone', 'somerset st',
-      'wellington st', 'preston st', 'clarence st', 'george st', 'york st',
-      'queen st', 'bank st'
-    ];
-    if (downtownStreets.some(street => normalizedAddr.includes(street))) {
-      if (normalizedAddr.includes('bank st')) {
-        const bankMatch = normalizedAddr.match(/(\d+)\s+bank\s+st/);
-        if (bankMatch) {
-          const num = parseInt(bankMatch[1], 10);
-          if (num < 1300) return 'downtown';
-          return null;
-        }
-      }
-      return 'downtown';
-    }
-
-    return null;
+  function getNeighborhoodFromAddress(address: string = '', suburb: string = ''): string | null {
+    // Shared with the client so area pages and counts always agree.
+    return getNeighborhoodShared(address || '', suburb || '');
   }
 
   function normalizeCompare(val: any): string {
@@ -4075,7 +3989,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       return allListings;
     }
 
-    const isLocation = ['orleans', 'kanata', 'barrhaven', 'downtown'].includes(cleanTarget);
+    const cleanTargetSlug = cleanTarget.replace(/\s+/g, '-');
+    const isLocation = (RESTAURANT_AREA_SLUGS as string[]).includes(cleanTargetSlug);
     if (isLocation) {
       return allListings.filter((data: any) => {
         if (!data || isListingClosedOrDeleted(data)) return false;
@@ -4085,7 +4000,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           return norm === 'restaurants' || norm === 'bakery' || norm === 'cafe' || norm === 'dessert';
         });
         if (!isRestaurant) return false;
-        return getNeighborhoodFromAddress(data.address || '', data.suburb || '') === cleanTarget;
+        return getNeighborhoodFromAddress(data.address || '', data.suburb || '') === cleanTargetSlug;
       });
     }
 
@@ -4114,12 +4029,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
   }
 
   function computeRestaurantFilterCounts(allListings: any[]) {
-    const nCounts: Record<string, number> = {
-      orleans: 0,
-      kanata: 0,
-      barrhaven: 0,
-      downtown: 0,
-    };
+    const nCounts: Record<string, number> = Object.fromEntries(RESTAURANT_AREA_SLUGS.map((slug) => [slug, 0]));
     const tCounts: Record<string, number> = {};
     for (const item of LISTING_TYPES) tCounts[item] = 0;
     const cCounts: Record<string, number> = {};
@@ -4157,7 +4067,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
   }
 
   const RESTAURANT_SUBCATEGORY_CHECK_SET = new Set<string>([
-    "orleans", "kanata", "barrhaven", "downtown",
+    ...RESTAURANT_AREA_SLUGS,
     ...RESTAURANT_SUBCATEGORIES.map((s) => String(s).toLowerCase()),
     "cafe", "afghan",
   ]);
@@ -4166,7 +4076,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     let canonicalSub = normalizeCompare(rawSubSlug).replace(/\s+/g, "-");
     if (canonicalSub === "cafe") canonicalSub = "cafes";
     if (canonicalSub === "afghan") canonicalSub = "afghani";
-    const isLoc = ["orleans", "kanata", "barrhaven", "downtown"].includes(canonicalSub);
+    const isLoc = (RESTAURANT_AREA_SLUGS as string[]).includes(canonicalSub);
     const targetSub = normalizeCompare(canonicalSub.replace(/-/g, " "));
     let count = 0;
     for (const data of allListings) {
@@ -4309,7 +4219,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       if (p1 === "listings" && p2 === "add") return true;
       if (p1 === "news" && p2 === "add") return true;
       if (p1 === "tools" && p2 === "qibla") return true;
-      if (p1 === "restaurants" && (["orleans", "kanata", "barrhaven", "downtown"].includes(p2) || isRestaurantSubcategory(part2))) return true;
+      if (p1 === "restaurants" && ((RESTAURANT_AREA_SLUGS as string[]).includes(p2.replace(/\s+/g, "-")) || isRestaurantSubcategory(part2))) return true;
       return false;
     };
 
@@ -5153,7 +5063,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             const allListingsForCounts = await getCachedListingsData();
             browseCounts = {};
             const browseSlugs = [
-              'orleans', 'kanata', 'barrhaven', 'downtown',
+              ...RESTAURANT_AREA_SLUGS,
               ...LISTING_TYPES.map((t) => normalizeCompare(t).replace(/\s+/g, '-')),
               ...CUISINES.map((c) => normalizeCompare(c).replace(/\s+/g, '-')),
             ];
