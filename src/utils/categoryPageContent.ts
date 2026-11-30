@@ -83,6 +83,39 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/schools': {
+    lead:
+      'Compare Islamic schools in Ottawa, from full-time private schools that teach the Ontario curriculum with Islamic studies to weekend Quran, hifz and Arabic programs.',
+    listHeading: 'Best Islamic Schools in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about Islamic schools in Ottawa',
+    faqs: [
+      {
+        q: 'How many Islamic schools are there in Ottawa?',
+        a: 'Halal Ottawa lists more than 15 Islamic schools and learning programs in Ottawa. They include full-time private schools from kindergarten to grade 12, weekend and evening madrasas run by local mosques, and Quran memorization (hifz) programs.',
+      },
+      {
+        q: 'What is the difference between a full-time Islamic school and a weekend Islamic school?',
+        a: 'A full-time Islamic school replaces regular school: it teaches the Ontario curriculum every weekday, with Islamic studies, Quran and Arabic added to the timetable. A weekend or evening Islamic school runs alongside public school, usually for a few hours on Saturdays, Sundays or weeknights, and focuses on Quran, Arabic and Islamic studies.',
+      },
+      {
+        q: 'Is there a French Islamic school in Ottawa?',
+        a: 'Yes. École Ibn Batouta teaches the Ontario curriculum in French from junior kindergarten to grade 12, with Islamic studies and a Quran memorization program.',
+      },
+      {
+        q: 'How do I choose the best Islamic school in Ottawa for my child?',
+        a: 'Visit the schools you are considering and ask about the grades they offer, class sizes, how many hours a week go to Quran, Arabic and Islamic studies, tuition and transport. For high school, check that the school is inspected by the Ontario Ministry of Education, so your child’s credits count towards the Ontario Secondary School Diploma (OSSD).',
+      },
+      {
+        q: 'When should I apply to an Islamic school in Ottawa?',
+        a: 'Apply as early as you can. Full-time Islamic schools in Ottawa often have waiting lists, and many open registration for September in the winter or early spring. Weekend programs usually register in late summer, before the school year starts.',
+      },
+      {
+        q: 'How do I add an Islamic school to Halal Ottawa?',
+        a: 'Adding a school or learning program is free. Use the Add Listing button on this page, enter the school’s details, and our team reviews it before it appears in the directory.',
+      },
+    ],
+  },
 };
 
 export function getCategoryPageContent(path: string | undefined | null): CategoryPageContent | null {
