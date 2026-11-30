@@ -188,7 +188,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
   },
   '/restaurants': {
     lead:
-      'Find the best halal restaurants in Ottawa, from shawarma counters and Lebanese grills to Turkish, Afghan, Pakistani and Chinese kitchens, all fully halal with no pork and no alcohol.',
+      'Find the best halal restaurants in Ottawa, from shawarma counters and Lebanese grills to Turkish, Afghan, Pakistani and Chinese kitchens in every part of the city.',
     listHeading: 'Best Halal Restaurants in Ottawa',
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal food and halal restaurants in Ottawa',
