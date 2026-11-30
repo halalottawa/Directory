@@ -66,6 +66,11 @@ const RESTAURANT_SUBCATEGORY_NAMES = new Set([
   'kanata',
   'barrhaven',
   'downtown',
+  'nepean',
+  'gloucester',
+  'vanier',
+  'alta vista',
+  'south keys',
   ...LISTING_TYPES.map((t) => normalizeComparisonSlug(t)),
   ...CUISINES.map((c) => normalizeComparisonSlug(c)),
 ]);
