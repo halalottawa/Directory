@@ -97,7 +97,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       description = 'Where to buy Islamic clothing in Ottawa: modest clothing stores for abayas, hijabs, jilbabs and thobes, with addresses, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Schools') {
       h1 = 'Islamic Schools in Ottawa';
-      description = 'Browse Islamic schools, preschools, daycares, and weekend Quran educational programs in Ottawa.';
+      description = 'Compare Islamic schools in Ottawa, from full-time private schools teaching the Ontario curriculum to weekend Quran, hifz and Arabic programs, with addresses and contact details.';
     } else if (matchedMainCategory === 'Butchers') {
       h1 = 'Halal Butchers in Ottawa';
       description = 'Find certified halal butcher shops and fresh meat markets in Ottawa providing hand-slaughtered zabihah meat.';
@@ -118,6 +118,8 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         ? 'Halal Restaurants in Ottawa – No Pork, No Alcohol | Halal Ottawa'
         : matchedMainCategory === 'Mosques'
         ? 'Mosques in Ottawa – Masjids and Islamic Centres | Halal Ottawa'
+        : matchedMainCategory === 'Schools'
+        ? 'Islamic Schools in Ottawa – Full-Time and Weekend Programs | Halal Ottawa'
         : matchedMainCategory === 'Clothing'
         ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
         : `${h1} | Halal Ottawa`,
