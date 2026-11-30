@@ -196,14 +196,13 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal food and halal restaurants in Ottawa',
     browseTexts: {
       location: [
-        'Downtown has the most halal restaurants in Ottawa, from the ByWard Market to Sandy Hill and Centretown. Bank Street, Montréal Road and Merivale Road are long halal food strips, and Kanata, Orléans and Barrhaven each have their own local favourites.',
+        'Downtown has the most halal restaurants in Ottawa, from quick bites in the ByWard Market and on Rideau Street to student spots in Sandy Hill and sit-down dining in Centretown. Outside the core, Bank Street, Montréal Road and Merivale Road are long halal food strips, Kanata is strong for Turkish food, Orléans for Lebanese family restaurants, and Barrhaven for bakeries and breakfast.',
       ],
       foodStyle: [
-        'Beyond shawarma, Ottawa has dozens of halal burger, fried chicken and pizza places, plus bakeries and cafés for breakfast, brunch and desserts. Shawarma wraps, falafel and manakish are the best value for a cheap meal.',
-        'Many shawarma, burger and pizza places stay open past midnight, some until 3 a.m. on weekends. For a special occasion, Turkish, Lebanese, Afghan and mandi restaurants have full dining rooms with family platters and set menus for groups.',
+        'Beyond shawarma, Ottawa has dozens of halal burger, fried chicken and pizza places, plus bakeries and cafés for breakfast, brunch and desserts. Many stay open past midnight, some until 3 a.m. on weekends, and shawarma wraps, falafel and manakish are the best value for a cheap meal. For a special occasion, Turkish, Lebanese, Afghan and mandi restaurants offer family platters and set menus.',
       ],
       cuisine: [
-        'Middle Eastern food leads halal dining in Ottawa, with Lebanese and Syrian shawarma, grills and mezze, and Yemeni mandi. Turkish, Afghan, Persian, Pakistani, Indian and North African kitchens are also easy to find, while halal Chinese, Mexican and Italian food is rarer.',
+        'Middle Eastern food leads halal dining in Ottawa, with Lebanese and Syrian shawarma, charcoal grills and mezze, and Yemeni mandi served on large sharing platters. Turkish kebabs and pide, Afghan and Persian kabobs with rice, Pakistani and Indian biryani and karahi, and North African tagine are also easy to find, while halal Chinese, Mexican and Italian food is rarer.',
       ],
     },
     faqs: [
