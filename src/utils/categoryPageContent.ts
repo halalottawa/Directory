@@ -186,6 +186,47 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/restaurants': {
+    lead:
+      'Find the best halal restaurants in Ottawa, from shawarma counters and Lebanese grills to Turkish, Afghan, Pakistani and Chinese kitchens, all fully halal with no pork and no alcohol.',
+    listHeading: 'Best Halal Restaurants in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about halal food and halal restaurants in Ottawa',
+    faqs: [
+      {
+        q: 'What are the best halal restaurants in Ottawa?',
+        a: 'The best halal restaurant depends on what you feel like eating. Ottawa is strongest for shawarma, Lebanese grills, Turkish kebabs and Afghan kabobs, with good options for burgers, fried chicken, pizza and South Asian food too. Use the cuisine and area pages on this page to narrow the list down, then check each listing’s hours and menu.',
+      },
+      {
+        q: 'Are all the restaurants on Halal Ottawa fully halal?',
+        a: 'Yes. Every restaurant on this page serves only halal meat and chicken, with no pork and no alcohol on the menu. Restaurants that only offer a few halal options while serving pork or alcohol are not listed.',
+      },
+      {
+        q: 'Where can I find halal food in downtown Ottawa?',
+        a: 'Downtown has the most halal restaurants in the city, with more than 40 spread across the ByWard Market, Rideau Street, Sandy Hill, Centretown and Preston Street. See the Downtown page for the full list.',
+      },
+      {
+        q: 'Which halal restaurants in Ottawa are open late?',
+        a: 'Many shawarma, burger and pizza places stay open until 11 p.m. or later, and some serve until 3 a.m. or later on weekends. Each listing shows the restaurant’s opening hours, so check before you go.',
+      },
+      {
+        q: 'Is there halal Chinese food in Ottawa?',
+        a: 'Yes, but the choice is small, because pork, lard and cooking wine are standard in many Chinese kitchens. Ottawa has a Uyghur restaurant serving hand-pulled noodles and lamb skewers, plus a few places with halal wok dishes and Indo-Chinese food. See the Chinese page for the current list.',
+      },
+      {
+        q: 'Where can I find halal Indian or Pakistani food in Ottawa?',
+        a: 'Halal Pakistani and Indian restaurants in Ottawa serve biryani, karahi, nihari, tandoori and kabobs, and several Afghan restaurants offer similar rice and kabob dishes. See the Pakistani, Indian and Afghan pages for the full lists.',
+      },
+      {
+        q: 'Can I order halal food for delivery in Ottawa?',
+        a: 'Yes. Most halal restaurants in Ottawa deliver through the main delivery apps, and many also take phone orders for pickup. Check the restaurant’s listing for its phone number and website.',
+      },
+      {
+        q: 'How do I add a halal restaurant to Halal Ottawa?',
+        a: 'Adding a fully halal restaurant is free. Use the Add Listing button on this page, enter the restaurant’s details, and our team reviews it before it appears in the directory.',
+      },
+    ],
+  },
 };
 
 export function getCategoryPageContent(path: string | undefined | null): CategoryPageContent | null {
