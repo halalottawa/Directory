@@ -13,7 +13,7 @@ import { NotFound } from './NotFound';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getNeighborhoodFromAddress } from '../utils/geo';
 import { getCategoryPageMeta } from '../utils/categoryMeta';
-import { getCategoryPageContent, getOpenStatus } from '../utils/categoryPageContent';
+import { getCategoryPageContent } from '../utils/categoryPageContent';
 import {
   getSSREmbeddedForPath,
   getSSREmbeddedMatchingListings,
@@ -304,14 +304,7 @@ export const CategoryListings: React.FC = () => {
   const initialSSRPathRef = useRef<string | null>(initialBootstrap ? initialBootstrap.pathKey : null);
 
   const [introText, setIntroText] = useState<string>(() => initialBootstrap?.introText || '');
-  // Current time for "Open now" labels — client only, so SSR and hydration stay identical.
-  const [clientNow, setClientNow] = useState<Date | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  useEffect(() => {
-    setClientNow(new Date());
-    const timer = window.setInterval(() => setClientNow(new Date()), 60000);
-    return () => window.clearInterval(timer);
-  }, []);
   const [loadedPathKey, setLoadedPathKey] = useState<string>(() => initialBootstrap?.pathKey || '');
   const [ssrMeta, setSsrMeta] = useState<SSREmbeddedEntry | null>(() => initialBootstrap?.ssrMeta || null);
   const [apiFilterCounts, setApiFilterCounts] = useState<SSREmbeddedEntry['filterCounts'] | null>(
@@ -988,12 +981,6 @@ export const CategoryListings: React.FC = () => {
                     })()}
                   </div>
                 </div>
-                {pageContent && clientNow && (() => {
-                  const status = getOpenStatus(listing.openingHours, clientNow);
-                  return status ? (
-                    <p className={`mt-3 text-xs font-bold ${status.open ? 'text-green-700' : 'text-amber-700'}`}>{status.label}</p>
-                  ) : null;
-                })()}
                 <div className="mt-4 flex justify-between items-center">
                   <span className="text-xs text-gray-400">{listing.reviewCount} reviews</span>
                 </div>
