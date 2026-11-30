@@ -389,15 +389,16 @@ export const Listings: React.FC = () => {
   return (
     <div className="p-4 md:p-8 space-y-6 md:space-y-8 animate-in fade-in duration-500 max-w-7xl xl:max-w-[1400px] mx-auto">
       <SEO 
-        title="Browse Halal Directories in Ottawa - Restaurants, Mosques & Places" 
-        description="Browse our comprehensive directory of Halal businesses, organizations, and places in the Ottawa Muslim community." 
+        title="All Halal Listings in Ottawa – Full Directory | Halal Ottawa" 
+        description="The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau." 
+        disableSuffix={true}
         canonicalUrl={getCanonicalUrl("/listings")} 
         noindex={shouldNoindex}
         robots={isEmptyState ? "noindex, nofollow" : shouldNoindex ? "noindex, follow" : "index, follow"}
         structuredData={!shouldNoindex ? buildCategoryStructuredData({
           urlPath: "/listings",
-          title: "Browse Halal Directories in Ottawa - Restaurants, Mosques & Places",
-          description: "Browse our comprehensive directory of Halal businesses, organizations, and places in the Ottawa Muslim community.",
+          title: "All Halal Listings in Ottawa – Full Directory | Halal Ottawa",
+          description: "The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau.",
           categoryLabel: "Listings",
           listings: currentListings
         }) : undefined}
