@@ -320,3 +320,41 @@ export function getOpenStatus(openingHours: string | undefined | null, now: Date
   }
   return null;
 }
+
+const toMillis = (v: any): number => {
+  if (!v) return 0;
+  if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
+  if (typeof v === 'string') {
+    const t = Date.parse(v);
+    return Number.isFinite(t) ? t : 0;
+  }
+  if (v instanceof Date) return v.getTime();
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  const secs = v.seconds ?? v._seconds;
+  return typeof secs === 'number' ? secs * 1000 : 0;
+};
+
+/** Most recent date any listing in the list was verified or updated, or null. */
+export function getListingsLastUpdated(listings: any[] | undefined | null): Date | null {
+  let max = 0;
+  for (const l of listings || []) {
+    if (!l) continue;
+    max = Math.max(max, toMillis(l.contactVerifiedAt), toMillis(l.contentUpdatedAt), toMillis(l.updatedAt));
+  }
+  // Ignore future or missing dates.
+  if (!max || max > Date.now() + 86400000) return null;
+  return new Date(max);
+}
+
+/** "Updated November 2026" label for a category page. */
+export function formatUpdatedLabel(date: Date | null): string {
+  if (!date) return '';
+  return `Updated ${date.toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'America/Toronto' })}`;
+}
+
+/** Short subtitles for Browse sections on pages without their own browse texts. */
+export const BROWSE_DEFAULT_TEXTS = {
+  location: 'Find fully halal restaurants in other parts of Ottawa.',
+  foodStyle: 'Browse fully halal restaurants in Ottawa by what you want to eat.',
+  cuisine: 'Browse fully halal restaurants in Ottawa by cuisine.',
+};
