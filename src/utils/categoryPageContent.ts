@@ -25,7 +25,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     lead:
       'Find Islamic clothing in Ottawa at local stores selling abayas, hijabs, jilbabs, thobes and modest clothing for everyday wear and Eid.',
     listHeading: 'Best Islamic Clothing Stores in Ottawa',
-    guideHeading: 'Guide to buying Islamic clothing in Ottawa',
+    guideHeading: '',
     faqSubtitle: 'Everything you need to know about buying Islamic clothing in Ottawa',
     faqs: [
       {
