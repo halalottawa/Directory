@@ -487,7 +487,7 @@ export function validateStructuredDataGraph(
 
 export function buildHomeStructuredData(
   description?: string,
-  title = 'Halal Ottawa - Halal Places in Ottawa'
+  title = 'Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory'
 ): Record<string, any>[] {
   const homeUrl = getCanonicalUrl('/');
   const resolvedDesc =
@@ -590,6 +590,7 @@ export function buildCategoryStructuredData(options: {
   categoryLabel?: string;
   isRestaurantSubcategory?: boolean;
   listings?: any[];
+  faqs?: { q: string; a: string }[];
 }): Record<string, any>[] {
   const canonicalUrl = getCanonicalUrl(options.urlPath);
   const breadcrumbId = getBreadcrumbSchemaId(canonicalUrl);
@@ -665,7 +666,23 @@ export function buildCategoryStructuredData(options: {
     itemListElement: breadcrumbItems,
   };
 
-  return validateStructuredDataGraph([collectionSchema, breadcrumbSchema]);
+  const faqItems = Array.isArray(options.faqs) ? options.faqs.filter((f) => f && f.q && f.a) : [];
+  const faqSchema: Record<string, any> | null = faqItems.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        mainEntity: faqItems.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      }
+    : null;
+
+  return validateStructuredDataGraph(
+    faqSchema ? [collectionSchema, breadcrumbSchema, faqSchema] : [collectionSchema, breadcrumbSchema]
+  );
 }
 
 export function buildListingStructuredData(
