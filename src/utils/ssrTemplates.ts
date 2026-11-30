@@ -14,6 +14,7 @@
 
 import { getPlainText, getExcerpt } from './textUtils';
 import { getVercelImageUrl } from './imageUtils';
+import { RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } from './geo';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from './categoryPageContent';
 import { LISTING_TYPES, CUISINES } from '../constants';
 import {
@@ -803,11 +804,11 @@ export function renderCategorySSRHtml(options: {
         </div>
       </section>`;
   };
-  const isLocationPage = ['/restaurants/orleans', '/restaurants/kanata', '/restaurants/barrhaven', '/restaurants/downtown'].includes(cleanUrlPath);
+  const isLocationPage = RESTAURANT_AREA_SLUGS.some((slug) => `/restaurants/${slug}` === cleanUrlPath);
   const browseTexts = pageContent?.browseTexts;
   const browseHtml = isUnderRestaurants && safePage === 1
     ? [
-        browseSection(isLocationPage ? 'Explore Other Ottawa Neighborhoods' : 'Browse by Location', browseTexts?.location || [BROWSE_DEFAULT_TEXTS.location], ['Orleans', 'Kanata', 'Barrhaven', 'Downtown']),
+        browseSection(isLocationPage ? 'Explore Other Ottawa Neighborhoods' : 'Browse by Location', browseTexts?.location || [BROWSE_DEFAULT_TEXTS.location], RESTAURANT_AREAS.map((a) => a.label)),
         browseSection('Browse by Food Style', browseTexts?.foodStyle || [BROWSE_DEFAULT_TEXTS.foodStyle], LISTING_TYPES as string[]),
         browseSection('Browse by Cuisine', browseTexts?.cuisine || [BROWSE_DEFAULT_TEXTS.cuisine], CUISINES as string[]),
       ].join('\n      ')
