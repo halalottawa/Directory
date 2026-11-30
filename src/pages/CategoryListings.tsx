@@ -306,6 +306,7 @@ export const CategoryListings: React.FC = () => {
   const [introText, setIntroText] = useState<string>(() => initialBootstrap?.introText || '');
   // Current time for "Open now" labels — client only, so SSR and hydration stay identical.
   const [clientNow, setClientNow] = useState<Date | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   useEffect(() => {
     setClientNow(new Date());
     const timer = window.setInterval(() => setClientNow(new Date()), 60000);
@@ -845,7 +846,7 @@ export const CategoryListings: React.FC = () => {
       </div>
 
       {pageContent && (
-        <p className="-mt-3 md:-mt-5 text-sm md:text-base text-gray-600 leading-relaxed max-w-3xl">
+        <p className="-mt-3 md:-mt-5 text-gray-500">
           {pageContent.lead}
         </p>
       )}
@@ -915,7 +916,7 @@ export const CategoryListings: React.FC = () => {
       )}
 
       {pageContent && (
-        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{pageContent.listHeading}</h2>
+        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.listHeading}</h2>
       )}
 
       {/* Listings Grid */}
@@ -1099,27 +1100,43 @@ export const CategoryListings: React.FC = () => {
 
       {/* Guide (admin intro text) and FAQ, below the listings, page 1 only */}
       {pageContent && urlPageNumber === 1 && introText && introText.trim().length > 0 && (
-        <section className="border-t border-gray-200 pt-8 space-y-4">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{pageContent.guideHeading}</h2>
+        <section className="border-t border-gray-200 pt-8 space-y-3">
+          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.guideHeading}</h2>
           {introText.trim().split(/\n{2,}/).map((para, idx) => (
-            <p key={idx} className="text-sm md:text-base text-gray-700 leading-relaxed max-w-3xl whitespace-pre-line">{para.trim()}</p>
+            <p key={idx} className="text-gray-500 whitespace-pre-line">{para.trim()}</p>
           ))}
         </section>
       )}
 
       {pageContent && urlPageNumber === 1 && pageContent.faqs.length > 0 && (
-        <section className="border-t border-gray-200 pt-8 space-y-4">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">Frequently asked questions</h2>
-          <div className="space-y-3">
-            {pageContent.faqs.map((faq, idx) => (
-              <details key={idx} className="group bg-white border border-gray-100 rounded-2xl px-5 py-4 shadow-sm" open={idx === 0}>
-                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold text-gray-900 text-sm md:text-base">
-                  <h3 className="m-0 text-sm md:text-base font-semibold">{faq.q}</h3>
-                  <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="mt-3 text-sm text-gray-600 leading-relaxed">{faq.a}</p>
-              </details>
-            ))}
+        <section className="space-y-8 pt-8 pb-4">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-bold">Frequently Asked Questions</h2>
+            <p className="text-gray-600">{pageContent.faqSubtitle}</p>
+          </div>
+          <div className="space-y-4">
+            {pageContent.faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div key={idx} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full text-left p-6 flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-[#e90b35] focus:ring-inset"
+                  >
+                    <h3 className="font-bold text-lg text-gray-900">{faq.q}</h3>
+                    <ChevronDown className={`w-5 h-5 text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  <div
+                    className="transition-all duration-300 ease-in-out"
+                    style={{ maxHeight: isOpen ? '500px' : '0', opacity: isOpen ? 1 : 0 }}
+                  >
+                    <div className="p-6 pt-0 text-gray-600 text-sm leading-relaxed">{faq.a}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
