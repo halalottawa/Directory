@@ -1185,7 +1185,11 @@ export const CategoryListings: React.FC = () => {
               <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
                 {isLocationCategory ? 'Explore Other Ottawa Neighborhoods' : 'Browse by Location'}
               </h2>
-              <p className="text-gray-500">Find the perfect halal spot near you by exploring top-rated restaurants across Ottawa's key neighborhoods and districts.</p>
+              {pageContent?.browseTexts?.location ? (
+                pageContent.browseTexts.location.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
+              ) : (
+                <p className="text-gray-500">Find the perfect halal spot near you by exploring top-rated restaurants across Ottawa's key neighborhoods and districts.</p>
+              )}
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
@@ -1224,7 +1228,11 @@ export const CategoryListings: React.FC = () => {
           <section className="space-y-6 pt-4 pb-2">
             <div className="space-y-1">
               <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Browse by Food Style</h2>
-              <p className="text-gray-500">Looking for a quick bite, sweet dessert, or specialty dish? Explore local food spots by their specific food offerings and styles.</p>
+              {pageContent?.browseTexts?.foodStyle ? (
+                pageContent.browseTexts.foodStyle.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
+              ) : (
+                <p className="text-gray-500">Looking for a quick bite, sweet dessert, or specialty dish? Explore local food spots by their specific food offerings and styles.</p>
+              )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {LISTING_TYPES.map((item) => {
@@ -1253,7 +1261,11 @@ export const CategoryListings: React.FC = () => {
           <section className="space-y-6 pt-4 pb-4">
             <div className="space-y-1">
               <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Browse by Cuisine</h2>
-              <p className="text-gray-500">Embark on a culinary journey and discover authentic halal restaurants featuring traditional flavors and recipes from around the globe.</p>
+              {pageContent?.browseTexts?.cuisine ? (
+                pageContent.browseTexts.cuisine.map((t, i) => <p key={i} className="text-gray-500">{t}</p>)
+              ) : (
+                <p className="text-gray-500">Embark on a culinary journey and discover authentic halal restaurants featuring traditional flavors and recipes from around the globe.</p>
+              )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {CUISINES.map((item) => {
