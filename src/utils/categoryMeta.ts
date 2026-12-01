@@ -115,20 +115,9 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isUnderRestaurants: canonicalPath === '/restaurants',
       isLocationCategory: false,
       h1,
-      title: matchedMainCategory === 'Restaurants'
-        ? 'Halal Restaurants in Ottawa – Best Halal Food | Halal Ottawa'
-        : matchedMainCategory === 'Mosques'
-        ? 'Mosques in Ottawa – Masjids and Islamic Centres | Halal Ottawa'
-        : matchedMainCategory === 'Schools'
-        ? 'Islamic Schools in Ottawa – Full-Time and Weekend Programs | Halal Ottawa'
-        : matchedMainCategory === 'Grocery'
-        ? 'Halal Grocery Stores in Ottawa – Middle Eastern Markets | Halal Ottawa'
-        : matchedMainCategory === 'Butchers'
-        ? 'Halal Butchers in Ottawa – Halal Meat Shops | Halal Ottawa'
-        : matchedMainCategory === 'Clothing'
-        ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
-        : matchedMainCategory === 'Organizations'
-        ? 'Muslim Organizations in Ottawa – Islamic Centres | Halal Ottawa'
+      // Original titles restored: "<H1> | Halal Ottawa" (grocery keeps its original wording).
+      title: matchedMainCategory === 'Grocery'
+        ? 'Halal Grocery in Ottawa | Halal Ottawa'
         : `${h1} | Halal Ottawa`,
       description,
     };
