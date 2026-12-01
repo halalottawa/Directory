@@ -315,7 +315,7 @@ async function prerender() {
   // 1. Prepare Static Pages
   for (const url of staticUrls) {
     let title = "Halal Ottawa - Halal Places in Ottawa";
-    let description = "Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants.";
+    let description = "Discover verified Halal restaurants, cafes, mosques, grocery stores, schools, and Muslim organizations in Ottawa. Stay connected with community updates and local news.";
     let ogImage = "https://www.halalottawa.ca/default-og.jpg";
 
     const catMeta = getCategoryPageMeta(url);
