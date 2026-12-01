@@ -106,7 +106,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
 
         {/* Desktop Center: Navigation Links */}
         <nav className="hidden md:flex shrink-0 justify-center items-center gap-4 lg:gap-6">
-          {CATEGORIES.filter(c => c !== 'Organizations').map(cat => {
+          {(['Restaurants','Butchers','Grocery','Clothing','Schools','Mosques','Organizations'] as const).filter(c => c !== 'Organizations').map(cat => {
             const path = `/${normalizeCategoryToSlug(cat)}`;
             const label = ({ Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' } as Record<string, string>)[cat] || cat;
             return (
@@ -334,7 +334,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
                 <nav>
                   <p className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-2">Categories</p>
                   <div className="space-y-1">
-                    {CATEGORIES.map(cat => {
+                    {(['Restaurants','Butchers','Grocery','Clothing','Schools','Mosques','Organizations'] as const).map(cat => {
                       const path = `/${normalizeCategoryToSlug(cat)}`;
                       const isCatActive = location.pathname === path;
                       if (cat === 'Restaurants') {
