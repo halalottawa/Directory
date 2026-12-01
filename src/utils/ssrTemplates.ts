@@ -16,7 +16,7 @@ import { getPlainText, getExcerpt } from './textUtils';
 import { getVercelImageUrl } from './imageUtils';
 
 /** Visible labels for the main menu and homepage category tiles. */
-const NAV_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Butchers: 'Halal Butchers', Grocery: 'Halal Grocery' };
+const NAV_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' };
 import { RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } from './geo';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from './categoryPageContent';
 import { LISTING_TYPES, CUISINES } from '../constants';
