@@ -500,7 +500,7 @@ export function renderHomeSSRHtml(data: {
                 Halal Places in Ottawa
               </h1>
               <p class="text-white/95 text-sm md:text-lg max-w-xl mx-auto font-medium drop-shadow-md m-0">
-                Discover verified halal restaurants, cafés, mosques, and local community news
+                Discover verified Halal restaurants, cafés, mosques, and local community news
               </p>
               <div class="w-full max-w-2xl mx-auto">
                 <form action="/listings" method="GET" class="relative w-full bg-white rounded-2xl shadow-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all flex items-center">
