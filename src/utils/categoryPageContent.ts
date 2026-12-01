@@ -52,6 +52,18 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/listings': {
+    lead: 'Browse every place in the Halal Ottawa directory, from fully halal restaurants, bakeries, grocery stores and butchers to mosques, Islamic schools, clothing stores and Muslim organizations.',
+    listHeading: 'All Halal Places in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about the Halal Ottawa directory',
+    faqs: [
+      { q: 'What can I find in the Halal Ottawa directory?', a: 'Fully halal restaurants, bakeries, cafés, grocery stores and butchers, plus mosques, Islamic schools, Islamic clothing stores and Muslim organizations across Ottawa and Gatineau.' },
+      { q: 'Are all the food businesses on this page fully halal?', a: 'Yes. Every restaurant, bakery, grocery store and butcher listed serves only halal meat, has no pork and serves no alcohol.' },
+      { q: 'How do I find places near me?', a: 'Use the category and area pages, such as halal restaurants in Kanata, Orléans or downtown, or open a listing to see its address, opening hours and phone number.' },
+      { q: 'How do I add a business that is missing?', a: 'Use the Add Listing page to submit it for free. Each submission is reviewed before it appears in the directory.' },
+    ],
+  },
   '/organizations': {
     lead: 'Find Muslim organizations in Ottawa, from Islamic centres with youth, family and education programs to food banks, charities and funeral services.',
     listHeading: 'Muslim Organizations and Islamic Centres in Ottawa',
