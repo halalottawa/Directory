@@ -4611,7 +4611,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               if (rawCleanUrlPath !== expectedNewsPath) {
                 return { html: '', isNotFound: false, redirectUrl: expectedNewsPath };
               }
-              title = `${data.title} | Halal Ottawa`;
+              // Keep the brand suffix only when the full title stays within ~60 characters.
+              title = `${data.title} | Halal Ottawa`.length > 60 ? String(data.title) : `${data.title} | Halal Ottawa`;
               description = getExcerpt(data.excerpt || data.content || '', 160) || description;
               if (data.coverImage && data.coverImage.trim() !== '') {
                 ogImage = getAbsoluteUrl(data.coverImage.trim());
@@ -4757,7 +4758,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               }
 
               // Step 2a: Exact match -> 200
-              title = `${data.name} | Halal Ottawa`;
+              title = `${data.name} | Halal Ottawa`.length > 60 ? String(data.name) : `${data.name} | Halal Ottawa`;
               description = data.description?.substring(0, 160) || description;
               const photoCandidate = (Array.isArray(data.photos) ? data.photos.find((p: any) => typeof p === 'string' && p.trim() !== '') : null) || data.photo || data.coverImage || data.image || '';
               if (photoCandidate) {
