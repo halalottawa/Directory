@@ -231,7 +231,7 @@ export const Home: React.FC = () => {
         <meta name="man-site-verification" content="a2a54c227a8165de30c8765717af49c3" />
       </Helmet>
       <SEO 
-        title="Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory"
+        title="Halal Ottawa - Halal Places in Ottawa"
         description="Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants."
         canonicalUrl={getCanonicalUrl("/")}
         disableSuffix={true}
