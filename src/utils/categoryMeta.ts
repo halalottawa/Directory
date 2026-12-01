@@ -104,7 +104,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       description = 'Find halal butchers in Ottawa for fresh halal beef, lamb, goat and chicken, with cuts to order, Eid orders, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Organizations') {
       h1 = 'Muslim Organizations in Ottawa';
-      description = 'Connect with Islamic organizations, community support networks, and local charities in Ottawa.';
+      description = 'Find Muslim organizations in Ottawa, from Islamic centres with youth, family and education programs to food banks, charities and funeral services.';
     }
 
     return {
@@ -127,6 +127,8 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         ? 'Halal Butchers in Ottawa – Halal Meat Shops | Halal Ottawa'
         : matchedMainCategory === 'Clothing'
         ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
+        : matchedMainCategory === 'Organizations'
+        ? 'Muslim Organizations in Ottawa – Islamic Centres and Charities | Halal Ottawa'
         : `${h1} | Halal Ottawa`,
       description,
     };
