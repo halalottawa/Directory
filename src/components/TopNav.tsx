@@ -108,7 +108,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
         <nav className="hidden md:flex shrink-0 justify-center items-center gap-4 lg:gap-6">
           {CATEGORIES.filter(c => c !== 'Organizations').map(cat => {
             const path = `/${normalizeCategoryToSlug(cat)}`;
-            const label = ({ Restaurants: 'Halal Restaurants', Butchers: 'Halal Butchers', Grocery: 'Halal Grocery' } as Record<string, string>)[cat] || cat;
+            const label = ({ Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' } as Record<string, string>)[cat] || cat;
             return (
               <div key={cat} className="relative group/menu py-2">
                 <Link
