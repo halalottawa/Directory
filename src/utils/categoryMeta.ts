@@ -128,7 +128,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         : matchedMainCategory === 'Clothing'
         ? 'Islamic Clothing in Ottawa – Modest Clothing Stores | Halal Ottawa'
         : matchedMainCategory === 'Organizations'
-        ? 'Muslim Organizations in Ottawa – Islamic Centres and Charities | Halal Ottawa'
+        ? 'Muslim Organizations in Ottawa – Islamic Centres | Halal Ottawa'
         : `${h1} | Halal Ottawa`,
       description,
     };
