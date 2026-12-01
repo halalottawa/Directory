@@ -6,7 +6,7 @@ import { Listing, NewsArticle } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { CATEGORIES, DEMO_LISTINGS, DEMO_NEWS } from '../constants';
 
-const HOME_TILE_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Butchers: 'Halal Butchers', Grocery: 'Halal Grocery' };
+const HOME_TILE_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' };
 import { formatDate } from '../utils/dateFormatter';
 import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, isListingClosedOrDeleted } from '../utils/url';
 import { buildHomeStructuredData } from '../utils/structuredData';
