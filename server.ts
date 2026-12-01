@@ -4172,7 +4172,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
 
     // Basic SEO injection for specific routes
     const defaultHeroImage = await getHeroImageUrl();
-    let title = "Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory";
+    let title = "Halal Ottawa - Halal Places in Ottawa";
     let description = "Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants.";
     let ogImage = defaultHeroImage;
     let ogType = "website";
