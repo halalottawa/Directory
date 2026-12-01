@@ -487,7 +487,7 @@ export function validateStructuredDataGraph(
 
 export function buildHomeStructuredData(
   description?: string,
-  title = 'Halal Ottawa: Halal Food, Mosques, Grocery & Community Directory'
+  title = 'Halal Ottawa - Halal Places in Ottawa'
 ): Record<string, any>[] {
   const homeUrl = getCanonicalUrl('/');
   const resolvedDesc =
