@@ -232,11 +232,11 @@ export const Home: React.FC = () => {
       </Helmet>
       <SEO 
         title="Halal Ottawa - Halal Places in Ottawa"
-        description="Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants."
+        description="Discover verified Halal restaurants, cafes, mosques, grocery stores, schools, and Muslim organizations in Ottawa. Stay connected with local community news."
         canonicalUrl={getCanonicalUrl("/")}
         disableSuffix={true}
         ogImage={getImageUrl(heroImageUrl || GLOBAL_HERO_IMAGE_PATH, 750)}
-        structuredData={buildHomeStructuredData("Halal Ottawa is the community directory for halal life in Ottawa: mosques, halal grocery stores and butchers, Islamic schools, local Muslim news, and 150+ fully halal restaurants.")}
+        structuredData={buildHomeStructuredData("Discover verified Halal restaurants, cafes, mosques, grocery stores, schools, and Muslim organizations in Ottawa. Stay connected with local community news.")}
       />
 
       {isApp ? (
