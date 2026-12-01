@@ -5,6 +5,8 @@ import { getGeneralSettings } from '../services/publicSettings';
 import { Listing, NewsArticle } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { CATEGORIES, DEMO_LISTINGS, DEMO_NEWS } from '../constants';
+
+const HOME_TILE_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Butchers: 'Halal Butchers', Grocery: 'Halal Grocery' };
 import { formatDate } from '../utils/dateFormatter';
 import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, isListingClosedOrDeleted } from '../utils/url';
 import { buildHomeStructuredData } from '../utils/structuredData';
@@ -327,13 +329,13 @@ export const Home: React.FC = () => {
                   <div key={cat} className={`flex-1 md:min-w-[130px] ${i >= 6 ? 'hidden md:block' : ''}`}>
                     <Link
                       to={`/${normalizeCategoryToSlug(cat)}`}
-                      aria-label={`Browse ${cat} category`}
+                      aria-label={`Browse ${HOME_TILE_LABELS[cat] || cat}`}
                       className="flex flex-col items-center gap-2 p-4 bg-white border border-gray-50 rounded-2xl hover:shadow-md transition-all h-full outline-none focus:ring-2 focus:ring-[#e90b35] active:scale-95"
                     >
                       <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35]">
                         <CategoryIcon category={cat as any} className="w-5 h-5" />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">{cat}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">{HOME_TILE_LABELS[cat] || cat}</span>
                     </Link>
                   </div>
                 ))}
