@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom';
-import { MapPin, Star, Filter, Plus, Search, ChevronLeft } from 'lucide-react';
+import { MapPin, Star, Filter, Plus, Search, ChevronLeft, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Listing } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -9,6 +9,7 @@ import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, deduplicateListingsByCa
 import { buildCategoryStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { SEO } from '../components/SEO';
+import { getCategoryPageContent } from '../utils/categoryPageContent';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getSSREmbeddedForPath, getSSREmbeddedMatchingListings, saveSSREmbeddedData } from '../utils/ssrStateCache';
 
@@ -102,6 +103,7 @@ export const Listings: React.FC = () => {
     return cats.length > 0 ? cats : ['All'];
   });
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(() => {
     const page = searchParams.get('page');
     return page ? parseInt(page, 10) : 1;
@@ -385,6 +387,7 @@ export const Listings: React.FC = () => {
     );
   const isEmptyState = fetchStatus === 'success' && totalCount === 0;
   const shouldNoindex = hasActiveSearchOrFilter || isEmptyState;
+  const pageContent = getCategoryPageContent('/listings');
 
   return (
     <div className="p-4 md:p-8 space-y-6 md:space-y-8 animate-in fade-in duration-500 max-w-7xl xl:max-w-[1400px] mx-auto">
@@ -400,7 +403,8 @@ export const Listings: React.FC = () => {
           title: "All Halal Listings in Ottawa – Full Directory | Halal Ottawa",
           description: "The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau.",
           categoryLabel: "Listings",
-          listings: currentListings
+          listings: currentListings,
+          faqs: pageContent?.faqs,
         }) : undefined}
       />
 
@@ -419,6 +423,7 @@ export const Listings: React.FC = () => {
           <Plus className="w-6 h-6 md:w-5 md:h-5" />
         </Link>
       </div>
+      {pageContent && <p className="-mt-3 md:-mt-5 text-gray-500">{pageContent.lead}</p>}
 
       {/* Search & Filter */}
       <div className="space-y-4">
@@ -606,6 +611,38 @@ export const Listings: React.FC = () => {
             <ChevronLeft className="w-5 h-5 text-gray-600 rotate-180" />
           </button>
         </div>
+      )}
+      {pageContent && currentPage === 1 && pageContent.faqs.length > 0 && (
+        <section className="space-y-8 pt-8 pb-4">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-bold">Frequently Asked Questions</h2>
+            <p className="text-gray-600">{pageContent.faqSubtitle}</p>
+          </div>
+          <div className="space-y-4">
+            {pageContent.faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div key={idx} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full text-left p-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35] focus-visible:ring-inset"
+                  >
+                    <h3 className="font-bold text-lg text-gray-900">{faq.q}</h3>
+                    <ChevronDown className={`w-5 h-5 text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  <div
+                    className="transition-all duration-300 ease-in-out"
+                    style={{ maxHeight: isOpen ? '500px' : '0', opacity: isOpen ? 1 : 0 }}
+                  >
+                    <div className="p-6 pt-0 text-gray-600 text-sm leading-relaxed">{faq.a}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );
