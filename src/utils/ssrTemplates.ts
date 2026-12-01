@@ -14,6 +14,9 @@
 
 import { getPlainText, getExcerpt } from './textUtils';
 import { getVercelImageUrl } from './imageUtils';
+
+/** Visible labels for the main menu and homepage category tiles. */
+const NAV_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Butchers: 'Halal Butchers', Grocery: 'Halal Grocery' };
 import { RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } from './geo';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from './categoryPageContent';
 import { LISTING_TYPES, CUISINES } from '../constants';
@@ -129,7 +132,7 @@ function renderSSRLayoutShell(innerHtml: string, logoUrl: string = DEFAULT_SITE_
       (cat) => `
           <div class="relative group/menu py-2">
             <a href="/${cat.slug}" class="flex items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap text-gray-900 hover:text-[#e90b35] text-decoration-none">
-              <span>${escapeHtmlText(cat.name)}</span>
+              <span>${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span>
               ${
                 cat.hasDropdown
                   ? '<svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"></path></svg>'
@@ -249,7 +252,7 @@ export function renderHomeSSRHtml(data: {
       (cat) => `
           <div class="relative group/menu py-2">
             <a href="/${cat.slug}" class="flex items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap text-gray-900 hover:text-[#e90b35] text-decoration-none">
-              <span>${escapeHtmlText(cat.name)}</span>
+              <span>${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span>
               ${
                 cat.hasDropdown
                   ? '<svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"></path></svg>'
@@ -300,11 +303,11 @@ export function renderHomeSSRHtml(data: {
 
   const categoryCardsHtml = categories.map((cat, i) => `
     <div class="flex-1 md:min-w-[130px] ${i >= 6 ? 'hidden md:block' : ''}">
-      <a href="/${cat.slug}" aria-label="Browse ${escapeHtmlAttr(cat.name)} category" class="flex flex-col items-center gap-2 p-4 bg-white border border-gray-50 rounded-2xl hover:shadow-md transition-all h-full outline-none focus:ring-2 focus:ring-[#e90b35] active:scale-95 text-decoration-none">
+      <a href="/${cat.slug}" aria-label="Browse ${escapeHtmlAttr(NAV_LABELS[cat.name] || cat.name)}" class="flex flex-col items-center gap-2 p-4 bg-white border border-gray-50 rounded-2xl hover:shadow-md transition-all h-full outline-none focus:ring-2 focus:ring-[#e90b35] active:scale-95 text-decoration-none">
         <div class="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35]">
           ${cat.svg}
         </div>
-        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">${escapeHtmlText(cat.name)}</span>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span>
       </a>
     </div>
   `).join('\n');
