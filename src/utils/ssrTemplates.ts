@@ -1423,7 +1423,23 @@ export function renderFAQSSRHtml(): string {
   const faqs = [
     {
       question: "What is Halal Ottawa?",
-      answer: "Halal Ottawa is a community-driven platform designed to help residents and visitors discover halal-certified restaurants, grocery stores, mosques, schools, and organizations in the Ottawa region."
+      answer: "Halal Ottawa is a community directory that helps residents and visitors find fully halal restaurants, grocery stores and butchers, as well as mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau."
+    },
+    {
+      question: "What does fully halal mean on Halal Ottawa?",
+      answer: "Every restaurant, bakery, butcher and food business on Halal Ottawa serves only halal meat, has no pork on the menu and serves no alcohol. Places that only offer a few halal options are not listed."
+    },
+    {
+      question: "Is Halal Ottawa a halal certification body?",
+      answer: "No. Halal Ottawa is a directory, not a certifier. If a specific certification or hand-slaughtered meat matters to you, ask the business which supplier and certification it uses."
+    },
+    {
+      question: "Does Halal Ottawa include Gatineau?",
+      answer: "Yes. Most listings are in Ottawa, but the directory also includes halal restaurants, grocery stores and butchers in Gatineau."
+    },
+    {
+      question: "How often is the information updated?",
+      answer: "Addresses, phone numbers and opening hours are checked regularly, and category pages show when they were last updated. Hours can change during Ramadan and holidays, so call ahead if you are unsure."
     },
     {
       question: "How can I add a business listing?",
@@ -1435,7 +1451,7 @@ export function renderFAQSSRHtml(): string {
     },
     {
       question: "How do you verify halal status?",
-      answer: "We rely on a combination of community reporting, official certification agency data (like HMA or HMS), and direct verification with business owners. If you notice an error, please report it to us immediately."
+      answer: "We list a business only when it serves halal meat exclusively, with no pork and no alcohol, based on information from the owner, its certification where it has one, and reports from the community. If you notice an error, please report it to us right away."
     },
     {
       question: "How can I suggest community news or updates?",
