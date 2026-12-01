@@ -120,11 +120,11 @@ const AD_SLOT_PLACEHOLDER_HTML = `
 function renderSSRLayoutShell(innerHtml: string, logoUrl: string = DEFAULT_SITE_LOGO_URL): string {
   const navCategories = [
     { name: 'Restaurants', slug: 'restaurants', hasDropdown: true },
-    { name: 'Mosques', slug: 'mosques', hasDropdown: false },
+    { name: 'Butchers', slug: 'butchers', hasDropdown: false },
     { name: 'Grocery', slug: 'grocery', hasDropdown: false },
     { name: 'Clothing', slug: 'clothing', hasDropdown: false },
     { name: 'Schools', slug: 'schools', hasDropdown: false },
-    { name: 'Butchers', slug: 'butchers', hasDropdown: false },
+    { name: 'Mosques', slug: 'mosques', hasDropdown: false },
   ];
 
   const topNavLinksHtml = navCategories
@@ -240,11 +240,11 @@ export function renderHomeSSRHtml(data: {
 
   const navCategories = [
     { name: 'Restaurants', slug: 'restaurants', hasDropdown: true },
-    { name: 'Mosques', slug: 'mosques', hasDropdown: false },
+    { name: 'Butchers', slug: 'butchers', hasDropdown: false },
     { name: 'Grocery', slug: 'grocery', hasDropdown: false },
     { name: 'Clothing', slug: 'clothing', hasDropdown: false },
     { name: 'Schools', slug: 'schools', hasDropdown: false },
-    { name: 'Butchers', slug: 'butchers', hasDropdown: false },
+    { name: 'Mosques', slug: 'mosques', hasDropdown: false },
   ];
 
   const topNavLinksHtml = navCategories
