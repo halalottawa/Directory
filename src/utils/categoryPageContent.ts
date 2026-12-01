@@ -52,6 +52,20 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
     ],
   },
+  '/organizations': {
+    lead: 'Find Muslim organizations in Ottawa, from Islamic centres with youth, family and education programs to food banks, charities and funeral services.',
+    listHeading: 'Muslim Organizations and Islamic Centres in Ottawa',
+    guideHeading: '',
+    faqSubtitle: 'Everything you need to know about Muslim organizations in Ottawa',
+    faqs: [
+      { q: 'What kinds of Muslim organizations are there in Ottawa?', a: 'Ottawa has Islamic centres that run prayers, classes and youth and family programs, Muslim food banks and charities, schools and weekend madrasas, and a Muslim cemetery and funeral services.' },
+      { q: 'Where can I get food or financial help from a Muslim organization in Ottawa?', a: 'Muslim food banks and many Islamic centres give food hampers and emergency help to people in need, often funded by zakat. Call ahead to ask about eligibility, hours and what documents to bring.' },
+      { q: 'How do I arrange a Muslim funeral in Ottawa?', a: 'Contact your local mosque or Islamic centre first. Most can help with the ghusl, the janazah prayer and burial, and can put you in touch with the cemetery and a funeral home that handles Muslim burials.' },
+      { q: 'Can I pay my zakat to an organization in Ottawa?', a: 'Yes. Many local Islamic centres and Muslim charities collect zakat and zakat al-fitr and distribute it to families in Ottawa. Ask how the funds are distributed and whether you will get a tax receipt.' },
+      { q: 'How can I check that a Muslim charity is registered?', a: 'Search the organization’s name in the Canada Revenue Agency’s list of charities. Registered charities have a registration number and can issue official donation receipts for tax purposes.' },
+      { q: 'How can I volunteer with a Muslim organization in Ottawa?', a: 'Most Islamic centres and food banks welcome volunteers, especially during Ramadan and Eid. Contact them directly or ask at the mosque after Jumu’ah prayer.' },
+    ],
+  },
   '/mosques': {
     lead:
       'Find a mosque in Ottawa near you, from large Islamic centres with daily prayers and Jumu’ah to small musallas in your neighbourhood.',
