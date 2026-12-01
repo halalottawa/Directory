@@ -286,7 +286,7 @@ export const Home: React.FC = () => {
               Halal Places in Ottawa
             </h1>
             <p className="text-white/95 text-sm md:text-lg max-w-xl mx-auto font-medium drop-shadow-md">
-              Discover verified halal restaurants, cafés, mosques, and local community news
+              Discover verified Halal restaurants, cafés, mosques, and local community news
             </p>
             <div className="w-full max-w-2xl mx-auto">
               <form onSubmit={handleSearch} className="relative w-full bg-white rounded-2xl shadow-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all">
