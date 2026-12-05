@@ -15,6 +15,8 @@ import { SaveButton } from '../components/SaveButton';
 import { SEO } from '../components/SEO';
 import { NotFound } from './NotFound';
 import { ArticleAd } from '../components/ArticleAd';
+import { CategoryExploreCard } from '../components/CategoryExploreCard';
+import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
 
 const LazyOpenStreetMap = React.lazy(() =>
@@ -181,6 +183,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
   const [editingReview, setEditingReview] = useState<string | null>(null);
   const [editComment, setEditComment] = useState('');
   const [relatedListings, setRelatedListings] = useState<Listing[]>([]);
+  const [mainCategoryCount, setMainCategoryCount] = useState<number | undefined>(undefined);
   const [settingsCoverUrl, setSettingsCoverUrl] = useState<string>('');
   const [hasUserInteracted, setHasUserInteracted] = useState<boolean>(false);
 
@@ -419,6 +422,12 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
               .map((item) => [item.id, item])
           ).values()
         );
+
+        const mainCategoryKey = getCategoryExploreInfo(listing.category).key;
+        const categoryCount = Array.from(
+          new Map(allListings.filter((l) => !isListingClosedOrDeleted(l)).map((item) => [item.id, item])).values()
+        ).filter((l) => getCategoryExploreInfo(l.category).key === mainCategoryKey).length;
+        if (isMounted) setMainCategoryCount(categoryCount > 0 ? categoryCount : undefined);
 
         const related = uniqueListings.filter((l) => {
           const lCategories = Array.isArray(l.category) ? l.category : [l.category];
@@ -1523,6 +1532,11 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         </div>
       </div>
     )}
+
+    {/* Explore more in this category: links every listing back to its category page */}
+    <div className={`w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mb-16 ${relatedListings.length > 0 ? 'mt-8 md:-mt-8' : 'mt-8'}`}>
+      <CategoryExploreCard category={listing.category} count={mainCategoryCount} />
+    </div>
     </>
   );
 };
