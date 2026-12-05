@@ -32,7 +32,6 @@ import {
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { getDisplayPhone } from './url';
-import { CATEGORY_EXPLORE_ICON_PATHS, getCategoryExploreInfo, getCategoryExploreSubtitle, getCategoryExploreTitle } from './categoryExplore';
 
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
@@ -901,7 +900,6 @@ export function renderCategorySSRHtml(options: {
 export function renderListingDetailSSRHtml(listing: any): string {
   const catArray = Array.isArray(listing.category) ? listing.category : (listing.category ? [listing.category] : ['Restaurants']);
   const mainCategory = catArray[0] || 'Restaurants';
-  const exploreInfo = getCategoryExploreInfo(catArray);
   const catSlug = normalizeCategoryToSlug(mainCategory);
   const photoUrl = (listing.photos && listing.photos.length > 0) ? listing.photos[0] : (listing.coverImage || '/ottawa-sunset.webp');
   const optimizedPhoto = getOptimizedImageUrlSSR(photoUrl, 1920, 600) || photoUrl;
@@ -1207,20 +1205,6 @@ export function renderListingDetailSSRHtml(listing: any): string {
             </div>
           </div>
         </div>
-    </div>
-    <div class="w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mt-8 mb-16">
-      <div class="bg-white rounded-3xl p-5 md:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-        <div class="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
-          <div class="w-12 h-12 md:w-[52px] md:h-[52px] rounded-2xl bg-red-50 text-[#e90b35] flex items-center justify-center shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATEGORY_EXPLORE_ICON_PATHS[exploreInfo.icon]}</svg>
-          </div>
-          <div class="min-w-0">
-            <a href="${exploreInfo.path}" class="text-base md:text-lg font-bold text-gray-900 hover:text-[#e90b35] transition-colors text-decoration-none">${escapeHtmlText(getCategoryExploreTitle(exploreInfo))}</a>
-            <p class="text-sm text-gray-500 mt-1 m-0">${escapeHtmlText(getCategoryExploreSubtitle(exploreInfo))}</p>
-          </div>
-        </div>
-        <a href="${exploreInfo.path}" aria-label="${escapeHtmlAttr(getCategoryExploreTitle(exploreInfo))}" class="shrink-0 text-center px-7 py-3 bg-red-50 text-[#e90b35] font-bold rounded-xl hover:bg-red-100 transition-colors text-sm text-decoration-none">View all</a>
-      </div>
     </div>
   `);
 }
