@@ -848,7 +848,7 @@ export function buildListingStructuredData(
     '@type': 'WebPage',
     '@id': webPageId,
     url: canonicalListingUrl,
-    name: `${listing.name} | Halal Ottawa`,
+    name: `${listing.name} - Halal Ottawa`,
     ...(rawDesc ? { description: rawDesc } : {}),
     isPartOf: { '@id': WEBSITE_SCHEMA_ID },
     breadcrumb: { '@id': breadcrumbId },
