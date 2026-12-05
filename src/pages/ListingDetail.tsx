@@ -682,7 +682,8 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
     <>
       <div className="md:max-w-[76rem] xl:max-w-[1336px] md:mx-auto md:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] md:mt-8 md:bg-white md:rounded-3xl md:shadow-sm md:overflow-hidden md:border md:border-gray-100">
       <SEO
-        title={listing.name}
+        title={`${listing.name} - Halal Ottawa`}
+        disableSuffix={true}
         description={listingSeoDescription}
         canonicalUrl={canonicalListingUrl}
         noindex={listing.isApproved === false}
