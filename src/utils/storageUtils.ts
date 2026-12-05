@@ -6,6 +6,7 @@ export async function uploadFromUrl(url: string, fileName?: string, throwOnError
   // If it's already an absolute URL hosted on Cloudflare R2, return it as-is without stripping
   if (
     url.includes('.r2.dev') ||
+    url.includes('.public.blob.vercel-storage.com') ||
     url.includes('.r2.cloudflarestorage.com')
   ) {
     return url;
