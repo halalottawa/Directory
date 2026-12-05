@@ -547,7 +547,7 @@ async function prerender() {
         }
 
         const url = `/${categoryPath}/${idPath}`;
-        const title = `${data.name} | Halal Ottawa`;
+        const title = `${data.name} - Halal Ottawa`;
         const description = data.description ? truncateDescription(data.description) : "Discover verified halal details, reviews, and address info.";
         const photoCandidate = (Array.isArray(data.photos) ? data.photos.find((p: any) => typeof p === 'string' && p.trim() !== '') : null) || data.photo || data.coverImage || data.image || "";
         const ogImage = getAbsoluteUrl(photoCandidate);
