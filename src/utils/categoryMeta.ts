@@ -24,6 +24,15 @@ export interface EditableCategoryPageItem {
   group: 'Main Categories' | 'Areas & Neighbourhoods' | 'Cuisines' | 'Food Styles';
 }
 
+/** Current month and year in Ottawa time, e.g. "December 2026", used at the end of category page titles. */
+export function getTitleMonthYear(date: Date = new Date()): string {
+  try {
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'America/Toronto' });
+  } catch {
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  }
+}
+
 export function normalizeCategoryCompare(val: string): string {
   return String(val || '')
     .normalize('NFD')
@@ -66,7 +75,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isUnderRestaurants: false,
       isLocationCategory: false,
       h1,
-      title: 'All Halal Listings in Ottawa – Full Directory | Halal Ottawa',
+      title: `All Halal Listings in Ottawa - ${getTitleMonthYear()}`,
       description: 'The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau.',
     };
   }
@@ -115,10 +124,10 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isUnderRestaurants: canonicalPath === '/restaurants',
       isLocationCategory: false,
       h1,
-      // Original titles restored: "<H1> | Halal Ottawa" (grocery keeps its original wording).
+      // Category titles: "<H1> - <Month Year>" (grocery keeps its original wording).
       title: matchedMainCategory === 'Grocery'
-        ? 'Halal Grocery in Ottawa | Halal Ottawa'
-        : `${h1} | Halal Ottawa`,
+        ? `Halal Grocery in Ottawa - ${getTitleMonthYear()}`
+        : `${h1} - ${getTitleMonthYear()}`,
       description,
     };
   }
@@ -148,8 +157,8 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
           : `Halal Restaurants in ${areaLabel}`;
       const title =
         normalizedSubSlug === 'downtown'
-          ? 'Halal Restaurants in Downtown Ottawa | Halal Ottawa'
-          : `Halal Restaurants in ${areaLabel}, Ottawa | Halal Ottawa`;
+          ? `Halal Restaurants in Downtown Ottawa - ${getTitleMonthYear()}`
+          : `Halal Restaurants in ${areaLabel}, Ottawa - ${getTitleMonthYear()}`;
       return {
         canonicalPath: `/restaurants/${normalizedSubSlug}`,
         formattedCategory: areaLabel,
@@ -176,7 +185,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isUnderRestaurants: true,
         isLocationCategory: false,
         h1,
-        title: `${h1} | Halal Ottawa`,
+        title: `${h1} - ${getTitleMonthYear()}`,
         description: `Find halal ${matchedCuisine} restaurants in Ottawa, all fully halal with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
@@ -201,7 +210,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isUnderRestaurants: true,
         isLocationCategory: false,
         h1,
-        title: `${h1} | Halal Ottawa`,
+        title: `${h1} - ${getTitleMonthYear()}`,
         description: `Find halal ${matchedType.toLowerCase()} in Ottawa at fully halal places with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
@@ -220,7 +229,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
     isUnderRestaurants,
     isLocationCategory: false,
     h1: `Halal ${fallbackFormatted} in Ottawa`,
-    title: `Halal ${fallbackFormatted} in Ottawa | Halal Ottawa`,
+    title: `Halal ${fallbackFormatted} in Ottawa - ${getTitleMonthYear()}`,
     description: `Explore verified halal ${fallbackFormatted.toLowerCase()} in Ottawa on Halal Ottawa.`,
   };
 }
