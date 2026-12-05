@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, Star, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare, Edit2, Trash2, Mail, Globe, X, FileText, Send } from 'lucide-react';
+import { MapPin, Phone, Clock, Star, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare, Edit2, Trash2, Mail, Globe, X, FileText, Send, ArrowRight } from 'lucide-react';
 import { getGeneralSettings } from '../services/publicSettings';
 import { Listing, Review } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -1476,10 +1476,11 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
           <Link
             to={getCategoryExploreInfo(listing.category).path}
             title={`See all ${getCategoryExploreInfo(listing.category).label} in Ottawa`}
-            className="shrink-0 px-4 md:px-7 py-2.5 md:py-3 bg-red-50 text-[#e90b35] border border-red-100 font-bold rounded-md hover:bg-red-100 transition-colors text-sm"
+            className="shrink-0 inline-flex items-center gap-1.5 px-4 md:px-7 py-2.5 md:py-3 bg-red-50 text-[#e90b35] border border-red-100 font-bold rounded-md hover:bg-red-100 transition-colors text-sm"
           >
             {({ grocery: 'Grocery stores', clothing: 'Clothing stores' } as Record<string, string>)[getCategoryExploreInfo(listing.category).key]
               || `View all ${getCategoryExploreInfo(listing.category).label.replace(/^(halal|islamic|muslim)\s+/i, '')}`}
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
