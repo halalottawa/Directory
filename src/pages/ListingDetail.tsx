@@ -1468,20 +1468,20 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
       />
     </div>
 
-    {/* Related Listings - Desktop Only */}
+    {/* Related Listings (mobile and desktop) with a "View all <category>" button */}
     {relatedListings.length > 0 && (
-      <div className="hidden md:block w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mt-12 mb-16">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <h2 className="text-2xl font-bold">Related Listings</h2>
+      <div className="w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mt-8 md:mt-12 mb-12 md:mb-16">
+        <div className="flex items-center justify-between gap-3 mb-4 md:mb-6">
+          <h2 className="text-xl md:text-2xl font-bold">Related Listings</h2>
           <Link
             to={getCategoryExploreInfo(listing.category).path}
             title={`See all ${getCategoryExploreInfo(listing.category).label} in Ottawa`}
-            className="shrink-0 px-7 py-3 bg-red-50 text-[#e90b35] font-bold rounded-xl hover:bg-red-100 transition-colors text-sm"
+            className="shrink-0 px-4 md:px-7 py-2.5 md:py-3 bg-red-50 text-[#e90b35] font-bold rounded-xl hover:bg-red-100 transition-colors text-sm"
           >
-            View all
+            {`View all ${getCategoryExploreInfo(listing.category).label.replace(/^(halal|islamic|muslim)\s+/i, '')}`}
           </Link>
         </div>
-        <div className="grid grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
           {relatedListings.map((related) => (
             <Link
               key={related.id}
