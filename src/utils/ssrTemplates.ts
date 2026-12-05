@@ -67,7 +67,7 @@ export function normalizeCategoryToSlug(cat: string): string {
 export function getOptimizedImageUrlSSR(url: string | null | undefined, width: number = 800, height?: number): string | undefined {
   if (!url) return undefined;
   const lowerUrl = url.toLowerCase();
-  if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/')) {
+  if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/') || lowerUrl.includes('.public.blob.vercel-storage.com/')) {
     return getVercelImageUrl(url, width);
   }
   if (lowerUrl.startsWith('data:') || lowerUrl.endsWith('.svg') || lowerUrl.includes('google.com/images/') || lowerUrl.includes('.gstatic.com/') || lowerUrl.includes('r2.dev') || lowerUrl.includes('r2.cloudflarestorage.com')) {
