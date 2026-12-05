@@ -16,7 +16,7 @@ export const getOptimizedImageUrl = (url: string | null | undefined, width: numb
     const lowerUrl = url.toLowerCase();
 
     // 0. Cloudflare R2 public images: resize and convert to WebP through Vercel Image Optimization
-    if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/')) {
+    if (lowerUrl.includes('pub-344de773fe4147898d363b9fffa2e2e4.r2.dev/') || lowerUrl.includes('.public.blob.vercel-storage.com/')) {
       return getVercelImageUrl(url, width);
     }
 
