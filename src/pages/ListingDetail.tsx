@@ -426,7 +426,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         const mainCategoryKey = getCategoryExploreInfo(listing.category).key;
         const categoryCount = Array.from(
           new Map(allListings.filter((l) => !isListingClosedOrDeleted(l)).map((item) => [item.id, item])).values()
-        ).filter((l) => getCategoryExploreInfo(l.category).key === mainCategoryKey).length;
+        ).filter((l) => (Array.isArray(l.category) ? l.category : [l.category]).some((c) => getCategoryExploreInfo([c]).key === mainCategoryKey)).length;
         if (isMounted) setMainCategoryCount(categoryCount > 0 ? categoryCount : undefined);
 
         const related = uniqueListings.filter((l) => {
