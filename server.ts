@@ -1470,6 +1470,41 @@ async function buildExpressApp(): Promise<express.Express> {
   //     --update-env-vars "R2_ACCOUNT_ID=...,R2_ACCESS_KEY_ID=...,R2_SECRET_ACCESS_KEY=...,R2_BUCKET_NAME=...,R2_PUBLIC_URL=..."
   //
   // Or via Cloud Console: Cloud Run → service → Edit & Deploy New Revision → Variables & Secrets
+  // Detects common image formats from their first bytes so files stored without conversion keep the right type.
+  function detectImageType(buf: Buffer): { ext: string; type: string } | null {
+    if (!buf || buf.length < 12) return null;
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
+    if (buf.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") return { ext: "png", type: "image/png" };
+    if (buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return { ext: "webp", type: "image/webp" };
+    if (buf.subarray(0, 3).toString("ascii") === "GIF") return { ext: "gif", type: "image/gif" };
+    if (buf.subarray(4, 12).toString("ascii") === "ftypavif") return { ext: "avif", type: "image/avif" };
+    return null;
+  }
+
+  // Fallback storage when Cloudflare R2 is not configured: Vercel Blob (uses BLOB_READ_WRITE_TOKEN).
+  // Every upload gets a unique name, so a replaced photo never shows a cached older version.
+  async function uploadToVercelBlob(buffer: Buffer, finalName: string, contentType = "image/webp"): Promise<string | null> {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+    try {
+      const { put } = await import("@vercel/blob");
+      const isSvgOrIco = finalName.endsWith(".svg") || finalName.endsWith(".ico");
+      const detected = isSvgOrIco ? null : detectImageType(buffer);
+      const baseName = finalName.replace(/\.[^/.]+$/, "");
+      const blobName = detected ? `${baseName}.${detected.ext}` : finalName;
+      const blob = await put(`uploads/${blobName}`, buffer, {
+        access: "public",
+        contentType: detected ? detected.type : contentType,
+        addRandomSuffix: true,
+        cacheControlMaxAge: 31536000,
+      });
+      console.log(`Uploaded ${blobName} to Vercel Blob`);
+      return blob.url;
+    } catch (err) {
+      console.error("Error during Vercel Blob upload:", err);
+      return null;
+    }
+  }
+
   async function uploadToR2(buffer: Buffer, finalName: string, contentType = "image/webp"): Promise<string | null> {
     try {
       const accountId = process.env.R2_ACCOUNT_ID;
@@ -1579,14 +1614,14 @@ async function buildExpressApp(): Promise<express.Express> {
       const uploadContentType = isSvg ? "image/svg+xml" : (isIco ? "image/x-icon" : "image/webp");
 
       // Upload to Cloudflare R2 if configured
-      const r2Url = await uploadToR2(buffer, finalName, uploadContentType);
+      const r2Url = (await uploadToR2(buffer, finalName, uploadContentType)) || (await uploadToVercelBlob(buffer, finalName, uploadContentType));
       if (r2Url) {
         return res.json({ url: r2Url });
       }
 
       if (process.env.VERCEL === "1") {
         return res.status(503).json({
-          error: "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) are required for persistent image uploads on Vercel.",
+          error: "Image upload failed: neither Cloudflare R2 nor Vercel Blob storage accepted the file. Check the R2 keys or BLOB_READ_WRITE_TOKEN in Vercel.",
         });
       }
 
@@ -1637,6 +1672,7 @@ async function buildExpressApp(): Promise<express.Express> {
 
       // If it is already hosted on Cloudflare R2, return it as-is without stripping
       if (
+        url.includes('.public.blob.vercel-storage.com') ||
         url.includes('.r2.dev') ||
         url.includes('.r2.cloudflarestorage.com')
       ) {
@@ -1662,14 +1698,14 @@ async function buildExpressApp(): Promise<express.Express> {
       const buffer = await fetchImageBuffer(url);
 
       // Upload to Cloudflare R2 if configured
-      const r2Url = await uploadToR2(buffer, finalName, "image/webp");
+      const r2Url = (await uploadToR2(buffer, finalName, "image/webp")) || (await uploadToVercelBlob(buffer, finalName, "image/webp"));
       if (r2Url) {
         return res.json({ url: r2Url });
       }
 
       if (process.env.VERCEL === "1") {
         return res.status(503).json({
-          error: "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) are required for persistent image uploads on Vercel.",
+          error: "Image upload failed: neither Cloudflare R2 nor Vercel Blob storage accepted the file. Check the R2 keys or BLOB_READ_WRITE_TOKEN in Vercel.",
         });
       }
 
