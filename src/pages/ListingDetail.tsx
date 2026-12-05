@@ -15,7 +15,6 @@ import { SaveButton } from '../components/SaveButton';
 import { SEO } from '../components/SEO';
 import { NotFound } from './NotFound';
 import { ArticleAd } from '../components/ArticleAd';
-import { CategoryExploreCard } from '../components/CategoryExploreCard';
 import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
 
@@ -183,7 +182,6 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
   const [editingReview, setEditingReview] = useState<string | null>(null);
   const [editComment, setEditComment] = useState('');
   const [relatedListings, setRelatedListings] = useState<Listing[]>([]);
-  const [mainCategoryCount, setMainCategoryCount] = useState<number | undefined>(undefined);
   const [settingsCoverUrl, setSettingsCoverUrl] = useState<string>('');
   const [hasUserInteracted, setHasUserInteracted] = useState<boolean>(false);
 
@@ -422,12 +420,6 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
               .map((item) => [item.id, item])
           ).values()
         );
-
-        const mainCategoryKey = getCategoryExploreInfo(listing.category).key;
-        const categoryCount = Array.from(
-          new Map(allListings.filter((l) => !isListingClosedOrDeleted(l)).map((item) => [item.id, item])).values()
-        ).filter((l) => (Array.isArray(l.category) ? l.category : [l.category]).some((c) => getCategoryExploreInfo([c]).key === mainCategoryKey)).length;
-        if (isMounted) setMainCategoryCount(categoryCount > 0 ? categoryCount : undefined);
 
         const related = uniqueListings.filter((l) => {
           const lCategories = Array.isArray(l.category) ? l.category : [l.category];
@@ -1479,7 +1471,16 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
     {/* Related Listings - Desktop Only */}
     {relatedListings.length > 0 && (
       <div className="hidden md:block w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mt-12 mb-16">
-        <h2 className="text-2xl font-bold mb-6">Related Listings</h2>
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <h2 className="text-2xl font-bold">Related Listings</h2>
+          <Link
+            to={getCategoryExploreInfo(listing.category).path}
+            title={`See all ${getCategoryExploreInfo(listing.category).label} in Ottawa`}
+            className="shrink-0 px-7 py-3 bg-red-50 text-[#e90b35] font-bold rounded-xl hover:bg-red-100 transition-colors text-sm"
+          >
+            View all
+          </Link>
+        </div>
         <div className="grid grid-cols-3 lg:grid-cols-4 gap-6">
           {relatedListings.map((related) => (
             <Link
@@ -1532,11 +1533,6 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         </div>
       </div>
     )}
-
-    {/* Explore more in this category: links every listing back to its category page */}
-    <div className={`w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mb-16 ${relatedListings.length > 0 ? 'mt-8 md:-mt-8' : 'mt-8'}`}>
-      <CategoryExploreCard category={listing.category} count={mainCategoryCount} />
-    </div>
     </>
   );
 };
