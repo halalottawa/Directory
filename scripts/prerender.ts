@@ -30,7 +30,9 @@ import {
   buildAuthorStructuredData,
   buildStaticPageStructuredData,
   resolveCategoryLabelFromPath,
+  serializeJsonLd,
 } from '../src/utils/structuredData';
+import { FAQ_ITEMS } from '../src/utils/faqContent';
 import { RESTAURANT_SUBCATEGORIES } from '../src/utils/sitemapBuilder';
 import { getCategoryPageMeta } from '../src/utils/categoryMeta';
 import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS, HERO_IMAGE_SIZES } from '../src/config/images';
@@ -862,7 +864,7 @@ async function prerender() {
 
       if (page.urlPath === "/" || page.routeType === "home") {
         for (const schema of buildHomeStructuredData(page.description)) {
-          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${JSON.stringify(schema)}</script>`;
+          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${serializeJsonLd(schema)}</script>`;
         }
       } else if (!["/saved", "/login", "/listings/add"].includes(page.urlPath) && !isSubcategoryThin) {
         let schemasToEmit: Record<string, any>[] = [];
@@ -913,11 +915,12 @@ async function prerender() {
             title: page.title,
             description: page.description,
             breadcrumbName: labelMap[page.routeType] || page.title,
+            ...(page.routeType === 'faq' ? { faqs: FAQ_ITEMS.map((item) => ({ q: item.question, a: item.answer })) } : {}),
           });
         }
 
         for (const schema of schemasToEmit) {
-          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${JSON.stringify(schema)}</script>`;
+          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${serializeJsonLd(schema)}</script>`;
         }
       }
 
