@@ -50,7 +50,9 @@ import {
   buildAuthorStructuredData,
   buildStaticPageStructuredData,
   resolveCategoryLabelFromPath,
+  serializeJsonLd,
 } from "./src/utils/structuredData";
+import { FAQ_ITEMS } from "./src/utils/faqContent";
 import { LISTING_TYPES, CUISINES, MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from "./src/constants";
 
 // Cached Firebase variables across SSR request cycles to minimize Time to First Byte (TTFB)
@@ -5073,7 +5075,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       const heroSrcSet = getImageSrcSet(heroPath, HERO_IMAGE_WIDTHS);
       extraTags += `\n    <link rel="preload" as="image" fetchpriority="high" href="${escapeHtmlAttr(heroHref)}" imagesrcset="${escapeHtmlAttr(heroSrcSet)}" imagesizes="${escapeHtmlAttr(HERO_IMAGE_SIZES)}" />`;
       for (const schema of buildHomeStructuredData(description)) {
-        extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${JSON.stringify(schema)}</script>`;
+        extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${serializeJsonLd(schema)}</script>`;
       }
     }
 
@@ -5103,7 +5105,14 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         let schemasToEmit: Record<string, any>[] = [];
 
         if (routeType === 'listing' && initialData) {
-          schemasToEmit = buildListingStructuredData(initialData, { description, ogImage });
+          let visibleReviews: any[] = [];
+          try {
+            const allApprovedReviews = await getCachedApprovedReviewsData();
+            visibleReviews = (allApprovedReviews || []).filter(
+              (r: any) => r && r.listingId === initialData.id && r.isApproved === true
+            );
+          } catch {}
+          schemasToEmit = buildListingStructuredData(initialData, { description, ogImage, visibleReviews });
         } else if (routeType === 'news' && initialData) {
           schemasToEmit = buildNewsArticleStructuredData(initialData, { description, ogImage });
         } else if (routeType === 'news_list') {
@@ -5143,11 +5152,12 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             title,
             description,
             breadcrumbName: labelMap[routeType] || title,
+            ...(routeType === 'faq' ? { faqs: FAQ_ITEMS.map((item) => ({ q: item.question, a: item.answer })) } : {}),
           });
         }
 
         for (const schema of schemasToEmit) {
-          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${JSON.stringify(schema)}</script>`;
+          extraTags += `\n    <script type="application/ld+json" data-ssr-schema="true">${serializeJsonLd(schema)}</script>`;
         }
       }
       
