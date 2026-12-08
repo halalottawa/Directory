@@ -539,7 +539,7 @@ export function buildHomeStructuredData(
         },
       },
     },
-    sameAs: ['https://www.instagram.com/halalottawa'],
+    sameAs: ['https://www.facebook.com/halalottawa.ca/', 'https://www.instagram.com/halalottawa.ca/'],
   };
 
   const webPageSchema: Record<string, any> = {
@@ -1171,6 +1171,7 @@ export function buildStaticPageStructuredData(options: {
   title: string;
   description: string;
   breadcrumbName: string;
+  faqs?: { q: string; a: string }[];
 }): Record<string, any>[] {
   const canonicalUrl = getCanonicalUrl(options.urlPath);
   const breadcrumbId = getBreadcrumbSchemaId(canonicalUrl);
@@ -1208,5 +1209,31 @@ export function buildStaticPageStructuredData(options: {
     ],
   };
 
-  return validateStructuredDataGraph([webPageSchema, breadcrumbSchema]);
+  const faqItems = Array.isArray(options.faqs) ? options.faqs.filter((f) => f && f.q && f.a) : [];
+  const faqSchema: Record<string, any> | null = faqItems.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        mainEntity: faqItems.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      }
+    : null;
+
+  return validateStructuredDataGraph(
+    faqSchema ? [webPageSchema, breadcrumbSchema, faqSchema] : [webPageSchema, breadcrumbSchema]
+  );
+}
+
+/** Serialize JSON-LD safely for inline <script> tags (prevents "</script>" breakouts from user content). */
+const JSON_LD_UNSAFE_CHARS = new RegExp('[<>&' + String.fromCharCode(0x2028, 0x2029) + ']', 'g');
+
+export function serializeJsonLd(schema: any): string {
+  return JSON.stringify(schema).replace(
+    JSON_LD_UNSAFE_CHARS,
+    (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
+  );
 }
