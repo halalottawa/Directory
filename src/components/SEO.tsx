@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { getGeneralSettings } from '../services/publicSettings';
 import { getImageUrl, GLOBAL_HERO_IMAGE_PATH } from '../config/images';
 import { getCanonicalUrl } from '../utils/url';
+import { serializeJsonLd } from '../utils/structuredData';
 
 export const DEFAULT_HERO_OG_IMAGE = getImageUrl(GLOBAL_HERO_IMAGE_PATH, 1200);
 
@@ -140,13 +141,13 @@ export const SEO: React.FC<SEOProps> = ({
               <script 
                 key={i}
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
               />
             ))
           : (
               <script 
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
               />
             )
       )}
