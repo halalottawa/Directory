@@ -1200,6 +1200,74 @@ async function buildExpressApp(): Promise<express.Express> {
     return res.status(404).type("text/plain").send("Not Found");
   });
 
+  // IndexNow (Bing, Yandex, Seznam, Naver...): notify search engines instantly when public URLs change.
+  const INDEXNOW_KEY = "bf12d440cd420ede17cee4f91d3f1bb2";
+  const INDEXNOW_HOST = "www.halalottawa.ca";
+
+  app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.status(200).send(INDEXNOW_KEY);
+  });
+
+  async function submitToIndexNow(urls: string[]): Promise<{ ok: boolean; status?: number; count: number }> {
+    const urlList = Array.from(new Set(urls.filter((u) => typeof u === "string" && u.startsWith(`https://${INDEXNOW_HOST}/`)))).slice(0, 10000);
+    if (urlList.length === 0) return { ok: false, count: 0 };
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const resp = await fetch("https://api.indexnow.org/indexnow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({
+          host: INDEXNOW_HOST,
+          key: INDEXNOW_KEY,
+          keyLocation: `https://${INDEXNOW_HOST}/${INDEXNOW_KEY}.txt`,
+          urlList,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      return { ok: resp.status === 200 || resp.status === 202, status: resp.status, count: urlList.length };
+    } catch (e) {
+      console.warn("[IndexNow] submission failed", e);
+      return { ok: false, count: urlList.length };
+    }
+  }
+
+  async function getPublicSitemapUrls(): Promise<string[]> {
+    const [allApprovedListings, allApprovedNews, approvedReviews] = await Promise.all([
+      getCachedListingsData(),
+      getCachedNewsData(),
+      getCachedApprovedReviewsData(),
+    ]);
+    const redirectCfg = getRedirectsConfig();
+    const excludedPaths = new Set<string>([
+      ...redirectCfg.redirects.keys(),
+      ...redirectCfg.gone,
+      ...Array.from(PERMANENTLY_CLOSED_LISTING_SLUGS).map((s) => `/restaurants/${s}`),
+    ]);
+    const { xml } = buildMainSitemapXml(allApprovedListings, allApprovedNews, {
+      reviews: approvedReviews,
+      excludedPaths,
+    });
+    return Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1].trim());
+  }
+
+  // Admin: submit every public sitemap URL to IndexNow in one batch.
+  app.post("/api/admin/indexnow-submit-all", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    const adminUser = await requireAdminAuth(req, res);
+    if (!adminUser) return;
+    try {
+      const urls = await getPublicSitemapUrls();
+      const result = await submitToIndexNow(urls);
+      return res.json(result);
+    } catch (e) {
+      return res.status(503).json({ error: "IndexNow submission unavailable" });
+    }
+  });
+
   // Serve /robots.txt explicitly so both dev and Vercel serverless /api/index return exact directives
   app.get("/robots.txt", (_req, res) => {
     const robotsPath = resolveAppPath("public", "robots.txt") || resolveAppPath("dist", "robots.txt");
@@ -2153,12 +2221,25 @@ async function buildExpressApp(): Promise<express.Express> {
       const cacheFlushed = invalidateServerContentCaches();
       const deployTriggered = await triggerVercelDeployHook(reason);
 
+      let indexNow: any = null;
+      if (!isDeleteAction && docData && docData.isApproved === true && (collectionName === "listings" || collectionName === "news")) {
+        try {
+          const slug = String(docData.slug || docId).toLowerCase();
+          const urls = (await getPublicSitemapUrls()).filter((u) => {
+            const p = u.replace(/^https:\/\/www\.halalottawa\.ca/, "").replace(/\/$/, "");
+            return collectionName === "news" ? p === `/news/${slug}` : p.split("/").pop() === slug && !p.startsWith("/news/");
+          });
+          if (urls.length > 0) indexNow = await submitToIndexNow(urls);
+        } catch {}
+      }
+
       return res.json({
         ok: true,
         cacheFlushed,
         cacheInvalidationPending,
         deployTriggered,
         deployHookPending,
+        indexNow,
       });
     } catch (err) {
       res.setHeader("Retry-After", "30");
@@ -4648,7 +4729,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
                 return { html: '', isNotFound: false, redirectUrl: expectedNewsPath };
               }
               // Keep the brand suffix only when the full title stays within ~60 characters.
-              title = `${data.title} | Halal Ottawa`.length > 60 ? String(data.title) : `${data.title} | Halal Ottawa`;
+              const cleanNewsTitle = String(data.title || '').trim();
+              title = `${cleanNewsTitle} | Halal Ottawa`.length > 60 ? cleanNewsTitle : `${cleanNewsTitle} | Halal Ottawa`;
               description = getExcerpt(data.excerpt || data.content || '', 160) || description;
               if (data.coverImage && data.coverImage.trim() !== '') {
                 ogImage = getAbsoluteUrl(data.coverImage.trim());
