@@ -287,7 +287,7 @@ export const NewsDetail: React.FC = () => {
     <>
       <div className="md:max-w-[76rem] xl:max-w-[1336px] md:mx-auto md:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] md:mt-8 md:bg-white md:rounded-3xl md:shadow-sm md:overflow-hidden md:border md:border-gray-100 md:mb-12">
         <SEO
-        title={article.title}
+        title={String(article.title || '').trim()}
         description={articleSeoDesc}
         canonicalUrl={canonicalArticleUrl}
         noindex={article.isApproved === false}
