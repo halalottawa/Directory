@@ -820,13 +820,13 @@ async function prerender() {
     <meta property="og:image" content="${escapeHtmlAttr(page.ogImage)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:url" content="${escapeHtmlAttr(canonicalPageUrl)}" />
+    <meta property="og:url" content="${escapeHtmlAttr(canonicalPageUrl)}" data-ssr-canonical />
     <meta property="og:type" content="${ogType}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtmlAttr(page.title)}" />
     <meta name="twitter:description" content="${escapeHtmlAttr(page.description)}" />
     <meta name="twitter:image" content="${escapeHtmlAttr(page.ogImage)}" />
-    <link rel="canonical" href="${escapeHtmlAttr(canonicalPageUrl)}" />
+    <link rel="canonical" href="${escapeHtmlAttr(canonicalPageUrl)}" data-ssr-canonical />
       `;
 
       const isSubcategoryThin =
