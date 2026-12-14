@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { getGeneralSettings } from '../services/publicSettings';
 import { getImageUrl, GLOBAL_HERO_IMAGE_PATH } from '../config/images';
-import { getCanonicalUrl } from '../utils/url';
+import { getPaginatedCanonicalUrl } from '../utils/url';
 import { serializeJsonLd } from '../utils/structuredData';
 
 export const DEFAULT_HERO_OG_IMAGE = getImageUrl(GLOBAL_HERO_IMAGE_PATH, 1200);
@@ -11,6 +11,7 @@ interface SEOProps {
   title: string;
   description: string;
   canonicalUrl?: string;
+  canonicalPage?: number;
   ogImage?: string;
   ogType?: 'website' | 'article' | 'profile';
   twitterCard?: 'summary' | 'summary_large_image';
@@ -24,6 +25,7 @@ export const SEO: React.FC<SEOProps> = ({
   title,
   description,
   canonicalUrl,
+  canonicalPage,
   ogImage,
   ogType = 'website',
   twitterCard = 'summary_large_image',
@@ -68,6 +70,12 @@ export const SEO: React.FC<SEOProps> = ({
     });
   }, [ogImage]);
 
+  // After the client head commits, retire the matching server-only tags.
+  // Without this, React 19 leaves the original tags beside the client tags.
+  React.useEffect(() => {
+    document.head.querySelectorAll('[data-ssr-canonical]').forEach((node) => node.remove());
+  }, []);
+
   React.useEffect(() => {
     if (typeof document !== 'undefined') {
       const ssrSchemas = document.querySelectorAll('script[type="application/ld+json"][data-ssr-schema="true"]');
@@ -104,7 +112,7 @@ export const SEO: React.FC<SEOProps> = ({
 
   const effectiveRobots = robots || (noindex ? 'noindex, nofollow' : 'index, follow');
   const isHardNoIndex = noindex && !effectiveRobots.includes('follow') || effectiveRobots.includes('nofollow');
-  const resolvedCanonical = !isHardNoIndex ? getCanonicalUrl(canonicalUrl || currentPath || '/') : undefined;
+  const resolvedCanonical = !isHardNoIndex ? getPaginatedCanonicalUrl(canonicalUrl || currentPath || '/', canonicalPage) : undefined;
   const shouldEmitStructuredData = !noindex && !effectiveRobots.startsWith('noindex') && Boolean(structuredData);
 
   return (
