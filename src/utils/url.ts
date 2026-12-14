@@ -163,6 +163,14 @@ export const getCanonicalUrl = (pathOrUrl: string = '/'): string => {
   return `${CANONICAL_ORIGIN}${pathname || '/'}`;
 };
 
+// Only callers that have validated an indexable category page opt in to pagination.
+export const getPaginatedCanonicalUrl = (pathOrUrl: string, page?: number): string => {
+  const base = getCanonicalUrl(pathOrUrl);
+  return page !== undefined && Number.isSafeInteger(page) && page >= 2
+    ? `${base}?page=${page}`
+    : base;
+};
+
 export const getAbsoluteUrl = (path: string): string => {
   if (!path || path.trim() === '' || path.trim() === '/') {
     return `${CANONICAL_ORIGIN}/`;
