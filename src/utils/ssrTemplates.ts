@@ -31,7 +31,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
-import { getDisplayPhone } from './url';
+import { getDisplayPhone, getListingUrl } from './url';
 
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
@@ -897,7 +897,7 @@ export function renderCategorySSRHtml(options: {
 /**
  * Static HTML for Single Listing Detail Pages (LCP optimization)
  */
-export function renderListingDetailSSRHtml(listing: any): string {
+export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] = []): string {
   const catArray = Array.isArray(listing.category) ? listing.category : (listing.category ? [listing.category] : ['Restaurants']);
   const mainCategory = catArray[0] || 'Restaurants';
   const catSlug = normalizeCategoryToSlug(mainCategory);
@@ -1205,6 +1205,14 @@ export function renderListingDetailSSRHtml(listing: any): string {
             </div>
           </div>
         </div>
+        ${relatedListings.length > 0 ? `
+          <section aria-label="Related listings" data-related-listings="true" class="mt-8 space-y-3">
+            <h2 class="text-xl font-bold text-gray-900 m-0">Related Listings</h2>
+            <ul class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 list-none p-0">
+              ${relatedListings.map(item => `<li><a class="block rounded-xl border border-gray-100 px-4 py-3 text-gray-900 font-semibold" href="${escapeHtmlAttr(getListingUrl(item))}">${escapeHtmlText(item.name)}</a></li>`).join('')}
+            </ul>
+          </section>
+        ` : ''}
     </div>
   `);
 }

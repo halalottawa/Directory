@@ -94,6 +94,51 @@ export function isListingClosedOrDeleted(item: any): boolean {
   return false;
 }
 
+const publicListingCategories = new Set(['restaurants', 'mosques', 'organizations', 'grocery', 'clothing', 'schools', 'butchers']);
+
+const normalizedListingTags = (values?: readonly string[]): string[] =>
+  (Array.isArray(values) ? values : []).map(normalizeSubcategorySlug).filter(Boolean);
+
+/** Keep related listings useful without concentrating every link on the same four businesses. */
+export function selectRelatedListings<T extends Listing>(
+  current: T,
+  candidates: readonly T[],
+  excludedPaths: ReadonlySet<string> = new Set(),
+): T[] {
+  const currentPath = getListingUrl(current);
+  const category = currentPath.split('/')[1];
+  if (!publicListingCategories.has(category)) return [];
+
+  const byPath = new Map<string, T>();
+  for (const item of candidates) {
+    if (item.isApproved !== true || isListingClosedOrDeleted(item) || item.id === current.id) continue;
+    if (!item.slug || !item.name) continue;
+    const path = getListingUrl(item);
+    if (path !== `/${category}/${item.slug}` || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) continue;
+    if (path !== currentPath && !excludedPaths.has(path) && !byPath.has(path)) byPath.set(path, item);
+  }
+
+  // Give each eligible peer a link from another page in the same category.
+  const ordered = [...byPath.keys()].sort();
+  const nextPeer = ordered.find(path => path > currentPath) ?? ordered[0];
+  const tags = new Set([...normalizedListingTags(current.types), ...normalizedListingTags(current.cuisine)]);
+  const area = normalizeSubcategorySlug(current.suburb || '');
+  const ranked = ordered.map(path => {
+    const item = byPath.get(path)!;
+    const itemTags = new Set([...normalizedListingTags(item.types), ...normalizedListingTags(item.cuisine)]);
+    const sharedTags = [...itemTags].filter(tag => tags.has(tag)).length;
+    const sameArea = area && normalizeSubcategorySlug(item.suburb || '') === area ? 1 : 0;
+    return { path, item, relevance: 2 * sharedTags + sameArea };
+  }).sort((a, b) => b.relevance - a.relevance ||
+    (Number(b.item.reviewCount) || 0) - (Number(a.item.reviewCount) || 0) ||
+    (a.path < b.path ? -1 : 1));
+  const top = ranked.slice(0, 4);
+  if (nextPeer && !top.some(item => item.path === nextPeer)) {
+    return [...top.slice(0, 3).map(entry => entry.item), byPath.get(nextPeer)!];
+  }
+  return top.map(entry => entry.item);
+}
+
 export const CANONICAL_ORIGIN = 'https://www.halalottawa.ca';
 
 export const getCanonicalUrl = (pathOrUrl: string = '/'): string => {
