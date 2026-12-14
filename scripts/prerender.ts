@@ -20,7 +20,7 @@ import {
   renderNotFoundSSRHtml
 } from '../src/utils/ssrTemplates';
 import { getExcerpt } from '../src/utils/textUtils';
-import { getCanonicalUrl, isListingClosedOrDeleted } from '../src/utils/url';
+import { getCanonicalUrl, isListingClosedOrDeleted, selectRelatedListings } from '../src/utils/url';
 import {
   buildHomeStructuredData,
   buildCategoryStructuredData,
@@ -313,6 +313,7 @@ async function prerender() {
   }
 
   const pagesToPrerender: PageToPrerender[] = [];
+  let relatedListingCandidates: any[] = [];
 
   // 1. Prepare Static Pages
   for (const url of staticUrls) {
@@ -537,6 +538,7 @@ async function prerender() {
       });
 
       const allApprovedListings = Array.from(dedupedListingsMap.values());
+      relatedListingCandidates = allApprovedListings;
 
       allApprovedListings.forEach((data) => {
         const idPath = data.slug || data.id;
@@ -932,7 +934,7 @@ async function prerender() {
       if (page.routeType === 'home' && page.initialData) {
         ssrBodyHtml = renderHomeSSRHtml(page.initialData);
       } else if (page.routeType === 'listing' && page.initialData) {
-        ssrBodyHtml = renderListingDetailSSRHtml(page.initialData);
+        ssrBodyHtml = renderListingDetailSSRHtml(page.initialData, selectRelatedListings(page.initialData, relatedListingCandidates, excludedPrerenderPaths));
       } else if ((page.routeType === 'category' || page.routeType === 'location') && page.initialData?.listings) {
         const catMeta = getCategoryPageMeta(page.urlPath);
         const h1 = catMeta.h1;
