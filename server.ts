@@ -39,7 +39,7 @@ import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS,
 import { buildMainSitemapXml, buildNewsSitemapXml, RESTAURANT_SUBCATEGORIES } from "./src/utils/sitemapBuilder";
 import { getNeighborhoodFromAddress as getNeighborhoodShared, RESTAURANT_AREA_SLUGS } from "./src/utils/geo";
 import { getCategoryPageMeta } from "./src/utils/categoryMeta";
-import { getCanonicalUrl, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
+import { getPaginatedCanonicalUrl, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
 import { isFirestoreQuotaError, getFallbackListings, getFallbackNews } from "./src/utils/firestoreQuotaFallback";
 import {
   buildHomeStructuredData,
@@ -5031,9 +5031,10 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       }
     }
 
-    const canonicalUrl = isIndexablePaginatedPage
-      ? `${getCanonicalUrl(canonicalPath)}?page=${paginatedPageNumber}`
-      : getCanonicalUrl(canonicalPath);
+    const canonicalUrl = getPaginatedCanonicalUrl(
+      canonicalPath,
+      isIndexablePaginatedPage ? paginatedPageNumber : undefined,
+    );
 
     let extraTags = `
     <meta property="og:site_name" content="Halal Ottawa" />
@@ -5042,13 +5043,13 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     <meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    ${!isNotFound ? `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />` : ''}
+    ${!isNotFound ? `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" data-ssr-canonical />` : ''}
     <meta property="og:type" content="${escapeHtmlAttr(ogType)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtmlAttr(title)}" />
     <meta name="twitter:description" content="${escapeHtmlAttr(description)}" />
     <meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />
-    ${!isNotFound ? `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />` : ''}
+    ${!isNotFound ? `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" data-ssr-canonical />` : ''}
     `;
 
     if (routeType === 'listing' && initialData) {

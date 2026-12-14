@@ -750,13 +750,11 @@ export const CategoryListings: React.FC = () => {
   const nonPageQueryKeys = Array.from(searchParams.keys()).filter((k) => k.toLowerCase() !== 'page');
   const isIndexablePaginatedPage =
     urlPageNumber >= 2 &&
+    searchParams.getAll('page').length === 1 &&
     nonPageQueryKeys.length === 0 &&
     !searchQuery.trim() &&
     (fetchStatus !== 'success' || urlPageNumber <= totalPages);
   const baseCanonicalCategoryPageUrl = getCanonicalUrl(meta.canonicalPath || pathname);
-  const canonicalCategoryPageUrl = isIndexablePaginatedPage
-    ? `${baseCanonicalCategoryPageUrl}?page=${urlPageNumber}`
-    : baseCanonicalCategoryPageUrl;
   const seoPageTitle = isIndexablePaginatedPage
     ? (pageTitle.endsWith(' | Halal Ottawa')
         ? `${pageTitle.slice(0, -' | Halal Ottawa'.length)} – Page ${urlPageNumber} | Halal Ottawa`
@@ -800,7 +798,8 @@ export const CategoryListings: React.FC = () => {
       <SEO 
         title={seoPageTitle} 
         description={seoPageDescription} 
-        canonicalUrl={canonicalCategoryPageUrl} 
+        canonicalUrl={baseCanonicalCategoryPageUrl}
+        canonicalPage={isIndexablePaginatedPage ? urlPageNumber : undefined}
         disableSuffix={true}
         noindex={shouldNoindexCategoryPage}
         robots={shouldNoindexCategoryPage ? 'noindex, follow' : 'index, follow'}
