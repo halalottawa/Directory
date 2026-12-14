@@ -39,7 +39,7 @@ import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS,
 import { buildMainSitemapXml, buildNewsSitemapXml, RESTAURANT_SUBCATEGORIES } from "./src/utils/sitemapBuilder";
 import { getNeighborhoodFromAddress as getNeighborhoodShared, RESTAURANT_AREA_SLUGS } from "./src/utils/geo";
 import { getCategoryPageMeta } from "./src/utils/categoryMeta";
-import { getPaginatedCanonicalUrl, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
+import { getPaginatedCanonicalUrl, selectRelatedListings, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
 import { isFirestoreQuotaError, getFallbackListings, getFallbackNews } from "./src/utils/firestoreQuotaFallback";
 import {
   buildHomeStructuredData,
@@ -4298,6 +4298,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     
     let initialData: any = null;
     let ssrFullCategoryListings: any[] | null = null;
+    let ssrRelatedListings: any[] = [];
     let routeType: string = '';
     const pathParts = decodedCleanPath.split('/').filter(Boolean);
     let isNotFound = false;
@@ -4888,6 +4889,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               }
               initialData = data;
               routeType = 'listing';
+              const { redirects, gone } = getRedirectsConfig();
+              ssrRelatedListings = selectRelatedListings(data, cachedListings, new Set([...redirects.keys(), ...gone, ...GONE_PATHS]));
             }
           } catch (e) {
             console.error("Error fetching listing details", e);
@@ -5179,7 +5182,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       } else if (routeType === 'home' && initialData) {
         ssrBodyHtml = renderHomeSSRHtml(initialData);
       } else if (routeType === 'listing' && initialData) {
-        ssrBodyHtml = renderListingDetailSSRHtml(initialData);
+        ssrBodyHtml = renderListingDetailSSRHtml(initialData, ssrRelatedListings);
       } else if ((routeType === 'category' || routeType === 'location') && initialData?.listings) {
         const catMeta = getCategoryPageMeta(canonicalPath);
         const h1 = catMeta.h1;
