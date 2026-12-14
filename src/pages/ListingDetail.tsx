@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
-import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, formatAddressWithoutProvinceAndPostalCode, isListingClosedOrDeleted, getDisplayPhone } from '../utils/url';
+import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, formatAddressWithoutProvinceAndPostalCode, isListingClosedOrDeleted, getDisplayPhone, selectRelatedListings } from '../utils/url';
 import { buildListingStructuredData } from '../utils/structuredData';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { ConfirmationModal } from '../components/ConfirmationModal';
@@ -407,30 +407,12 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
     const fetchRelatedListings = async () => {
       if (!listing) return;
 
-      const currentCategories = Array.isArray(listing.category) ? listing.category : [listing.category];
       try {
         const res = await fetch('/api/listings');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const allListings = (Array.isArray(data?.listings) ? data.listings : []) as Listing[];
-        const uniqueListings = Array.from(
-          new Map(
-            allListings
-              .filter((l) => l.id !== listing.id && l.slug !== slug && !isListingClosedOrDeleted(l))
-              .map((item) => [item.id, item])
-          ).values()
-        );
-
-        const related = uniqueListings.filter((l) => {
-          const lCategories = Array.isArray(l.category) ? l.category : [l.category];
-          return lCategories.some((c) => currentCategories.includes(c));
-        });
-
-        const sortedRelated = related
-          .sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0))
-          .slice(0, 4);
-
-        if (isMounted) setRelatedListings(sortedRelated);
+        if (isMounted) setRelatedListings(selectRelatedListings(listing, allListings));
       } catch (err) {
         console.error('Error fetching related listings:', err);
       }
