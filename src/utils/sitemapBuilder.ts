@@ -509,8 +509,7 @@ export function buildNewsSitemapXml(rawNews: any[]): { xml: string; entries: New
     const pubDate = parseValidDate(n.publishDate || n.createdAt);
     if (!title || !content || !canonicalSlug || !pubDate) continue;
 
-    // Strictly Google News rule: ONLY articles published in the last 2 days (48 hours)
-    if (pubDate.getTime() < twoDaysAgoMs) continue;
+    // Google News lists articles from the last 2 days; older ones are kept only as a fallback (see below).
 
     const normalizedLoc = normalizeCanonicalSitemapUrl(`${CANONICAL_BASE_URL}/news/${canonicalSlug}`);
     if (!normalizedLoc) continue;
@@ -528,13 +527,16 @@ export function buildNewsSitemapXml(rawNews: any[]): { xml: string; entries: New
   }
 
   // Deterministic ordering: newest publication_date first, then loc ascending
-  const selectedEntries = Array.from(entryMap.values())
+  const sortedEntries = Array.from(entryMap.values())
     .sort((a, b) => {
       const diff = b.pubDate.getTime() - a.pubDate.getTime();
       if (diff !== 0) return diff;
       return a.loc.localeCompare(b.loc);
-    })
-    .slice(0, 1000);
+    });
+  const recentEntries = sortedEntries.filter((e) => e.pubDate.getTime() >= twoDaysAgoMs);
+  // An empty <urlset> is reported by Google as "missing XML tag: url", so on quiet days
+  // keep the most recent article in the sitemap instead of emitting an empty file.
+  const selectedEntries = (recentEntries.length > 0 ? recentEntries : sortedEntries.slice(0, 1)).slice(0, 1000);
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n`;
