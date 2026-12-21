@@ -1532,7 +1532,7 @@ export function renderPrivacyPolicySSRHtml(): string {
           </div>
           <div class="space-y-2">
             <h1 class="text-3xl font-bold tracking-tight text-gray-900 m-0">Privacy Policy</h1>
-            <p class="text-gray-500 m-0">Last updated: March 25, 2026</p>
+            <p class="text-gray-500 m-0">Last updated: December 20, 2026</p>
           </div>
         </div>
 
@@ -1568,6 +1568,18 @@ export function renderPrivacyPolicySSRHtml(): string {
               <h2 class="text-xl font-bold m-0 text-gray-900">Data Security & Storage</h2>
             </div>
             <p>We use enterprise-grade cloud infrastructure (Google Cloud and Firebase) with encrypted data storage. We never sell your personal information to third parties.</p>
+          </section>
+
+          <section class="space-y-4">
+            <div class="flex items-center gap-3 text-gray-900">
+              <svg class="w-5 h-5 text-[#e90b35]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+              <h2 class="text-xl font-bold m-0 text-gray-900">Analytics</h2>
+            </div>
+            <p>We use analytics tools to understand how visitors use Halal Ottawa so we can improve the directory.</p>
+            <ul class="list-disc pl-5 space-y-2">
+              <li><strong>Microsoft Clarity:</strong> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioural metrics, heatmaps and session replay, to improve our services. Website usage data is captured using first-party and third-party cookies and other tracking technologies to determine the popularity of pages and online activity. Clarity masks text you type into forms by default. This information is also used for site optimization and fraud/security purposes. For more information about how Microsoft collects and uses your data, visit the <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer" class="text-[#e90b35] font-semibold text-decoration-none hover:underline">Microsoft Privacy Statement</a>.</li>
+              <li><strong>Google Analytics:</strong> We use Google Analytics to measure aggregate traffic, such as which pages are visited and how visitors find us. Google may use cookies for this purpose. Learn more in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" class="text-[#e90b35] font-semibold text-decoration-none hover:underline">how Google uses information from sites that use its services</a>.</li>
+            </ul>
           </section>
 
           <section class="space-y-4">
