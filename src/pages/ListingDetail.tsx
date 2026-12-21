@@ -18,6 +18,7 @@ import { ArticleAd } from '../components/ArticleAd';
 import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
+import { withListingUtm } from '../utils/outboundUrl';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -874,7 +875,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                 'Visit Website',
                 () => {
                   trackEvent('website_click', listingEventParams(listing));
-                  window.open(listing.website!.startsWith('http') ? listing.website! : `https://${listing.website!}`, '_blank');
+                  window.open(withListingUtm(listing.website!, listing.slug || listing.id), '_blank');
                 }
               )}
               className="flex flex-col items-center gap-2 group"
@@ -1362,7 +1363,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                   <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
                     <Globe className="w-4 h-4" />
                   </div>
-                  <a href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} onClick={() => trackEvent('website_click', listingEventParams(listing))} target="_blank" rel="nofollow noopener noreferrer" className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1">
+                  <a href={withListingUtm(listing.website, listing.slug || listing.id)} onClick={() => trackEvent('website_click', listingEventParams(listing))} target="_blank" rel="nofollow noopener noreferrer" className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1">
                     {listing.website.replace(/^https?:\/\//, '')}
                   </a>
                 </div>
