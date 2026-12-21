@@ -498,7 +498,7 @@ export function renderHomeSSRHtml(data: {
               <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/65 to-transparent"></div>
               <div class="absolute inset-0 bg-black/55"></div>
             </div>
-            <div class="relative z-10 w-full max-w-3xl mx-auto text-center space-y-4 md:space-y-5">
+            <div class="relative z-10 w-full max-w-3xl mx-auto text-center space-y-6">
               <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-tight drop-shadow-lg leading-tight m-0">
                 Halal Places in Ottawa
               </h1>

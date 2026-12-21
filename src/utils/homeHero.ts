@@ -16,7 +16,7 @@ export function getHomeHeroSubtitle(_totalCount?: number | null): string {
 }
 
 export const HOME_HERO_SECTION_CLASS =
-  'relative w-full flex flex-col justify-center items-center px-4 py-12 md:py-16 min-h-[340px] md:min-h-[420px] mb-8 md:mb-10';
+  'relative w-full h-[400px] md:h-[500px] lg:h-[550px] flex flex-col justify-center items-center px-4 mb-8 md:mb-12';
 
 export const HOME_QUICK_LINK_CLASS =
   'items-center min-h-[40px] px-3.5 rounded-full bg-white/15 border border-white/30 text-white text-sm font-semibold hover:bg-white/25 transition-colors';
