@@ -4,6 +4,7 @@ import { Search, MapPin, Tag } from 'lucide-react';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 import { getListingUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, isListingClosedOrDeleted } from '../utils/url';
 import { getApiUrl } from '../utils/platform';
+import { HOME_SEARCH_BUTTON_CLASS } from '../utils/homeHero';
 import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
 
 type Suggestion = {
@@ -177,7 +178,7 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ variant }) => {
       <form
         role="search"
         onSubmit={onSubmit}
-        className={`relative w-full bg-white rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all ${isHero ? 'shadow-2xl' : 'shadow-md border border-gray-100'}`}
+        className={`relative w-full flex items-center bg-white rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all ${isHero ? 'shadow-2xl' : 'shadow-md border border-gray-100'}`}
       >
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" aria-hidden="true" />
         <label htmlFor={`${listId}-input`} className="sr-only">Search halal places in Ottawa</label>
@@ -192,7 +193,7 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ variant }) => {
           autoComplete="off"
           enterKeyHint="search"
           placeholder="Search halal restaurants, mosques, or places in Ottawa..."
-          className={`w-full pl-12 pr-4 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 outline-none ${isHero ? 'py-4 md:py-5 text-sm md:text-base' : 'py-4 text-sm'}`}
+          className={`flex-1 min-w-0 pl-12 pr-2 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 outline-none ${isHero ? 'py-4 md:py-5 text-sm md:text-base' : 'py-4 text-sm'}`}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -205,6 +206,10 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ variant }) => {
           }}
           onKeyDown={onKeyDown}
         />
+        <button type="submit" className={HOME_SEARCH_BUTTON_CLASS} aria-label="Search">
+          <Search className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+          <span className="hidden sm:inline">Search</span>
+        </button>
       </form>
 
       {showList && (
