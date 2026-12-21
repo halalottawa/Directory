@@ -13,6 +13,7 @@ import { uploadFile, uploadFromUrl } from '../utils/storageUtils';
 import { getSuburbFromAddress } from '../utils/geo';
 import { getApiUrl } from '../utils/platform';
 import { notifyContentChanged } from '../utils/revalidate';
+import { trackEvent } from '../utils/analytics';
 
 export const AddListing: React.FC = () => {
   const navigate = useNavigate();
@@ -291,6 +292,11 @@ export const AddListing: React.FC = () => {
         });
       }
 
+      trackEvent('listing_submit', {
+        listing_slug: uniqueSlug,
+        listing_category: Array.isArray(formData.category) ? formData.category[0] : formData.category,
+        is_admin: isAdmin,
+      });
       setShowSuccess(true);
       setTimeout(() => {
         navigate('/listings');

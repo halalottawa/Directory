@@ -270,7 +270,7 @@ export const Home: React.FC = () => {
             <div className="absolute inset-0 bg-black/55" />
           </div>
 
-          <div className="relative z-10 w-full max-w-3xl mx-auto text-center space-y-4 md:space-y-5">
+          <div className="relative z-10 w-full max-w-3xl mx-auto text-center space-y-6">
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-tight drop-shadow-lg leading-tight">
               Halal Places in Ottawa
             </h1>

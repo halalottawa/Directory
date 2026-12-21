@@ -17,6 +17,7 @@ import { NotFound } from './NotFound';
 import { ArticleAd } from '../components/ArticleAd';
 import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
+import { trackEvent, listingEventParams } from '../utils/analytics';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -506,6 +507,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
     if (!listing?.address) return;
     const cleanAddress = listing.address.replace(/(?:Unit|Apt|Suite|#|Room)\s*[A-Za-z0-9\-]+/gi, '').replace(/,\s*,/g, ',').replace(/^,\s*/, '').trim();
     const url = `https://www.openstreetmap.org/search?query=${encodeURIComponent(cleanAddress)}`;
+    trackEvent('get_directions', listingEventParams(listing));
     window.open(url, '_blank');
   };
 
@@ -542,6 +544,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
       }
       
       await addDoc(collection(db, 'reviews'), reviewData);
+      trackEvent('review_submit', { ...listingEventParams(listing), rating: newReview.rating });
       
       setNewReview({ rating: 5, comment: '' });
       
@@ -829,7 +832,10 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                   validPhone.display, 
                   <Phone className="w-6 h-6" />,
                   'Call Now',
-                  () => window.open(validPhone.telHref, '_self')
+                  () => {
+                    trackEvent('call_click', listingEventParams(listing));
+                    window.open(validPhone.telHref, '_self');
+                  }
                 )}
                 className="flex flex-col items-center gap-2 group"
               >
@@ -866,7 +872,10 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                 listing.website!, 
                 <Globe className="w-5 h-5" />,
                 'Visit Website',
-                () => window.open(listing.website!.startsWith('http') ? listing.website! : `https://${listing.website!}`, '_blank')
+                () => {
+                  trackEvent('website_click', listingEventParams(listing));
+                  window.open(listing.website!.startsWith('http') ? listing.website! : `https://${listing.website!}`, '_blank');
+                }
               )}
               className="flex flex-col items-center gap-2 group"
             >
@@ -1035,6 +1044,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                             status: 'pending',
                             createdAt: new Date().toISOString()
                           });
+                          trackEvent('listing_claim', listingEventParams(listing));
                           setShowClaimModal(false);
                           toast.success('Claim request submitted! Our team will verify your ownership.');
                         } catch (err) {
@@ -1334,7 +1344,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                     <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
                       <Phone className="w-4 h-4" />
                     </div>
-                    <a href={validPhone.telHref} className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors">{validPhone.display}</a>
+                    <a href={validPhone.telHref} onClick={() => trackEvent('call_click', listingEventParams(listing))} className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors">{validPhone.display}</a>
                   </div>
                 );
               })()}
@@ -1353,7 +1363,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                   <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
                     <Globe className="w-4 h-4" />
                   </div>
-                  <a href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="nofollow noopener noreferrer" className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1">
+                  <a href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} onClick={() => trackEvent('website_click', listingEventParams(listing))} target="_blank" rel="nofollow noopener noreferrer" className="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1">
                     {listing.website.replace(/^https?:\/\//, '')}
                   </a>
                 </div>
