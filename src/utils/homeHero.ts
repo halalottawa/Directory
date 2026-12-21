@@ -24,4 +24,4 @@ export const HOME_QUICK_LINK_CLASS =
 export const HOME_QUICK_LINK_DESKTOP_ONLY_CLASS = 'hidden sm:inline-flex';
 
 export const HOME_SEARCH_BUTTON_CLASS =
-  'shrink-0 m-1.5 md:m-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e90b35] hover:bg-[#c4082c] text-white font-bold text-sm md:text-base px-4 md:px-6 min-h-[44px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#e90b35]';
+  'shrink-0 mr-2 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:text-[#e90b35] hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35]';

@@ -507,18 +507,16 @@ export function renderHomeSSRHtml(data: {
               </p>
               <div class="w-full max-w-2xl mx-auto">
                 <form action="/listings" method="GET" class="relative w-full bg-white rounded-2xl shadow-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all flex items-center">
-                  <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
                   <input 
                     type="text" 
                     name="search" 
                     placeholder="Search halal restaurants, mosques, or places in Ottawa..." 
                     aria-label="Search halal places in Ottawa"
-                    class="flex-1 min-w-0 pl-12 pr-2 py-4 md:py-5 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm md:text-base outline-none"
+                    class="flex-1 min-w-0 pl-5 pr-2 py-4 md:py-5 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm md:text-base outline-none"
                     value=""
                   />
                   <button type="submit" class="${HOME_SEARCH_BUTTON_CLASS}" aria-label="Search">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
-                    <span class="hidden sm:inline">Search</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
                   </button>
                 </form>
               </div>
