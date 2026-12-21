@@ -33,6 +33,7 @@ import {
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
+import { withListingUtm } from './outboundUrl';
 
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
@@ -1042,7 +1043,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
                 </a>` : ''}
 
                 ${website ? `
-                <a href="${escapeHtmlAttr(website.startsWith('http') ? website : `https://${website}`)}" target="_blank" rel="nofollow noopener noreferrer" class="flex flex-col items-center gap-2 text-decoration-none group">
+                <a href="${escapeHtmlAttr(withListingUtm(website, listing.slug || listing.id))}" target="_blank" rel="nofollow noopener noreferrer" class="flex flex-col items-center gap-2 text-decoration-none group">
                   <div class="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35]">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle><line x1="2" y1="12" x2="22" y2="12" stroke-width="2"></line><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                   </div>
@@ -1151,7 +1152,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
                   <div class="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35] shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle><line x1="2" y1="12" x2="22" y2="12" stroke-width="2"></line><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                   </div>
-                  <a href="${escapeHtmlAttr(website.startsWith('http') ? website : `https://${website}`)}" target="_blank" rel="nofollow noopener noreferrer" class="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1 text-decoration-none">
+                  <a href="${escapeHtmlAttr(withListingUtm(website, listing.slug || listing.id))}" target="_blank" rel="nofollow noopener noreferrer" class="text-[13px] font-semibold text-gray-900 hover:text-[#e90b35] transition-colors line-clamp-1 text-decoration-none">
                     ${escapeHtmlText(website.replace(/^https?:\/\//, ''))}
                   </a>
                 </div>` : ''}
