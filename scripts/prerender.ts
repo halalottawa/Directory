@@ -467,6 +467,7 @@ async function prerender() {
       if (homePage) {
         homePage.initialData = {
           listings: listingsData,
+          totalCount: rawListings.length,
           news: homeNewsData,
           settings: settingsData,
           timestamp: Date.now(),
