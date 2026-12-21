@@ -31,7 +31,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
-import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, getHomeHeroSubtitle } from './homeHero';
+import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, HOME_QUICK_LINK_DESKTOP_ONLY_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 
 export function escapeHtmlText(str: string): string {
@@ -512,13 +512,18 @@ export function renderHomeSSRHtml(data: {
                     type="text" 
                     name="search" 
                     placeholder="Search halal restaurants, mosques, or places in Ottawa..." 
-                    class="w-full pl-12 pr-4 py-4 md:py-5 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm md:text-base outline-none"
+                    aria-label="Search halal places in Ottawa"
+                    class="flex-1 min-w-0 pl-12 pr-2 py-4 md:py-5 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm md:text-base outline-none"
                     value=""
                   />
+                  <button type="submit" class="${HOME_SEARCH_BUTTON_CLASS}" aria-label="Search">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+                    <span class="hidden sm:inline">Search</span>
+                  </button>
                 </form>
               </div>
               <nav aria-label="Popular searches" class="flex flex-wrap justify-center gap-2">
-                ${HOME_QUICK_LINKS.map((q) => `<a href="${escapeHtmlAttr(q.path)}" class="${HOME_QUICK_LINK_CLASS}">${escapeHtmlText(q.label)}</a>`).join('')}
+                ${HOME_QUICK_LINKS.map((q) => `<a href="${escapeHtmlAttr(q.path)}" class="${HOME_QUICK_LINK_CLASS} ${q.desktopOnly ? HOME_QUICK_LINK_DESKTOP_ONLY_CLASS : 'inline-flex'}">${escapeHtmlText(q.label)}</a>`).join('')}
               </nav>
             </div>
           </section>
