@@ -18,7 +18,7 @@ import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
 import { HomeSearch } from '../components/HomeSearch';
-import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, getHomeHeroSubtitle } from '../utils/homeHero';
+import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, HOME_QUICK_LINK_DESKTOP_ONLY_CLASS, getHomeHeroSubtitle } from '../utils/homeHero';
 import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
   getImageUrl,
@@ -282,7 +282,7 @@ export const Home: React.FC = () => {
             </div>
             <nav aria-label="Popular searches" className="flex flex-wrap justify-center gap-2">
               {HOME_QUICK_LINKS.map((q) => (
-                <Link key={q.path} to={q.path} className={HOME_QUICK_LINK_CLASS}>
+                <Link key={q.path} to={q.path} className={`${HOME_QUICK_LINK_CLASS} ${q.desktopOnly ? HOME_QUICK_LINK_DESKTOP_ONLY_CLASS : 'inline-flex'}`}>
                   {q.label}
                 </Link>
               ))}
