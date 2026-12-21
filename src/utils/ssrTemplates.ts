@@ -31,7 +31,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
-import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, HOME_QUICK_LINK_DESKTOP_ONLY_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
+import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 
 export function escapeHtmlText(str: string): string {
@@ -520,9 +520,6 @@ export function renderHomeSSRHtml(data: {
                   </button>
                 </form>
               </div>
-              <nav aria-label="Popular searches" class="flex flex-wrap justify-center gap-2">
-                ${HOME_QUICK_LINKS.map((q) => `<a href="${escapeHtmlAttr(q.path)}" class="${HOME_QUICK_LINK_CLASS} ${q.desktopOnly ? HOME_QUICK_LINK_DESKTOP_ONLY_CLASS : 'inline-flex'}">${escapeHtmlText(q.label)}</a>`).join('')}
-              </nav>
             </div>
           </section>
 
