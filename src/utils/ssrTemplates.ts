@@ -162,6 +162,7 @@ function renderSSRLayoutShell(innerHtml: string, logoUrl: string = DEFAULT_SITE_
           <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <div class="flex justify-end items-center gap-3 relative">
+          <a href="/listings/add" class="hidden xl:inline-flex items-center h-10 px-5 rounded-lg bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold whitespace-nowrap transition-colors">List your business</a>
           <a href="/login" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200 text-gray-400 hover:bg-gray-200 transition-colors shadow-sm" aria-label="Login or Account">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </a>
@@ -472,6 +473,7 @@ export function renderHomeSSRHtml(data: {
           <img src="${escapeHtmlAttr(getOptimizedImageUrlSSR(logoUrl, 384) || logoUrl)}" alt="Halal Ottawa" class="h-[44px] w-[152px] object-contain" width="152" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" />
         </div>
         <div class="flex justify-end items-center gap-3 relative">
+          <a href="/listings/add" class="hidden xl:inline-flex items-center h-10 px-5 rounded-lg bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold whitespace-nowrap transition-colors">List your business</a>
           <a href="/login" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200 text-gray-400 hover:bg-gray-200 transition-colors shadow-sm" aria-label="Login or Account">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </a>
