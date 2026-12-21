@@ -10,12 +10,9 @@ export const HOME_QUICK_LINKS: { label: string; path: string; desktopOnly?: bool
   { label: 'Pizza', path: '/restaurants/pizza', desktopOnly: true },
 ]
 
-/** Hero subtitle with the live number of listed places, when known. */
-export function getHomeHeroSubtitle(totalCount?: number | null): string {
-  const n = typeof totalCount === 'number' && totalCount > 0 ? totalCount : 0;
-  return n
-    ? `${n} fully halal restaurants, butchers, groceries and mosques · no pork, no alcohol`
-    : 'Fully halal restaurants, butchers, groceries and mosques · no pork, no alcohol';
+/** Hero subtitle under the H1. */
+export function getHomeHeroSubtitle(_totalCount?: number | null): string {
+  return 'Discover verified Halal restaurants, cafés, mosques, and local community news';
 }
 
 export const HOME_HERO_SECTION_CLASS =
