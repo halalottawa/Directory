@@ -1044,7 +1044,6 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                             status: 'pending',
                             createdAt: new Date().toISOString()
                           });
-                          trackEvent('listing_claim', listingEventParams(listing));
                           setShowClaimModal(false);
                           toast.success('Claim request submitted! Our team will verify your ownership.');
                         } catch (err) {
