@@ -35,7 +35,7 @@ export const PrivacyPolicy: React.FC = () => {
           </div>
           <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight text-gray-900">Privacy Policy</h1>
-            <p className="text-gray-500">Last updated: March 25, 2026</p>
+            <p className="text-gray-500">Last updated: December 20, 2026</p>
           </div>
         </div>
 
@@ -92,6 +92,20 @@ export const PrivacyPolicy: React.FC = () => {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Essential Session Cookies:</strong> Maintain your active session and prevent security redirects across cloud environments.</li>
               <li><strong>Preference Storage:</strong> Saves your bookmarked listings and client settings on your device without transmitting unnecessary data.</li>
+            </ul>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center gap-3 text-gray-900">
+              <Eye className="w-5 h-5 text-[#e90b35]" />
+              <h3 className="text-xl font-bold m-0">Analytics</h3>
+            </div>
+            <p>
+              We use analytics tools to understand how visitors use Halal Ottawa so we can improve the directory.
+            </p>
+            <ul className="list-disc pl-5 space-y-2">
+              <li><strong>Microsoft Clarity:</strong> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioural metrics, heatmaps and session replay, to improve our services. Website usage data is captured using first-party and third-party cookies and other tracking technologies to determine the popularity of pages and online activity. Clarity masks text you type into forms by default. This information is also used for site optimization and fraud/security purposes. For more information about how Microsoft collects and uses your data, visit the <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer" className="text-[#e90b35] font-semibold hover:underline">Microsoft Privacy Statement</a>.</li>
+              <li><strong>Google Analytics:</strong> We use Google Analytics to measure aggregate traffic, such as which pages are visited and how visitors find us. Google may use cookies for this purpose. Learn more in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-[#e90b35] font-semibold hover:underline">how Google uses information from sites that use its services</a>.</li>
             </ul>
           </section>
 
