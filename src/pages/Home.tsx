@@ -18,6 +18,7 @@ import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
 import { HomeSearch } from '../components/HomeSearch';
+import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, getHomeHeroSubtitle } from '../utils/homeHero';
 import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
   getImageUrl,
@@ -136,6 +137,7 @@ export const Home: React.FC = () => {
     initData?.news ? initData.news.slice(0, 6) : []
   );
   const [heroImageUrl, setHeroImageUrl] = useState<string>(initData?.settings?.heroImageUrl || '');
+  const [placeCount, setPlaceCount] = useState<number | null>(typeof initData?.totalCount === 'number' ? initData.totalCount : null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -163,6 +165,7 @@ export const Home: React.FC = () => {
         const res = await fetch('/api/home');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (typeof data.totalCount === 'number') setPlaceCount(data.totalCount);
 
         const parseTime = (val: any): number => {
           if (!val) return 0;
@@ -241,7 +244,7 @@ export const Home: React.FC = () => {
           <HomeSearch variant="app" />
         </div>
       ) : (
-        <section className="relative w-full h-[400px] md:h-[500px] lg:h-[550px] flex flex-col justify-center items-center px-4 mb-8 md:mb-12">
+        <section className={HOME_HERO_SECTION_CLASS}>
           <div className="absolute inset-0 z-0 overflow-hidden">
             <img 
               src={getImageUrl(heroImageUrl || GLOBAL_HERO_IMAGE_PATH, 750)}
@@ -267,16 +270,23 @@ export const Home: React.FC = () => {
             <div className="absolute inset-0 bg-black/55" />
           </div>
 
-          <div className="relative z-10 w-full max-w-3xl mx-auto text-center space-y-6">
+          <div className="relative z-10 w-full max-w-3xl mx-auto text-center space-y-4 md:space-y-5">
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-tight drop-shadow-lg leading-tight">
               Halal Places in Ottawa
             </h1>
             <p className="text-white/95 text-sm md:text-lg max-w-xl mx-auto font-medium drop-shadow-md">
-              Discover verified Halal restaurants, cafés, mosques, and local community news
+              {getHomeHeroSubtitle(placeCount)}
             </p>
             <div className="w-full max-w-2xl mx-auto">
               <HomeSearch variant="hero" />
             </div>
+            <nav aria-label="Popular searches" className="flex flex-wrap justify-center gap-2">
+              {HOME_QUICK_LINKS.map((q) => (
+                <Link key={q.path} to={q.path} className={HOME_QUICK_LINK_CLASS}>
+                  {q.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </section>
       )}
@@ -381,10 +391,13 @@ export const Home: React.FC = () => {
                   {listing.isFeatured && (
                     <div className="absolute top-3 left-3 bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest animate-pulse">Featured</div>
                   )}
-                  <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold">
-                    <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
-                    <span>{listing.averageRating ? Number(listing.averageRating).toFixed(1) : '5.0'}</span>
-                  </div>
+                  {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
+                    <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold">
+                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" aria-hidden="true" />
+                      <span>{Number(listing.averageRating).toFixed(1)}</span>
+                      <span className="sr-only">out of 5, {listing.reviewCount} reviews</span>
+                    </div>
+                  )}
                 </div>
                 <div className="p-4">
                   <h3 className="font-bold leading-tight line-clamp-1">{listing.name}</h3>

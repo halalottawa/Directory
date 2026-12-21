@@ -956,10 +956,12 @@ export const CategoryListings: React.FC = () => {
                 <div>
                   <div className="flex justify-between items-start">
                     <CardHeading className="font-bold text-lg leading-tight">{listing.name}</CardHeading>
-                    <div className="flex items-center gap-1 text-xs font-bold bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg">
-                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                      {listing.averageRating}
-                    </div>
+                    {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
+                      <div className="flex items-center gap-1 text-xs font-bold bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg">
+                        <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                        {Number(listing.averageRating).toFixed(1)}
+                      </div>
+                    )}
                   </div>
                   <div className="text-gray-500 text-sm mt-1 flex items-center justify-between flex-wrap gap-2">
                     <span className="flex items-center gap-3">
