@@ -17,6 +17,7 @@ import { Helmet } from 'react-helmet-async';
 import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
+import { HomeSearch } from '../components/HomeSearch';
 import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
   getImageUrl,
@@ -108,7 +109,6 @@ function consumeInitialHomeData(): any {
 
 export const Home: React.FC = () => {
   const categoryScrollRef = useRef<HTMLDivElement>(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const { user } = useAuth();
   const [isApp, setIsApp] = useState(false);
@@ -222,11 +222,6 @@ export const Home: React.FC = () => {
     fetchHomeData();
   }, [user]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate(`/listings?search=${searchQuery}`);
-  };
-
   return (
     <div className="w-full">
       <Helmet>
@@ -243,20 +238,11 @@ export const Home: React.FC = () => {
 
       {isApp ? (
         <div className="w-full max-w-2xl mx-auto px-4 pt-4 pb-2">
-          <form onSubmit={handleSearch} className="relative w-full bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search halal restaurants, mosques, or places in Ottawa..."
-              className="w-full pl-12 pr-4 py-4 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm outline-none"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
+          <HomeSearch variant="app" />
         </div>
       ) : (
-        <section className="relative w-full h-[400px] md:h-[500px] lg:h-[550px] flex flex-col justify-center items-center px-4 overflow-hidden mb-8 md:mb-12">
-          <div className="absolute inset-0 z-0">
+        <section className="relative w-full h-[400px] md:h-[500px] lg:h-[550px] flex flex-col justify-center items-center px-4 mb-8 md:mb-12">
+          <div className="absolute inset-0 z-0 overflow-hidden">
             <img 
               src={getImageUrl(heroImageUrl || GLOBAL_HERO_IMAGE_PATH, 750)}
               srcSet={getImageSrcSet(heroImageUrl || GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS)}
@@ -289,21 +275,7 @@ export const Home: React.FC = () => {
               Discover verified Halal restaurants, cafés, mosques, and local community news
             </p>
             <div className="w-full max-w-2xl mx-auto">
-              <form onSubmit={handleSearch} className="relative w-full bg-white rounded-2xl shadow-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search halal restaurants, mosques, or places in Ottawa..."
-                  className="w-full pl-12 pr-4 py-4 md:py-5 bg-white border-none text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm md:text-base outline-none"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    React.startTransition(() => {
-                      setSearchQuery(val);
-                    });
-                  }}
-                />
-              </form>
+              <HomeSearch variant="hero" />
             </div>
           </div>
         </section>
