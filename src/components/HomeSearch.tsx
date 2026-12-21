@@ -5,6 +5,7 @@ import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 import { getListingUrl, normalizeCategoryToSlug, normalizeSubcategorySlug, isListingClosedOrDeleted } from '../utils/url';
 import { getApiUrl } from '../utils/platform';
 import { HOME_SEARCH_BUTTON_CLASS } from '../utils/homeHero';
+import { trackEvent } from '../utils/analytics';
 import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
 
 type Suggestion = {
@@ -140,11 +141,13 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ variant }) => {
     const q = query.trim();
     if (!q) return;
     setOpen(false);
+    trackEvent('search', { search_term: q, search_location: 'home' });
     navigate(`/listings?search=${encodeURIComponent(q)}`);
   };
 
   const pick = (s: Suggestion) => {
     setOpen(false);
+    trackEvent('search_suggestion_click', { search_term: query.trim(), suggestion_type: s.kind, suggestion_label: s.label });
     navigate(s.path);
   };
 

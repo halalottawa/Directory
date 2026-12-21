@@ -3,6 +3,7 @@ import { Bookmark } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+import { trackEvent } from '../utils/analytics';
 
 interface SaveButtonProps {
   id: string;
@@ -95,6 +96,7 @@ export const SaveButton: React.FC<SaveButtonProps> = ({ id, type, variant = 'def
           itemType: type,
           savedAt: new Date().toISOString()
         });
+        trackEvent('save_item', { item_type: type, item_id: id });
       }
     } catch (err) {
       handleFirestoreError(err, isSaved ? OperationType.DELETE : OperationType.CREATE, 'saved_items');
