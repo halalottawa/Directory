@@ -341,6 +341,7 @@ async function getCachedHomeData(): Promise<any> {
 
   cachedHomePayload = {
     listings: listingsData,
+    totalCount: allListings.filter((d: any) => !isListingClosedOrDeleted(d)).length,
     news: newsData,
     settings: settingsData || { logoUrl: DEFAULT_LOGO_URL },
     timestamp: now,
