@@ -31,6 +31,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
+import { HOME_QUICK_LINKS, HOME_HERO_SECTION_CLASS, HOME_QUICK_LINK_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 
 export function escapeHtmlText(str: string): string {
@@ -228,6 +229,7 @@ export function renderHomeSSRHtml(data: {
   events?: any[];
   jobs?: any[];
   settings?: { heroImageUrl?: string; logoUrl?: string };
+  totalCount?: number;
 }): string {
   const listings = data.listings || [];
   const news = data.news || [];
@@ -324,7 +326,8 @@ export function renderHomeSSRHtml(data: {
     const cardSrc = getImageUrl(photoUrl, 480) || photoUrl;
     const cardSrcSet = getImageSrcSet(photoUrl, CARD_IMAGE_WIDTHS);
     const cardRawFallback = getUntransformedImageUrl(photoUrl) || photoUrl;
-    const rating = l.averageRating ? Number(l.averageRating).toFixed(1) : '5.0';
+    const hasHomeReviews = Number(l.reviewCount) > 0 && Number(l.averageRating) > 0;
+    const rating = hasHomeReviews ? Number(l.averageRating).toFixed(1) : '';
     const rawAddress = l.address ? l.address.split(',')[0] : 'Ottawa, ON';
 
     return `
@@ -343,10 +346,10 @@ export function renderHomeSSRHtml(data: {
             onerror="this.onerror=null;this.removeAttribute('srcset');this.src='${escapeHtmlAttr(cardRawFallback)}';"
           />
           ${l.isFeatured ? '<div class="absolute top-3 left-3 bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest">Featured</div>' : ''}
-          <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold text-gray-800">
-            <svg class="w-3 h-3 text-yellow-400 fill-yellow-400" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+          ${hasHomeReviews ? `<div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold text-gray-800">
+            <svg class="w-3 h-3 text-yellow-400 fill-yellow-400" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
             <span>${rating}</span>
-          </div>
+          </div>` : ''}
         </div>
         <div class="p-4">
           <h3 class="font-bold leading-tight line-clamp-1 m-0 text-gray-900">${escapeHtmlText(l.name)}</h3>
@@ -477,8 +480,8 @@ export function renderHomeSSRHtml(data: {
       <main class="flex-1 pt-20 pb-12">
         <div class="w-full">
           <!-- Hero Section -->
-          <section class="relative w-full h-[400px] md:h-[500px] lg:h-[550px] flex flex-col justify-center items-center px-4 overflow-hidden mb-8 md:mb-12">
-            <div class="absolute inset-0 z-0">
+          <section class="${HOME_HERO_SECTION_CLASS}">
+            <div class="absolute inset-0 z-0 overflow-hidden">
               <img 
                 src="${escapeHtmlAttr(getImageUrl(heroImagePath, 750))}" 
                 srcset="${escapeHtmlAttr(getImageSrcSet(heroImagePath, HERO_IMAGE_WIDTHS))}"
@@ -495,12 +498,12 @@ export function renderHomeSSRHtml(data: {
               <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/65 to-transparent"></div>
               <div class="absolute inset-0 bg-black/55"></div>
             </div>
-            <div class="relative z-10 w-full max-w-3xl mx-auto text-center space-y-6">
+            <div class="relative z-10 w-full max-w-3xl mx-auto text-center space-y-4 md:space-y-5">
               <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-tight drop-shadow-lg leading-tight m-0">
                 Halal Places in Ottawa
               </h1>
               <p class="text-white/95 text-sm md:text-lg max-w-xl mx-auto font-medium drop-shadow-md m-0">
-                Discover verified Halal restaurants, cafés, mosques, and local community news
+                ${escapeHtmlText(getHomeHeroSubtitle(data.totalCount))}
               </p>
               <div class="w-full max-w-2xl mx-auto">
                 <form action="/listings" method="GET" class="relative w-full bg-white rounded-2xl shadow-2xl overflow-hidden focus-within:ring-2 focus-within:ring-[#e90b35] transition-all flex items-center">
@@ -514,6 +517,9 @@ export function renderHomeSSRHtml(data: {
                   />
                 </form>
               </div>
+              <nav aria-label="Popular searches" class="flex flex-wrap justify-center gap-2">
+                ${HOME_QUICK_LINKS.map((q) => `<a href="${escapeHtmlAttr(q.path)}" class="${HOME_QUICK_LINK_CLASS}">${escapeHtmlText(q.label)}</a>`).join('')}
+              </nav>
             </div>
           </section>
 
