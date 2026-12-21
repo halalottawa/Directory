@@ -207,7 +207,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
         <div className="flex justify-end items-center gap-3 relative">
           <Link
             to="/listings/add"
-            className="hidden xl:inline-flex items-center h-9 px-4 rounded-full bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold whitespace-nowrap transition-colors"
+            className="hidden xl:inline-flex items-center h-10 px-5 rounded-lg bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold whitespace-nowrap transition-colors"
           >
             List your business
           </Link>
@@ -338,7 +338,7 @@ export const TopNav: React.FC<TopNavProps> = ({ showBack }) => {
               <Link
                 to="/listings/add"
                 onClick={() => setIsMenuOpen(false)}
-                className="flex items-center justify-center gap-2 w-full min-h-[44px] px-4 rounded-2xl bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold transition-colors"
+                className="flex items-center justify-center gap-2 w-full min-h-[44px] px-4 rounded-lg bg-[#e90b35] hover:bg-[#c4082c] text-white text-sm font-bold transition-colors"
               >
                 <PlusCircle className="w-4 h-4" aria-hidden="true" />
                 List your business
