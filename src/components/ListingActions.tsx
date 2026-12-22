@@ -45,7 +45,7 @@ export const OpenStatusBadge: React.FC<{ hours?: string | null; className?: stri
       } ${className}`}
     >
       <span aria-hidden="true" className={`w-2 h-2 rounded-full ${status.isOpen ? 'bg-emerald-500' : 'bg-red-500'}`} />
-      {status.label}
+      {status.isOpen ? 'Open now' : 'Closed'}
     </span>
   );
 };
@@ -84,7 +84,6 @@ export const HoursTable: React.FC<{ hours: string; variant?: 'card' | 'plain' }>
           >
             <span className={`text-[13px] text-gray-900 ${isToday ? 'font-bold' : 'font-semibold'}`}>
               {DAY_NAMES[d]}
-              {isToday && <span className="ml-1.5 text-[11px] font-bold text-emerald-700">Today</span>}
             </span>
             <span className={`text-[13px] text-right ${isToday ? 'font-bold' : 'font-semibold'} ${row.closed ? 'text-red-600' : 'text-gray-900'}`}>
               {row.text}
@@ -163,6 +162,44 @@ export const ListingActionRow: React.FC<{ listing: Listing }> = ({ listing }) =>
       <button type="button" onClick={() => shareListing(listing)} className={secondary}>
         <Share2 className="w-4 h-4" aria-hidden="true" />
         Share
+      </button>
+    </div>
+  );
+};
+
+const tile = 'flex flex-col items-center gap-2 group';
+const tileIcon =
+  'w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all';
+const tileLabel = 'text-[10px] font-bold text-gray-500 uppercase';
+
+/** Icon tiles under the title on phones and tablets: Directions, Call, Website, Save, Share. */
+export const ListingActionTiles: React.FC<{ listing: Listing }> = ({ listing }) => {
+  const phone = getDisplayPhone(listing.phoneNumber);
+  const params = listingEventParams(listing);
+  return (
+    <div className="flex lg:hidden flex-wrap justify-center gap-6 sm:gap-8">
+      {listing.address && (
+        <a href={getDirectionsUrl(listing)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('get_directions', params)} className={tile}>
+          <span className={tileIcon}><Navigation className="w-5 h-5" aria-hidden="true" /></span>
+          <span className={tileLabel}>Directions</span>
+        </a>
+      )}
+      {phone && (
+        <a href={phone.telHref} onClick={() => trackEvent('call_click', params)} className={tile}>
+          <span className={tileIcon}><Phone className="w-5 h-5" aria-hidden="true" /></span>
+          <span className={tileLabel}>Call</span>
+        </a>
+      )}
+      {listing.website && (
+        <a href={withListingUtm(listing.website, listing.slug || listing.id)} target="_blank" rel="nofollow noopener noreferrer" onClick={() => trackEvent('website_click', params)} className={tile}>
+          <span className={tileIcon}><Globe className="w-5 h-5" aria-hidden="true" /></span>
+          <span className={tileLabel}>Website</span>
+        </a>
+      )}
+      <SaveButton id={listing.id} type="listing" variant="tile" />
+      <button type="button" onClick={() => shareListing(listing)} className={tile}>
+        <span className={tileIcon}><Share2 className="w-5 h-5" aria-hidden="true" /></span>
+        <span className={tileLabel}>Share</span>
       </button>
     </div>
   );

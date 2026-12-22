@@ -8,7 +8,7 @@ import { trackEvent } from '../utils/analytics';
 interface SaveButtonProps {
   id: string;
   type: 'listing' | 'news' | 'event' | 'job';
-  variant?: 'default' | 'glass' | 'minimal' | 'action';
+  variant?: 'default' | 'glass' | 'minimal' | 'action' | 'tile';
 }
 
 export const SaveButton: React.FC<SaveButtonProps> = ({ id, type, variant = 'default' }) => {
@@ -115,6 +115,17 @@ export const SaveButton: React.FC<SaveButtonProps> = ({ id, type, variant = 'def
         } ${loading ? 'opacity-50' : ''}`}
       >
         <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-white' : ''}`} />
+      </button>
+    );
+  }
+
+  if (variant === 'tile') {
+    return (
+      <button type="button" onClick={handleToggleSave} disabled={loading} aria-pressed={isSaved} className={`flex flex-col items-center gap-2 group ${loading ? 'opacity-50' : ''}`}>
+        <span className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+          <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-[#e90b35]' : ''}`} aria-hidden="true" />
+        </span>
+        <span className="text-[10px] font-bold text-gray-500 uppercase">{isSaved ? 'Saved' : 'Save'}</span>
       </button>
     );
   }
