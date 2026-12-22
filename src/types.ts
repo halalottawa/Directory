@@ -41,6 +41,11 @@ export interface Listing {
   phoneNumber: string;
   email?: string;
   website?: string;
+  /** How the halal status is known: certified body, owner statement or team check. */
+  halalSource?: 'certified' | 'owner' | 'team';
+  halalCertifier?: string;
+  /** ISO date of the last halal status check. */
+  halalCheckedAt?: string;
   openingHours: string;
   description: string;
   category: ListingCategory[];
