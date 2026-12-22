@@ -917,8 +917,7 @@ export const CategoryListings: React.FC = () => {
         <p className="-mt-4 md:-mt-6 text-xs text-gray-400">{updatedLabel}</p>
       )}
 
-      {/* Search & Main Category Tabs */}
-      <div className="space-y-4">
+      {/* Search (sticky) */}
         <div className="sticky top-20 z-30 -mx-4 px-4 py-2 bg-gray-50/95 backdrop-blur-md md:mx-0 md:px-0 md:rounded-2xl">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
@@ -960,7 +959,7 @@ export const CategoryListings: React.FC = () => {
               } ${locating ? 'opacity-60' : ''}`}
             >
               {userLocation ? <XIcon className="w-4 h-4" aria-hidden="true" /> : <LocateFixed className="w-4 h-4" aria-hidden="true" />}
-              <span>{locating ? 'Locating…' : 'Near me'}</span>
+              <span className="sr-only sm:not-sr-only">{locating ? 'Locating…' : 'Near me'}</span>
             </button>
             <div className="shrink-0 flex bg-white border border-gray-200 rounded-xl overflow-hidden" role="group" aria-label="View">
               <button
@@ -989,6 +988,9 @@ export const CategoryListings: React.FC = () => {
             <p className="mt-1.5 text-xs text-gray-600">Sorted by distance from you. Your location stays in your browser.</p>
           )}
         </div>
+
+      {/* Main Category Tabs */}
+      <div className="space-y-4">
 
         {/* Categories Bar */}
         <div className="flex md:flex-wrap gap-2 overflow-x-auto pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
@@ -1177,7 +1179,7 @@ export const CategoryListings: React.FC = () => {
 
       {/* Pagination (real links so crawlers can follow every page) */}
       {totalPages > 1 && !shouldUseInfiniteScroll && (
-        <nav aria-label="Pagination" className={`${loadMoreMode ? 'hidden md:flex' : 'flex'} justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12`}>
+        <nav aria-label="Pagination" className={`${loadMoreMode || viewMode === 'map' ? (viewMode === 'map' ? 'hidden' : 'hidden md:flex') : 'flex'} justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12`}>
           {currentPage > 1 ? (
             <Link
               to={currentPage - 1 > 1 ? `${pathname}?page=${currentPage - 1}` : pathname}
