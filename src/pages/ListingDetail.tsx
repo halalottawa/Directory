@@ -20,7 +20,7 @@ import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
 import { withListingUtm } from '../utils/outboundUrl';
 import { getApiUrl } from '../utils/platform';
-import { ListingActionTiles, MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
+import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -828,8 +828,106 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         {renderBreadcrumbs('content')}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 mt-6">
           <div className="lg:col-span-7 flex flex-col h-full gap-8">
-        {/* Action buttons */}
-        <ListingActionTiles listing={listing} />
+        {/* Info Buttons */}
+        <div className="flex lg:hidden flex-wrap justify-center gap-8">
+          <button 
+            onClick={() => handleInfoClick(
+              'Address', 
+              `${listing.address}${listing.suburb && !listing.address.toLowerCase().includes(listing.suburb.toLowerCase()) ? ` (${listing.suburb})` : ''}`, 
+              <MapPin className="w-6 h-6" />,
+              'Open in Google Maps',
+              openInMaps
+            )}
+            className="flex flex-col items-center gap-2 group"
+          >
+            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] font-bold text-gray-500 uppercase">Address</span>
+          </button>
+          
+          {(() => {
+            const validPhone = getDisplayPhone(listing.phoneNumber);
+            if (!validPhone) return null;
+            return (
+              <button 
+                onClick={() => handleInfoClick(
+                  'Phone', 
+                  validPhone.display, 
+                  <Phone className="w-6 h-6" />,
+                  'Call Now',
+                  () => {
+                    trackEvent('call_click', listingEventParams(listing));
+                    window.open(validPhone.telHref, '_self');
+                  }
+                )}
+                className="flex flex-col items-center gap-2 group"
+              >
+                <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+                  <Phone className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold text-gray-500 uppercase">Phone</span>
+              </button>
+            );
+          })()}
+
+          {listing.email && (
+            <button 
+              onClick={() => handleInfoClick(
+                'Email', 
+                listing.email!, 
+                <Mail className="w-6 h-6" />,
+                'Send Email',
+                () => window.open(`mailto:${listing.email}`, '_self')
+              )}
+              className="flex flex-col items-center gap-2 group"
+            >
+              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+                <Mail className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase">Email</span>
+            </button>
+          )}
+
+          {listing.website && (
+            <button 
+              onClick={() => handleInfoClick(
+                'Website', 
+                listing.website!, 
+                <Globe className="w-5 h-5" />,
+                'Visit Website',
+                () => {
+                  trackEvent('website_click', listingEventParams(listing));
+                  window.open(withListingUtm(listing.website!, listing.slug || listing.id), '_blank');
+                }
+              )}
+              className="flex flex-col items-center gap-2 group"
+            >
+              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+                <Globe className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase">Website</span>
+            </button>
+          )}
+
+          {listing.plan === 'premium' && (listing.menuUrl || listing.menuPdfUrl) && !listing.name.toLowerCase().includes('jamia islamia') && (
+            <button 
+              onClick={() => handleInfoClick(
+                'Menu', 
+                (listing.menuPdfUrl || listing.menuUrl)!, 
+                <FileText className="w-6 h-6" />,
+                'View Menu',
+                () => window.open((listing.menuPdfUrl || listing.menuUrl)!.startsWith('http') ? (listing.menuPdfUrl || listing.menuUrl)! : `https://${(listing.menuPdfUrl || listing.menuUrl)!}`, '_blank')
+              )}
+              className="flex flex-col items-center gap-2 group"
+            >
+              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
+                <FileText className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase">Menu</span>
+            </button>
+          )}
+        </div>
 
         {listing.plan === 'premium' && ((listing.socialMedia && Object.values(listing.socialMedia).some(val => val)) || (listing.socialMediaLinks && listing.socialMediaLinks.length > 0)) && (
           <div className="flex lg:hidden justify-center gap-4 mt-6">
