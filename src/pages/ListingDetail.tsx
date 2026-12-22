@@ -20,7 +20,7 @@ import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
 import { withListingUtm } from '../utils/outboundUrl';
 import { getApiUrl } from '../utils/platform';
-import { ListingActionRow, MobileActionBar, OpenStatusBadge, HoursTable, HalalStatusBox, getDirectionsUrl } from '../components/ListingActions';
+import { ListingActionTiles, MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -719,9 +719,12 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         />
         <div className="absolute inset-0 bg-black/70"></div>
 
-        {listing.isFeatured && (
-          <div className="absolute top-4 left-4 bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest">Featured</div>
-        )}
+        <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+          {listing.openingHours && <OpenStatusBadge hours={listing.openingHours} />}
+          {listing.isFeatured && (
+            <div className="bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest">Featured</div>
+          )}
+        </div>
         
         {/* Action Buttons Overlay */}
         <div className="absolute top-4 right-4 flex gap-2">
@@ -806,7 +809,6 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold leading-tight">{listing.name}</h1>
             </div>
-            {listing.openingHours && <OpenStatusBadge hours={listing.openingHours} className="mt-2" />}
             {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
               <div className="flex items-center gap-4 mt-2 text-sm">
                 <div className="flex items-center gap-1">
@@ -826,11 +828,8 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         {renderBreadcrumbs('content')}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 mt-6">
           <div className="lg:col-span-7 flex flex-col h-full gap-8">
-        {/* Action buttons + halal status */}
-        <div className="space-y-4">
-          <ListingActionRow listing={listing} />
-          <HalalStatusBox listing={listing} />
-        </div>
+        {/* Action buttons */}
+        <ListingActionTiles listing={listing} />
 
         {listing.plan === 'premium' && ((listing.socialMedia && Object.values(listing.socialMedia).some(val => val)) || (listing.socialMediaLinks && listing.socialMediaLinks.length > 0)) && (
           <div className="flex lg:hidden justify-center gap-4 mt-6">
