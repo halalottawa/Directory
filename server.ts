@@ -2113,6 +2113,7 @@ async function buildExpressApp(): Promise<express.Express> {
         .collection("listing_views")
         .doc(viewWeekKey())
         .set({ counts: { [slug]: admin.FieldValue.increment(1) }, updatedAt: new Date().toISOString() }, { merge: true });
+      res.setHeader("X-View-Stored", "1");
       res.status(204).end();
     } catch (err) {
       res.status(204).end();
