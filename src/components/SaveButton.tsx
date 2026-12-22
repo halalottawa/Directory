@@ -8,7 +8,7 @@ import { trackEvent } from '../utils/analytics';
 interface SaveButtonProps {
   id: string;
   type: 'listing' | 'news' | 'event' | 'job';
-  variant?: 'default' | 'glass' | 'minimal';
+  variant?: 'default' | 'glass' | 'minimal' | 'action';
 }
 
 export const SaveButton: React.FC<SaveButtonProps> = ({ id, type, variant = 'default' }) => {
@@ -115,6 +115,23 @@ export const SaveButton: React.FC<SaveButtonProps> = ({ id, type, variant = 'def
         } ${loading ? 'opacity-50' : ''}`}
       >
         <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-white' : ''}`} />
+      </button>
+    );
+  }
+
+  if (variant === 'action') {
+    return (
+      <button
+        type="button"
+        onClick={handleToggleSave}
+        disabled={loading}
+        aria-pressed={isSaved}
+        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl text-sm font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#e90b35] ${
+          isSaved ? 'bg-red-50 border-red-200 text-[#e90b35]' : 'bg-white border-gray-200 text-gray-900 hover:border-gray-300 hover:bg-gray-50'
+        } ${loading ? 'opacity-50' : ''}`}
+      >
+        <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-[#e90b35]' : ''}`} aria-hidden="true" />
+        {isSaved ? 'Saved' : 'Save'}
       </button>
     );
   }
