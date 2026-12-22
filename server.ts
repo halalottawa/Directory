@@ -2081,6 +2081,90 @@ async function buildExpressApp(): Promise<express.Express> {
     }
   });
 
+  // ---- Listing view counts (for "Popular this week") ----
+  const viewWeekKey = (d: Date = new Date()): string => {
+    const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const dow = (x.getUTCDay() + 6) % 7; // Monday = 0
+    x.setUTCDate(x.getUTCDate() - dow);
+    return x.toISOString().slice(0, 10);
+  };
+  const BOT_UA_RE = /bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|monitor|curl|wget|python|axios/i;
+  let popularCache: { at: number; listings: any[] } | null = null;
+
+  app.post("/api/listing-view", express.json({ limit: "2kb" }), async (req, res) => {
+    try {
+      const slug = typeof req.body?.slug === "string" ? req.body.slug.trim().toLowerCase() : "";
+      const ua = String(req.headers["user-agent"] || "");
+      if (!/^[a-z0-9-]{1,120}$/.test(slug) || !ua || BOT_UA_RE.test(ua)) {
+        res.status(204).end();
+        return;
+      }
+      const all = await getCachedListingsData();
+      if (!all.some((l: any) => (l.slug || l.id) === slug && !isListingClosedOrDeleted(l))) {
+        res.status(204).end();
+        return;
+      }
+      const admin: any = await ensureFirebaseAdmin();
+      if (!admin?.db) {
+        res.status(204).end();
+        return;
+      }
+      await admin.db
+        .collection("listing_views")
+        .doc(viewWeekKey())
+        .set({ counts: { [slug]: admin.FieldValue.increment(1) }, updatedAt: new Date().toISOString() }, { merge: true });
+      res.status(204).end();
+    } catch (err) {
+      res.status(204).end();
+    }
+  });
+
+  app.get("/api/popular-listings", async (req, res) => {
+    try {
+      if (!popularCache || Date.now() - popularCache.at > 10 * 60 * 1000) {
+        const admin: any = await ensureFirebaseAdmin();
+        let totals: Record<string, number> = {};
+        if (admin?.db) {
+          const thisWeek = viewWeekKey();
+          const lastWeek = viewWeekKey(new Date(Date.now() - 7 * 24 * 3600 * 1000));
+          const snaps = await Promise.all([thisWeek, lastWeek].map((k) => admin.db.collection("listing_views").doc(k).get()));
+          snaps.forEach((snap: any) => {
+            const counts = (snap.exists && snap.data()?.counts) || {};
+            Object.entries(counts).forEach(([k, v]) => {
+              totals[k] = (totals[k] || 0) + (Number(v) || 0);
+            });
+          });
+        }
+        const all = await getCachedListingsData();
+        const bySlug = new Map(all.filter((l: any) => !isListingClosedOrDeleted(l)).map((l: any) => [l.slug || l.id, l]));
+        const top = Object.entries(totals)
+          .filter(([k, v]) => v >= 3 && bySlug.has(k))
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8)
+          .map(([k]) => {
+            const d: any = bySlug.get(k);
+            return {
+              id: d.id,
+              name: d.name || "",
+              slug: d.slug || d.id,
+              category: d.category || "restaurants",
+              photos: d.photos ? d.photos.slice(0, 1) : [],
+              averageRating: d.averageRating || 0,
+              reviewCount: d.reviewCount || 0,
+              address: d.address ? String(d.address).split(",")[0] : "Ottawa, ON",
+              isFeatured: !!d.isFeatured,
+            };
+          });
+        popularCache = { at: Date.now(), listings: top };
+      }
+      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
+      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=600, stale-while-revalidate=3600");
+      res.json({ listings: popularCache.listings });
+    } catch (err) {
+      res.json({ listings: [] });
+    }
+  });
+
   app.get("/api/home", async (req, res) => {
     try {
       const data = await getCachedHomeData();
