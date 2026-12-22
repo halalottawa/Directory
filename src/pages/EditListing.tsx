@@ -40,6 +40,9 @@ export const EditListing: React.FC = () => {
     website: '',
     openingHours: '',
     contactVerifiedAt: '',
+    halalSource: '' as '' | 'certified' | 'owner' | 'team',
+    halalCertifier: '',
+    halalCheckedAt: '',
     photos: [] as string[],
     isFeatured: false,
     slug: '',
@@ -230,6 +233,9 @@ export const EditListing: React.FC = () => {
             website: data.website || '',
             openingHours: data.openingHours,
             contactVerifiedAt: data.contactVerifiedAt || '',
+            halalSource: (data.halalSource || '') as '' | 'certified' | 'owner' | 'team',
+            halalCertifier: data.halalCertifier || '',
+            halalCheckedAt: data.halalCheckedAt ? String(data.halalCheckedAt).slice(0, 10) : '',
             photos: data.photos?.length ? data.photos : [''],
             isFeatured: data.isFeatured || false,
             slug: data.slug || '',
@@ -717,6 +723,46 @@ export const EditListing: React.FC = () => {
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             />
+
+            {user?.role === 'admin' && (
+              <fieldset className="md:col-span-2 border border-gray-100 rounded-2xl p-4 space-y-3">
+                <legend className="px-2 text-sm font-bold text-gray-700">Halal status (shown on the listing)</legend>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    How it is known
+                    <select
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      value={formData.halalSource}
+                      onChange={(e) => setFormData({ ...formData, halalSource: e.target.value as '' | 'certified' | 'owner' | 'team' })}
+                    >
+                      <option value="">Not specified</option>
+                      <option value="certified">Certified by a halal body</option>
+                      <option value="owner">Confirmed by the owner</option>
+                      <option value="team">Checked by Halal Ottawa</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    Certifying body
+                    <input
+                      type="text"
+                      placeholder="e.g. HMA, ISNA Canada"
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      value={formData.halalCertifier}
+                      onChange={(e) => setFormData({ ...formData, halalCertifier: e.target.value })}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    Last checked
+                    <input
+                      type="date"
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      value={formData.halalCheckedAt}
+                      onChange={(e) => setFormData({ ...formData, halalCheckedAt: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </fieldset>
+            )}
 
             {user?.role === 'admin' && (
               <div className="space-y-4 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">

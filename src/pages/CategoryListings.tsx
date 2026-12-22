@@ -1,6 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import { Link, useParams, useLocation, useSearchParams } from 'react-router-dom';
-import { MapPin, Star, Plus, Search, ChevronLeft, UtensilsCrossed, Globe, Compass, Info, ChevronDown, ChevronUp, Utensils } from 'lucide-react';
+import { MapPin, Star, Plus, Search, ChevronLeft, UtensilsCrossed, Globe, Compass, Info, ChevronDown, ChevronUp, Utensils, LocateFixed, List as ListIcon, Map as MapIcon, X as XIcon } from 'lucide-react';
+import { hasRealCoordinates, distanceKm, formatDistance } from '../utils/distance';
+import { trackEvent } from '../utils/analytics';
+
+const ListingsMap = lazy(() => import('../components/ListingsMap'));
 import { useAuth } from '../context/AuthContext';
 import { Listing } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -321,11 +325,22 @@ export const CategoryListings: React.FC = () => {
     return page ? parseInt(page, 10) : 1;
   });
   const itemsPerPage = 18;
+  const [forceFull, setForceFull] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [extraPages, setExtraPages] = useState(0);
 
   useEffect(() => {
     const page = searchParams.get('page');
     setCurrentPage(page ? parseInt(page, 10) : 1);
+    setExtraPages(0);
   }, [searchParams]);
+
+  useEffect(() => {
+    setExtraPages(0);
+    setForceFull(false);
+  }, [pathname]);
 
   const handlePageChange = (newPage: number) => {
     const newParams = new URLSearchParams(searchParams);
@@ -339,6 +354,7 @@ export const CategoryListings: React.FC = () => {
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
+    setExtraPages(0);
     const newParams = new URLSearchParams(searchParams);
     newParams.delete('page');
     setSearchParams(newParams);
@@ -360,7 +376,7 @@ export const CategoryListings: React.FC = () => {
         !user &&
         !searchQuery.trim() &&
         retryToken === 0 &&
-        (!cachedSSR.isPartial || currentPage === (cachedSSR.page || 1))
+        (!cachedSSR.isPartial || (!forceFull && currentPage === (cachedSSR.page || 1)))
     );
 
     if (canHydrateDirectlyFromSSR && cachedSSR) {
@@ -583,7 +599,7 @@ export const CategoryListings: React.FC = () => {
         try { c.abort(); } catch {}
       });
     };
-  }, [formattedCategory, currentPathKey, meta.canonicalPath, user, isValidCategory, isLocationCategory, currentPage, searchQuery, retryToken]);
+  }, [formattedCategory, currentPathKey, meta.canonicalPath, user, isValidCategory, isLocationCategory, currentPage, searchQuery, retryToken, forceFull]);
 
   const activeRawListings = loadedPathKey === currentPathKey ? rawListings : [];
 
@@ -605,8 +621,16 @@ export const CategoryListings: React.FC = () => {
         l.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
+    if (userLocation) {
+      const withDistance = filtered.map((l) => ({
+        ...l,
+        distance: hasRealCoordinates(l) ? distanceKm(userLocation, { lat: Number(l.lat), lng: Number(l.lng) }) : undefined,
+      }));
+      withDistance.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+      return withDistance;
+    }
     return filtered;
-  }, [activeRawListings, searchQuery, formattedCategory, isLocationCategory]);
+  }, [activeRawListings, searchQuery, formattedCategory, isLocationCategory, userLocation]);
 
   const filterCounts = useMemo(() => {
     if (apiFilterCounts) return apiFilterCounts;
@@ -626,7 +650,10 @@ export const CategoryListings: React.FC = () => {
 
   const shouldUseInfiniteScroll = isMobile && isApp;
 
+  const loadMoreMode = isMobile && !isApp;
   const isShowingSSRSlice = Boolean(
+    !forceFull &&
+    !userLocation &&
     ssrMeta?.isPartial &&
     loadedPathKey === currentPathKey &&
     !searchQuery.trim() &&
@@ -638,8 +665,50 @@ export const CategoryListings: React.FC = () => {
     ? filteredListings.slice(0, itemsPerPage)
     : filteredListings.slice(
         shouldUseInfiniteScroll ? 0 : (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
+        (currentPage + (loadMoreMode ? extraPages : 0)) * itemsPerPage
       );
+  const shownEnd = (currentPage + (loadMoreMode ? extraPages : 0)) * itemsPerPage;
+  const remainingCount = Math.max(0, totalCategoryCount - shownEnd);
+
+  const handleShowMore = () => {
+    setForceFull(true);
+    setExtraPages((n) => n + 1);
+    trackEvent('show_more_listings', { page_path: pathname });
+  };
+
+  const handleNearMe = () => {
+    if (userLocation) {
+      setUserLocation(null);
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      import('sonner').then(({ toast }) => toast.error('Your browser cannot share your location.'));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setForceFull(true);
+        setExtraPages(0);
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        trackEvent('near_me', { page_path: pathname });
+      },
+      () => {
+        setLocating(false);
+        import('sonner').then(({ toast }) => toast.error('Location not available. Check your browser permission and try again.'));
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
+  const handleViewMode = (mode: 'list' | 'map') => {
+    setViewMode(mode);
+    if (mode === 'map') {
+      setForceFull(true);
+      trackEvent('map_view', { page_path: pathname });
+    }
+  };
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -850,33 +919,75 @@ export const CategoryListings: React.FC = () => {
 
       {/* Search & Main Category Tabs */}
       <div className="space-y-4">
-        <div className="relative w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder={
-              isLocationCategory
-                ? `Search halal restaurants in ${formattedCategory}...`
-                : formattedCategory === 'Restaurants'
-                ? 'Search halal restaurants, cafes, or cuisines in Ottawa...'
-                : formattedCategory === 'Mosques'
-                ? 'Search mosques or musallahs in Ottawa...'
-                : formattedCategory === 'Grocery'
-                ? 'Search halal grocery stores and markets...'
-                : formattedCategory === 'Clothing'
-                ? 'Search Islamic clothing stores and boutiques...'
-                : formattedCategory === 'Schools'
-                ? 'Search Islamic schools and learning centers...'
-                : formattedCategory === 'Butchers'
-                ? 'Search halal butcher shops and meat stores...'
-                : formattedCategory === 'Organizations'
-                ? 'Search Muslim community organizations in Ottawa...'
-                : `Search halal ${formattedCategory.toLowerCase()} in Ottawa...`
-            }
-            className="w-full pl-12 pr-4 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm outline-none focus:ring-2 focus:ring-[#e90b35]"
-            value={searchQuery}
-            onChange={(e) => handleSearchChange(e.target.value)}
-          />
+        <div className="sticky top-20 z-30 -mx-4 px-4 py-2 bg-gray-50/95 backdrop-blur-md md:mx-0 md:px-0 md:rounded-2xl">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+            <input
+              type="text"
+              placeholder={
+                isLocationCategory
+                  ? `Search halal restaurants in ${formattedCategory}...`
+                  : formattedCategory === 'Restaurants'
+                  ? 'Search halal restaurants, cafes, or cuisines in Ottawa...'
+                  : formattedCategory === 'Mosques'
+                  ? 'Search mosques or musallahs in Ottawa...'
+                  : formattedCategory === 'Grocery'
+                  ? 'Search halal grocery stores and markets...'
+                  : formattedCategory === 'Clothing'
+                  ? 'Search Islamic clothing stores and boutiques...'
+                  : formattedCategory === 'Schools'
+                  ? 'Search Islamic schools and learning centers...'
+                  : formattedCategory === 'Butchers'
+                  ? 'Search halal butcher shops and meat stores...'
+                  : formattedCategory === 'Organizations'
+                  ? 'Search Muslim community organizations in Ottawa...'
+                  : `Search halal ${formattedCategory.toLowerCase()} in Ottawa...`
+              }
+              aria-label="Search this page"
+              className="w-full pl-11 pr-4 h-11 bg-white border border-gray-200 rounded-xl shadow-sm outline-none focus:ring-2 focus:ring-[#e90b35] text-sm"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+            />
+            </div>
+            <button
+              type="button"
+              onClick={handleNearMe}
+              aria-pressed={!!userLocation}
+              disabled={locating}
+              className={`shrink-0 inline-flex items-center gap-1.5 h-11 px-3 md:px-4 rounded-xl text-sm font-bold border transition-colors ${
+                userLocation ? 'bg-[#e90b35] border-[#e90b35] text-white' : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
+              } ${locating ? 'opacity-60' : ''}`}
+            >
+              {userLocation ? <XIcon className="w-4 h-4" aria-hidden="true" /> : <LocateFixed className="w-4 h-4" aria-hidden="true" />}
+              <span>{locating ? 'Locating…' : 'Near me'}</span>
+            </button>
+            <div className="shrink-0 flex bg-white border border-gray-200 rounded-xl overflow-hidden" role="group" aria-label="View">
+              <button
+                type="button"
+                onClick={() => handleViewMode('list')}
+                aria-pressed={viewMode === 'list'}
+                aria-label="List view"
+                className={`h-11 px-3 inline-flex items-center gap-1.5 text-sm font-bold ${viewMode === 'list' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50'}`}
+              >
+                <ListIcon className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">List</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewMode('map')}
+                aria-pressed={viewMode === 'map'}
+                aria-label="Map view"
+                className={`h-11 px-3 inline-flex items-center gap-1.5 text-sm font-bold ${viewMode === 'map' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50'}`}
+              >
+                <MapIcon className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Map</span>
+              </button>
+            </div>
+          </div>
+          {userLocation && (
+            <p className="mt-1.5 text-xs text-gray-600">Sorted by distance from you. Your location stays in your browser.</p>
+          )}
         </div>
 
         {/* Categories Bar */}
@@ -916,8 +1027,14 @@ export const CategoryListings: React.FC = () => {
         <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{pageContent.listHeading}</h2>
       )}
 
+      {viewMode === 'map' && (
+        <Suspense fallback={<div className="h-[60vh] min-h-[360px] rounded-3xl bg-gray-100 animate-pulse" />}>
+          <ListingsMap listings={filteredListings} userLocation={userLocation} />
+        </Suspense>
+      )}
+
       {/* Listings Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-4 md:gap-6">
+      <div className={`grid md:grid-cols-2 lg:grid-cols-2 gap-4 md:gap-6 ${viewMode === 'map' ? 'hidden' : ''}`}>
         {currentListings.length > 0 ? (
           currentListings.map((listing, idx) => (
             <Link
@@ -968,6 +1085,9 @@ export const CategoryListings: React.FC = () => {
                       <MapPin className="w-4 h-4 text-[#e90b35]" />
                       {formatAddressWithoutProvinceAndPostalCode(listing.address)}
                     </span>
+                    {typeof listing.distance === 'number' && (
+                      <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">{formatDistance(listing.distance)}</span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2 mt-3">
                     {(() => {
@@ -1041,9 +1161,23 @@ export const CategoryListings: React.FC = () => {
         </div>
       )}
 
+      {/* Mobile: load more in place (page links below stay in the HTML for crawlers) */}
+      {loadMoreMode && viewMode === 'list' && remainingCount > 0 && (
+        <div className="flex flex-col items-center gap-2 pt-6">
+          <button
+            type="button"
+            onClick={handleShowMore}
+            className="w-full max-w-sm min-h-[48px] rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-900 hover:bg-gray-50"
+          >
+            Show {Math.min(itemsPerPage, remainingCount)} more
+          </button>
+          <span className="text-xs text-gray-500">Showing {Math.min(shownEnd, totalCategoryCount)} of {totalCategoryCount}</span>
+        </div>
+      )}
+
       {/* Pagination (real links so crawlers can follow every page) */}
       {totalPages > 1 && !shouldUseInfiniteScroll && (
-        <nav aria-label="Pagination" className="flex justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12">
+        <nav aria-label="Pagination" className={`${loadMoreMode ? 'hidden md:flex' : 'flex'} justify-center items-center gap-1.5 md:gap-2 pt-8 pb-12`}>
           {currentPage > 1 ? (
             <Link
               to={currentPage - 1 > 1 ? `${pathname}?page=${currentPage - 1}` : pathname}

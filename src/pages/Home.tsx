@@ -140,6 +140,76 @@ export const Home: React.FC = () => {
   const [placeCount, setPlaceCount] = useState<number | null>(typeof initData?.totalCount === 'number' ? initData.totalCount : null);
   const navigate = useNavigate();
 
+  const renderListingCard = (listing: Listing) => (
+    <Link
+      key={listing.id}
+      to={getListingUrl(listing)}
+      className="min-w-[240px] md:min-w-0 bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-50 group hover:shadow-md transition-all outline-none focus:ring-2 focus:ring-[#e90b35]"
+    >
+      <div className="relative aspect-[2/1] w-full bg-gray-100">
+        {listing.photos?.[0] ? (
+          <img 
+             src={getImageUrl(listing.photos[0], 480)} 
+             srcSet={getImageSrcSet(listing.photos[0], CARD_IMAGE_WIDTHS)}
+             sizes={CARD_IMAGE_SIZES}
+             alt={listing.name} 
+             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+             loading="lazy"
+             width="480"
+             height="240"
+             decoding="async"
+             onError={(e) => {
+               const fallback = getUntransformedImageUrl(listing.photos[0]);
+               if (fallback && e.currentTarget.src !== fallback) {
+                 e.currentTarget.removeAttribute('srcset');
+                 e.currentTarget.src = fallback;
+               }
+             }}
+           />
+        ) : (
+          <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+            <span className="text-gray-600 text-xs font-medium">No Image</span>
+          </div>
+        )}
+        {listing.isFeatured && (
+          <div className="absolute top-3 left-3 bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest animate-pulse">Featured</div>
+        )}
+        {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
+          <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold">
+            <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" aria-hidden="true" />
+            <span>{Number(listing.averageRating).toFixed(1)}</span>
+            <span className="sr-only">out of 5, {listing.reviewCount} reviews</span>
+          </div>
+        )}
+      </div>
+      <div className="p-4">
+        <h3 className="font-bold leading-tight line-clamp-1">{listing.name}</h3>
+        <div className="text-gray-600 text-xs font-semibold mt-2 flex items-center justify-between flex-wrap gap-2">
+          <span className="flex items-center gap-2">
+            <MapPin className="w-3.5 h-3.5 text-[#e90b35]" />
+            <span>{listing.address ? listing.address.split(',')[0] : 'Ottawa, ON'}</span>
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+
+  const [popularListings, setPopularListings] = useState<Listing[]>([]);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/popular-listings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !Array.isArray(d?.listings)) return;
+        setPopularListings(d.listings.filter((l: any) => !isListingClosedOrDeleted(l)));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+
   useEffect(() => {
     setIsApp(isAppWrapper());
 
@@ -326,6 +396,18 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
+      {/* Popular this week (most viewed listings over the last 7 to 14 days) */}
+      {popularListings.length >= 4 && (
+        <section className="space-y-4 content-visibility-auto">
+          <div className="flex justify-between items-end">
+            <h2 className="text-xl md:text-2xl font-bold text-gray-900 leading-tight">Popular this week</h2>
+          </div>
+          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
+            {popularListings.slice(0, popularListings.length >= 8 ? 8 : 4).map((listing) => renderListingCard(listing))}
+          </div>
+        </section>
+      )}
+
       {/* Latest Listings */}
       <section className="space-y-4 content-visibility-auto">
         <div className="flex justify-between items-end">
@@ -351,57 +433,7 @@ export const Home: React.FC = () => {
             ))
           ) : featuredListings.length > 0 ? (
             featuredListings.map((listing, idx) => (
-              <Link
-                key={listing.id}
-                to={getListingUrl(listing)}
-                className="min-w-[240px] md:min-w-0 bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-50 group hover:shadow-md transition-all outline-none focus:ring-2 focus:ring-[#e90b35]"
-              >
-                <div className="relative aspect-[2/1] w-full bg-gray-100">
-                  {listing.photos?.[0] ? (
-                    <img 
-                       src={getImageUrl(listing.photos[0], 480)} 
-                       srcSet={getImageSrcSet(listing.photos[0], CARD_IMAGE_WIDTHS)}
-                       sizes={CARD_IMAGE_SIZES}
-                       alt={listing.name} 
-                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                       loading="lazy"
-                       width="480"
-                       height="240"
-                       decoding="async"
-                       onError={(e) => {
-                         const fallback = getUntransformedImageUrl(listing.photos[0]);
-                         if (fallback && e.currentTarget.src !== fallback) {
-                           e.currentTarget.removeAttribute('srcset');
-                           e.currentTarget.src = fallback;
-                         }
-                       }}
-                     />
-                  ) : (
-                    <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                      <span className="text-gray-600 text-xs font-medium">No Image</span>
-                    </div>
-                  )}
-                  {listing.isFeatured && (
-                    <div className="absolute top-3 left-3 bg-[#e90b35] text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest animate-pulse">Featured</div>
-                  )}
-                  {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
-                    <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold">
-                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" aria-hidden="true" />
-                      <span>{Number(listing.averageRating).toFixed(1)}</span>
-                      <span className="sr-only">out of 5, {listing.reviewCount} reviews</span>
-                    </div>
-                  )}
-                </div>
-                <div className="p-4">
-                  <h3 className="font-bold leading-tight line-clamp-1">{listing.name}</h3>
-                  <div className="text-gray-600 text-xs font-semibold mt-2 flex items-center justify-between flex-wrap gap-2">
-                    <span className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#e90b35]" />
-                      <span>{listing.address ? listing.address.split(',')[0] : 'Ottawa, ON'}</span>
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              renderListingCard(listing)
             ))
           ) : (
             <div className="w-full col-span-full bg-gray-50 border border-gray-100 rounded-3xl p-8 flex flex-col items-center justify-center text-center">

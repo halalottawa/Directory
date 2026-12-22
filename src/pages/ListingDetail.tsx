@@ -19,6 +19,8 @@ import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
 import { withListingUtm } from '../utils/outboundUrl';
+import { getApiUrl } from '../utils/platform';
+import { ListingActionRow, MobileActionBar, OpenStatusBadge, HoursTable, HalalStatusBox, getDirectionsUrl } from '../components/ListingActions';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -504,10 +506,28 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
     });
   };
 
+  // Count one view per listing per browser session (feeds "Popular this week")
+  useEffect(() => {
+    const slug = listing?.slug || listing?.id;
+    if (!slug || typeof window === 'undefined') return;
+    try {
+      const key = `ho_viewed_${slug}`;
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, '1');
+    } catch {
+      /* storage unavailable: still count */
+    }
+    fetch(getApiUrl('/api/listing-view'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug }),
+      keepalive: true,
+    }).catch(() => {});
+  }, [listing?.slug, listing?.id]);
+
   const openInMaps = () => {
     if (!listing?.address) return;
-    const cleanAddress = listing.address.replace(/(?:Unit|Apt|Suite|#|Room)\s*[A-Za-z0-9\-]+/gi, '').replace(/,\s*,/g, ',').replace(/^,\s*/, '').trim();
-    const url = `https://www.openstreetmap.org/search?query=${encodeURIComponent(cleanAddress)}`;
+    const url = getDirectionsUrl(listing);
     trackEvent('get_directions', listingEventParams(listing));
     window.open(url, '_blank');
   };
@@ -786,6 +806,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold leading-tight">{listing.name}</h1>
             </div>
+            {listing.openingHours && <OpenStatusBadge hours={listing.openingHours} className="mt-2" />}
             {Number(listing.reviewCount) > 0 && Number(listing.averageRating) > 0 && (
               <div className="flex items-center gap-4 mt-2 text-sm">
                 <div className="flex items-center gap-1">
@@ -805,105 +826,10 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         {renderBreadcrumbs('content')}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 mt-6">
           <div className="lg:col-span-7 flex flex-col h-full gap-8">
-        {/* Info Buttons */}
-        <div className="flex lg:hidden flex-wrap justify-center gap-8">
-          <button 
-            onClick={() => handleInfoClick(
-              'Address', 
-              `${listing.address}${listing.suburb && !listing.address.toLowerCase().includes(listing.suburb.toLowerCase()) ? ` (${listing.suburb})` : ''}`, 
-              <MapPin className="w-6 h-6" />,
-              'Open in Google Maps',
-              openInMaps
-            )}
-            className="flex flex-col items-center gap-2 group"
-          >
-            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-              <MapPin className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] font-bold text-gray-500 uppercase">Address</span>
-          </button>
-          
-          {(() => {
-            const validPhone = getDisplayPhone(listing.phoneNumber);
-            if (!validPhone) return null;
-            return (
-              <button 
-                onClick={() => handleInfoClick(
-                  'Phone', 
-                  validPhone.display, 
-                  <Phone className="w-6 h-6" />,
-                  'Call Now',
-                  () => {
-                    trackEvent('call_click', listingEventParams(listing));
-                    window.open(validPhone.telHref, '_self');
-                  }
-                )}
-                className="flex flex-col items-center gap-2 group"
-              >
-                <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-                  <Phone className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">Phone</span>
-              </button>
-            );
-          })()}
-
-          {listing.email && (
-            <button 
-              onClick={() => handleInfoClick(
-                'Email', 
-                listing.email!, 
-                <Mail className="w-6 h-6" />,
-                'Send Email',
-                () => window.open(`mailto:${listing.email}`, '_self')
-              )}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-                <Mail className="w-5 h-5" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Email</span>
-            </button>
-          )}
-
-          {listing.website && (
-            <button 
-              onClick={() => handleInfoClick(
-                'Website', 
-                listing.website!, 
-                <Globe className="w-5 h-5" />,
-                'Visit Website',
-                () => {
-                  trackEvent('website_click', listingEventParams(listing));
-                  window.open(withListingUtm(listing.website!, listing.slug || listing.id), '_blank');
-                }
-              )}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-                <Globe className="w-5 h-5" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Website</span>
-            </button>
-          )}
-
-          {listing.plan === 'premium' && (listing.menuUrl || listing.menuPdfUrl) && !listing.name.toLowerCase().includes('jamia islamia') && (
-            <button 
-              onClick={() => handleInfoClick(
-                'Menu', 
-                (listing.menuPdfUrl || listing.menuUrl)!, 
-                <FileText className="w-6 h-6" />,
-                'View Menu',
-                () => window.open((listing.menuPdfUrl || listing.menuUrl)!.startsWith('http') ? (listing.menuPdfUrl || listing.menuUrl)! : `https://${(listing.menuPdfUrl || listing.menuUrl)!}`, '_blank')
-              )}
-              className="flex flex-col items-center gap-2 group"
-            >
-              <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-[#e90b35] group-active:scale-95 transition-all">
-                <FileText className="w-5 h-5" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Menu</span>
-            </button>
-          )}
+        {/* Action buttons + halal status */}
+        <div className="space-y-4">
+          <ListingActionRow listing={listing} />
+          <HalalStatusBox listing={listing} />
         </div>
 
         {listing.plan === 'premium' && ((listing.socialMedia && Object.values(listing.socialMedia).some(val => val)) || (listing.socialMediaLinks && listing.socialMediaLinks.length > 0)) && (
@@ -1157,20 +1083,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
               <div id="additional-info-section" className="lg:hidden space-y-4 pt-4 border-t border-gray-50">
                 <h2 className="text-xl font-bold">Hours</h2>
                 <div className="bg-gray-50 p-6 rounded-3xl">
-                  <div className="grid grid-cols-1 gap-3">
-                    {listing.openingHours.split(', ').map((hour, index) => {
-                      const parts = hour.split(': ');
-                      if (parts.length < 2) return <div key={index} className="text-sm text-gray-700">{hour}</div>;
-                      const [day, time] = parts;
-                      const isClosed = time.toLowerCase().includes('closed');
-                      return (
-                        <div key={index} className="flex justify-between items-center py-2 border-b border-gray-200/50 last:border-0">
-                          <span className="text-[13px] font-semibold text-gray-900">{day}</span>
-                          <span className={`text-[13px] font-semibold ${isClosed ? 'text-red-500' : 'text-gray-900'}`}>{time}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <HoursTable hours={listing.openingHours} />
                 </div>
               </div>
             )}
@@ -1387,20 +1300,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                 <h2 className="text-xl font-bold">
                   Hours
                 </h2>
-                <div className="space-y-3">
-                  {listing.openingHours.split(', ').map((hour, index) => {
-                    const parts = hour.split(': ');
-                    if (parts.length < 2) return <div key={index} className="text-sm text-gray-700">{hour}</div>;
-                    const [day, time] = parts;
-                    const isClosed = time.toLowerCase().includes('closed');
-                    return (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
-                        <span className="text-[13px] font-semibold text-gray-900">{day}</span>
-                        <span className={`text-[13px] font-semibold ${isClosed ? 'text-red-500' : 'text-gray-900'}`}>{time}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <HoursTable hours={listing.openingHours} />
               </div>
             )}
 
@@ -1507,10 +1407,12 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
               <div className="p-5 flex flex-col flex-1">
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="font-bold text-lg leading-tight group-hover:text-[#e90b35] transition-colors line-clamp-1">{related.name}</h3>
-                  <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-lg shrink-0">
-                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                    <span className="text-sm font-bold">{related.averageRating}</span>
-                  </div>
+                  {Number(related.reviewCount) > 0 && Number(related.averageRating) > 0 && (
+                    <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-lg shrink-0">
+                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                      <span className="text-sm font-bold">{Number(related.averageRating).toFixed(1)}</span>
+                    </div>
+                  )}
                 </div>
                 <p className="text-gray-500 text-sm flex items-center gap-2 mb-3">
                   <MapPin className="w-4 h-4 text-[#e90b35]" />
@@ -1527,6 +1429,8 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         </div>
       </div>
     )}
+    <MobileActionBar listing={listing} />
+    <div className="h-20 lg:hidden" aria-hidden="true" />
     </>
   );
 };
