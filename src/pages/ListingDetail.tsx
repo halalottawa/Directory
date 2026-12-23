@@ -21,6 +21,7 @@ import { trackEvent, listingEventParams } from '../utils/analytics';
 import { withListingUtm } from '../utils/outboundUrl';
 import { getApiUrl } from '../utils/platform';
 import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
+import { PrayerTimesEmbed } from '../components/PrayerTimesEmbed';
 
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
@@ -1184,6 +1185,8 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
                 </div>
               </div>
             )}
+
+            <PrayerTimesEmbed url={listing.prayerTimesUrl} name={listing.name} />
           </section>
 
           {/* Reviews */}
