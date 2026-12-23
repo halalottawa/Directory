@@ -35,8 +35,7 @@ export function PrayerTimesEmbed({ url, name }: { url?: string; name: string }) 
           src={src}
           title={`${name} prayer times`}
           loading="lazy"
-          className="block w-full border-0"
-          style={{ aspectRatio: '16 / 10', minHeight: 220 }}
+          className="block w-full border-0 aspect-[7/4] sm:aspect-[21/10]"
           sandbox="allow-scripts allow-same-origin allow-popups"
           referrerPolicy="no-referrer-when-downgrade"
         />
