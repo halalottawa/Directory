@@ -46,6 +46,8 @@ export interface Listing {
   halalCertifier?: string;
   /** ISO date of the last halal status check. */
   halalCheckedAt?: string;
+  /** Mosques: URL of the mosque's own prayer-times widget (Mawaqit). */
+  prayerTimesUrl?: string;
   openingHours: string;
   description: string;
   category: ListingCategory[];
