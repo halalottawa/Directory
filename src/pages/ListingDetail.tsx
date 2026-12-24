@@ -23,6 +23,7 @@ import { getApiUrl } from '../utils/platform';
 import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
 import { PrayerTimesEmbed } from '../components/PrayerTimesEmbed';
 
+import { getCategoryDisplayName } from '../utils/categoryLabels';
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
 );
@@ -672,7 +673,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         {mainCategory && (
           <>
             <ChevronRight className="w-3.5 h-3.5 text-gray-300 shrink-0" />
-            <Link to={`/${normalizeCategoryToSlug(mainCategory)}`} className="hover:text-[#e90b35] transition-colors">{mainCategory}</Link>
+            <Link to={`/${normalizeCategoryToSlug(mainCategory)}`} className="hover:text-[#e90b35] transition-colors">{getCategoryDisplayName(mainCategory)}</Link>
           </>
         )}
         <ChevronRight className="w-3.5 h-3.5 text-gray-300 shrink-0" />

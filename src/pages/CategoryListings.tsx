@@ -19,6 +19,7 @@ import { getNeighborhoodFromAddress, RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } f
 import { getCategoryPageMeta } from '../utils/categoryMeta';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from '../utils/categoryPageContent';
 import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
+import { getCategoryDisplayName } from '../utils/categoryLabels';
 import {
   getSSREmbeddedForPath,
   getSSREmbeddedMatchingListings,
@@ -881,11 +882,11 @@ export const CategoryListings: React.FC = () => {
         {isRestaurantSub && (
           <>
             <ChevronLeft className="w-3.5 h-3.5 rotate-180 text-gray-400" />
-            <Link to="/restaurants" className="hover:text-[#e90b35] transition-colors">Restaurants</Link>
+            <Link to="/restaurants" className="hover:text-[#e90b35] transition-colors">Halal Restaurants</Link>
           </>
         )}
         <ChevronLeft className="w-3.5 h-3.5 rotate-180 text-gray-400" />
-        <span className="font-semibold text-gray-900" aria-current="page">{formattedCategory}</span>
+        <span className="font-semibold text-gray-900" aria-current="page">{getCategoryDisplayName(formattedCategory)}</span>
       </nav>
 
       <div className="flex justify-between items-center">
