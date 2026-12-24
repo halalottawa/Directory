@@ -238,6 +238,7 @@ export function renderHomeSSRHtml(data: {
   jobs?: any[];
   settings?: { heroImageUrl?: string; logoUrl?: string };
   totalCount?: number;
+  categoryCounts?: Record<string, number>;
 }): string {
   const listings = data.listings || [];
   const news = data.news || [];
@@ -318,6 +319,7 @@ export function renderHomeSSRHtml(data: {
           ${cat.svg}
         </div>
         <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span>
+        ${typeof data.categoryCounts?.[cat.slug] === 'number' ? `<span class="text-[11px] text-gray-400 leading-tight">${data.categoryCounts[cat.slug]} ${data.categoryCounts[cat.slug] === 1 ? 'listing' : 'listings'}</span>` : ''}
       </a>
     </div>
   `).join('\n');
