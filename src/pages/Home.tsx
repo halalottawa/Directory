@@ -215,8 +215,15 @@ export const Home: React.FC = () => {
     setIsApp(isAppWrapper());
 
     // When initial SSR data is embedded in window.__INITIAL_DATA__, make no data request on first load
+    // (only refresh the category tile counts, since the homepage HTML is prerendered at deploy time).
     if (initialSSRGuardRef.current) {
       initialSSRGuardRef.current = false;
+      fetch('/api/home')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.categoryCounts && typeof d.categoryCounts === 'object') setCategoryCounts(d.categoryCounts);
+        })
+        .catch(() => {});
       return;
     }
 
