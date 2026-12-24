@@ -138,6 +138,7 @@ export const Home: React.FC = () => {
   );
   const [heroImageUrl, setHeroImageUrl] = useState<string>(initData?.settings?.heroImageUrl || '');
   const [placeCount, setPlaceCount] = useState<number | null>(typeof initData?.totalCount === 'number' ? initData.totalCount : null);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(initData?.categoryCounts || {});
   const navigate = useNavigate();
 
   const renderListingCard = (listing: Listing) => (
@@ -236,6 +237,7 @@ export const Home: React.FC = () => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (typeof data.totalCount === 'number') setPlaceCount(data.totalCount);
+        if (data.categoryCounts && typeof data.categoryCounts === 'object') setCategoryCounts(data.categoryCounts);
 
         const parseTime = (val: any): number => {
           if (!val) return 0;
@@ -381,6 +383,11 @@ export const Home: React.FC = () => {
                         <CategoryIcon category={cat as any} className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">{HOME_TILE_LABELS[cat] || cat}</span>
+                      {typeof categoryCounts[normalizeCategoryToSlug(cat)] === 'number' && (
+                        <span className="text-[11px] text-gray-400 leading-tight">
+                          {categoryCounts[normalizeCategoryToSlug(cat)]} {categoryCounts[normalizeCategoryToSlug(cat)] === 1 ? 'listing' : 'listings'}
+                        </span>
+                      )}
                     </Link>
                   </div>
                 ))}
