@@ -5054,7 +5054,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         ? parseInt(rawPageQueryValue, 10)
         : 1;
     // /listings?page=N repeats listings already reachable through the category pages,
-    // so its deeper pages are kept out of the index (noindex, follow) and canonicalize to /listings.
+    // so its deeper pages are kept out of the index (noindex, follow). Each keeps a self-referencing
+    // canonical, as Google's pagination guidance asks (never canonicalize page N to page 1).
     const isAllListingsPaginatedPage =
       !isNotFound && cleanUrlPath.toLowerCase() === '/listings' && paginatedPageNumber >= 2;
     const isIndexablePaginatedPage =
@@ -5126,7 +5127,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
 
     const canonicalUrl = getPaginatedCanonicalUrl(
       canonicalPath,
-      isIndexablePaginatedPage ? paginatedPageNumber : undefined,
+      isIndexablePaginatedPage || isAllListingsPaginatedPage ? paginatedPageNumber : undefined,
     );
 
     let extraTags = `
