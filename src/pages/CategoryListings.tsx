@@ -996,7 +996,7 @@ export const CategoryListings: React.FC = () => {
         {/* Categories Bar */}
         <div className="flex md:flex-wrap gap-2 overflow-x-auto pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
           <Link
-            to="/listings"
+            to="/"
             className="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all bg-white text-gray-500 border border-gray-100 hover:bg-gray-50"
           >
             All
