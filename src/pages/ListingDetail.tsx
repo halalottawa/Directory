@@ -24,6 +24,9 @@ import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '
 import { PrayerTimesEmbed } from '../components/PrayerTimesEmbed';
 
 import { getCategoryDisplayName } from '../utils/categoryLabels';
+
+// Claim button temporarily hidden; set to true to bring it back.
+const SHOW_CLAIM_BUTTON = false;
 const LazyOpenStreetMap = React.lazy(() =>
   import('../components/OpenStreetMap').then((m) => ({ default: m.OpenStreetMap }))
 );
@@ -741,7 +744,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             </>
           )}
           
-          {user?.uid !== listing.submittedBy && (
+          {SHOW_CLAIM_BUTTON && user?.uid !== listing.submittedBy && (
             <button 
               onClick={onClaim}
               className="flex items-center gap-2 px-5 py-2.5 bg-white/95 backdrop-blur-md rounded-2xl text-xs font-bold text-gray-800 shadow-xl shadow-black/10 hover:bg-white active:scale-95 transition-all border border-white/20 group"
