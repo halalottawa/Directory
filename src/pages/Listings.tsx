@@ -396,6 +396,7 @@ export const Listings: React.FC = () => {
         description="The full Halal Ottawa directory in one list: every mosque, halal grocery store, butcher, Islamic school, organization and restaurant we list in Ottawa and Gatineau." 
         disableSuffix={true}
         canonicalUrl={getCanonicalUrl("/listings")} 
+        canonicalPage={currentPage > 1 && !searchQuery.trim() && activeCategories.includes('All') ? currentPage : undefined}
         noindex={shouldNoindex}
         robots={isEmptyState ? "noindex, nofollow" : shouldNoindex ? "noindex, follow" : "index, follow"}
         structuredData={!shouldNoindex ? buildCategoryStructuredData({
