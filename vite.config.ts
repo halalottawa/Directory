@@ -76,7 +76,8 @@ function inlineCssPlugin(): Plugin {
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    plugins: [react(), tailwindcss(), inlineCssPlugin(), bundleAnalyzerPlugin()],
+    // CSS ships as a cached external file (inlining it added ~100 KB to every HTML page).
+    plugins: [react(), tailwindcss(), bundleAnalyzerPlugin()],
     resolve: {
       alias: [
         { find: '@', replacement: path.resolve(__dirname, '.') },
