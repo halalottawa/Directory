@@ -412,13 +412,6 @@ export const Home: React.FC = () => {
       <section className="space-y-4 content-visibility-auto">
         <div className="flex justify-between items-end">
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 leading-tight">Latest Listings</h2>
-          <Link 
-            to="/listings" 
-            className="text-gray-500 hover:text-[#e90b35] text-sm md:text-base font-medium transition-colors hover:underline cursor-pointer shrink-0"
-            aria-label="View all latest listings"
-          >
-            View all
-          </Link>
         </div>
         <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
           {loading ? (
