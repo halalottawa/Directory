@@ -188,8 +188,13 @@ ${innerHtml}
             <div class="space-y-6">
               <h3 class="text-white font-bold text-lg tracking-tight m-0">Browse</h3>
               <ul class="space-y-4 list-none p-0 m-0">
-                <li><a href="/listings" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">All Listings</a></li>
-                <li><a href="/news" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Community News</a></li>
+                <li><a href="/restaurants" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Restaurants</a></li>
+                <li><a href="/butchers" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Butchers</a></li>
+                <li><a href="/grocery" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Grocery</a></li>
+                <li><a href="/clothing" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Islamic Clothing</a></li>
+                <li><a href="/schools" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Islamic Schools</a></li>
+                <li><a href="/mosques" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Mosques</a></li>
+                <li><a href="/organizations" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Organizations</a></li>
               </ul>
             </div>
             <div class="space-y-6">
@@ -552,9 +557,6 @@ export function renderHomeSSRHtml(data: {
             <section class="space-y-4 content-visibility-auto">
               <div class="flex justify-between items-end">
                 <h2 class="text-xl md:text-2xl font-bold text-gray-900 leading-tight m-0">Latest Listings</h2>
-                <a href="/listings" aria-label="View all latest listings" class="text-gray-500 hover:text-[#e90b35] text-sm md:text-base font-medium transition-colors hover:underline cursor-pointer shrink-0 text-decoration-none">
-                  View all
-                </a>
               </div>
               <div class="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
                 ${listingCardsHtml}
@@ -610,8 +612,13 @@ ${faqItemsHtml}
             <div class="space-y-6">
               <h3 class="text-white font-bold text-lg tracking-tight m-0">Browse</h3>
               <ul class="space-y-4 list-none p-0 m-0">
-                <li><a href="/listings" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">All Listings</a></li>
-                <li><a href="/news" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Community News</a></li>
+                <li><a href="/restaurants" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Restaurants</a></li>
+                <li><a href="/butchers" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Butchers</a></li>
+                <li><a href="/grocery" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Halal Grocery</a></li>
+                <li><a href="/clothing" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Islamic Clothing</a></li>
+                <li><a href="/schools" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Islamic Schools</a></li>
+                <li><a href="/mosques" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Mosques</a></li>
+                <li><a href="/organizations" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Organizations</a></li>
               </ul>
             </div>
             <div class="space-y-6">
@@ -880,7 +887,7 @@ export function renderCategorySSRHtml(options: {
         </div>
 
         <div class="flex md:flex-wrap gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-          <a href="/listings" class="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all text-decoration-none ${cleanUrlPath === '/listings' ? 'bg-[#e90b35] text-white shadow-md shadow-red-100' : 'bg-white text-gray-500 border border-gray-100 hover:bg-gray-50'}">All</a>
+          <a href="/" class="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all text-decoration-none bg-white text-gray-500 border border-gray-100 hover:bg-gray-50">All</a>
           ${categoryPillsHtml}
         </div>
       </div>
@@ -1964,9 +1971,6 @@ export function renderNotFoundSSRHtml(statusCode: 404 | 410 = 404, customTitle?:
         <div class="pt-4 flex flex-col sm:flex-row gap-3 justify-center w-full max-w-md mx-auto">
           <a href="/" class="flex-1 inline-flex items-center justify-center px-6 py-3.5 bg-[#e90b35] text-white font-bold rounded-2xl shadow-lg shadow-red-200 hover:bg-[#d00a2f] active:scale-95 transition-all text-decoration-none">
             Go Home
-          </a>
-          <a href="/listings" class="flex-1 inline-flex items-center justify-center px-6 py-3.5 border border-gray-200 rounded-2xl text-gray-700 bg-white hover:bg-gray-50 font-bold transition-all active:scale-95 text-decoration-none">
-            Browse All Listings
           </a>
         </div>
 
