@@ -4584,6 +4584,14 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             }
           }
         } else if (p0 === 'listings') {
+          // /listings is kept only as the site search results page (noindex via the search query).
+          // Without a search term it permanently redirects to the homepage.
+          const listingsSearchTerm = [req?.query?.search, req?.query?.q]
+            .map((v) => (typeof v === 'string' ? v.trim() : ''))
+            .find(Boolean);
+          if (!listingsSearchTerm) {
+            return { html: '', isNotFound: false, redirectUrl: '/' };
+          }
           const catMeta = getCategoryPageMeta('/listings');
           title = catMeta.title;
           description = catMeta.description;
