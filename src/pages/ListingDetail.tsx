@@ -1094,7 +1094,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
           {/* Details */}
           <section className="space-y-6">
             <div className="space-y-4">
-              <h2 className="text-xl font-bold">About</h2>
+              <h2 className="text-xl font-bold">About {listing.name}</h2>
               {(() => {
                 const paragraphs = listing.description ? listing.description.split(/\r?\n\s*\r?\n/) : [];
                 const numParagraphs = paragraphs.length;
@@ -1192,7 +1192,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
           {/* Reviews */}
           <section className="flex flex-col flex-1 space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-xl font-bold">Reviews</h2>
+              <h2 className="text-xl font-bold">{Number(listing.reviewCount) > 0 ? `${listing.name} Reviews` : 'Reviews'}</h2>
               <button 
                 onClick={() => document.getElementById('review-form')?.scrollIntoView({ behavior: 'smooth' })}
                 className="text-[#e90b35] text-sm font-bold"
