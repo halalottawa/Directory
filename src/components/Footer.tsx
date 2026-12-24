@@ -92,8 +92,13 @@ export const Footer: React.FC = () => {
           <div className="space-y-6">
             <h3 className="text-white font-bold text-lg tracking-tight">Browse</h3>
             <ul className="space-y-4">
-              <li><Link to="/listings" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">All Listings</Link></li>
-              <li><Link to="/news" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Community News</Link></li>
+              <li><Link to="/restaurants" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Halal Restaurants</Link></li>
+              <li><Link to="/butchers" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Halal Butchers</Link></li>
+              <li><Link to="/grocery" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Halal Grocery</Link></li>
+              <li><Link to="/clothing" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Islamic Clothing</Link></li>
+              <li><Link to="/schools" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Islamic Schools</Link></li>
+              <li><Link to="/mosques" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Mosques</Link></li>
+              <li><Link to="/organizations" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Organizations</Link></li>
             </ul>
             <div className="pt-2">
               <GooglePreferredSourceBadge variant="footer" theme="dark" />
