@@ -5053,8 +5053,12 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       isCategoryLikeRoute && requestQueryKeys.length === 1 && /^\d+$/.test(rawPageQueryValue)
         ? parseInt(rawPageQueryValue, 10)
         : 1;
+    // /listings?page=N repeats listings already reachable through the category pages,
+    // so its deeper pages are kept out of the index (noindex, follow) and canonicalize to /listings.
+    const isAllListingsPaginatedPage =
+      !isNotFound && cleanUrlPath.toLowerCase() === '/listings' && paginatedPageNumber >= 2;
     const isIndexablePaginatedPage =
-      !isNotFound && paginatedPageNumber >= 2 && paginatedPageNumber <= categoryTotalPagesForPaging;
+      !isNotFound && !isAllListingsPaginatedPage && paginatedPageNumber >= 2 && paginatedPageNumber <= categoryTotalPagesForPaging;
     if (isIndexablePaginatedPage) {
       title = title.endsWith(' | Halal Ottawa')
         ? `${title.slice(0, -' | Halal Ottawa'.length)} – Page ${paginatedPageNumber} | Halal Ottawa`
@@ -5252,7 +5256,25 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       }
       
       if (initialData && !isNotFound) {
-        extraTags += `\n    <script>window.__INITIAL_ROUTE_TYPE__ = ${JSON.stringify(routeType)}; window.__INITIAL_DATA__ = ${JSON.stringify(initialData).replace(/</g, '\\u003c')};</script>`;
+        // List pages only need card fields on the client: drop detail-only fields and shorten
+        // descriptions so the embedded data stays small (search and later pages fetch full data).
+        const LIST_DETAIL_ONLY_FIELDS = ['openingHours', 'menuItems', 'menuPdfUrl', 'email', 'phoneNumber', 'website', 'socialMediaLinks'];
+        const embeddedInitialData =
+          (routeType === 'category' || routeType === 'location') && Array.isArray(initialData.listings)
+            ? {
+                ...initialData,
+                listings: initialData.listings.map((listing: any) => {
+                  if (!listing || typeof listing !== 'object') return listing;
+                  const slim: any = { ...listing };
+                  for (const field of LIST_DETAIL_ONLY_FIELDS) delete slim[field];
+                  if (typeof slim.description === 'string' && slim.description.length > 200) {
+                    slim.description = slim.description.slice(0, 200);
+                  }
+                  return slim;
+                }),
+              }
+            : initialData;
+        extraTags += `\n    <script>window.__INITIAL_ROUTE_TYPE__ = ${JSON.stringify(routeType)}; window.__INITIAL_DATA__ = ${JSON.stringify(embeddedInitialData).replace(/</g, '\\u003c')};</script>`;
       }
 
       let ssrBodyHtml = '';
@@ -5357,7 +5379,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       let robotsDirective = 'index, follow';
       if (isNotFound || isGone || isPrivateOrActionRoute || isUnapprovedContent) {
         robotsDirective = 'noindex, nofollow';
-      } else if (isAuthFollowRoute || isThinCategoryOrLocation || hasFilterOrSessionQuery) {
+      } else if (isAuthFollowRoute || isThinCategoryOrLocation || hasFilterOrSessionQuery || isAllListingsPaginatedPage) {
         robotsDirective = 'noindex, follow';
       }
 
