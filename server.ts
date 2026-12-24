@@ -339,9 +339,21 @@ async function getCachedHomeData(): Promise<any> {
       createdAt: d.createdAt || null,
     }));
 
+  // Listing count per main category, shown on the homepage category tiles.
+  const openListings = allListings.filter((d: any) => !isListingClosedOrDeleted(d));
+  const categoryCounts: Record<string, number> = {};
+  for (const name of ['Restaurants', 'Mosques', 'Organizations', 'Grocery', 'Clothing', 'Schools', 'Butchers']) {
+    const target = name.toLowerCase();
+    categoryCounts[target] = openListings.filter((d: any) => {
+      const cats = Array.isArray(d.category) ? d.category : [d.category];
+      return cats.some((c: any) => String(c || '').toLowerCase().trim() === target);
+    }).length;
+  }
+
   cachedHomePayload = {
     listings: listingsData,
-    totalCount: allListings.filter((d: any) => !isListingClosedOrDeleted(d)).length,
+    totalCount: openListings.length,
+    categoryCounts,
     news: newsData,
     settings: settingsData || { logoUrl: DEFAULT_LOGO_URL },
     timestamp: now,
