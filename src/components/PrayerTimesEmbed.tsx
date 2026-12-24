@@ -29,7 +29,7 @@ export function PrayerTimesEmbed({ url, name }: { url?: string; name: string }) 
 
   return (
     <section id="prayer-times" className="space-y-4 pt-4 border-t border-gray-50">
-      <h2 className="text-xl font-bold">Prayer times</h2>
+      <h2 className="text-xl font-bold">{name} Prayer Times</h2>
       <div className="rounded-3xl overflow-hidden border border-gray-100 bg-gray-900">
         <iframe
           src={src}
