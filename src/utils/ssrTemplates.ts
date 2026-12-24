@@ -35,6 +35,7 @@ import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle 
 import { getDisplayPhone, getListingUrl } from './url';
 import { withListingUtm } from './outboundUrl';
 
+import { getCategoryDisplayName } from './categoryLabels';
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
   return String(str)
@@ -849,14 +850,14 @@ export function renderCategorySSRHtml(options: {
     ? `<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs md:text-sm text-gray-500">
         <a href="/" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Home</a>
         <span class="text-gray-400">›</span>
-        <a href="/restaurants" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Restaurants</a>
+        <a href="/restaurants" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Halal Restaurants</a>
         <span class="text-gray-400">›</span>
-        <span class="font-semibold text-gray-900" aria-current="page">${escapeHtmlText(formattedCategory)}</span>
+        <span class="font-semibold text-gray-900" aria-current="page">${escapeHtmlText(getCategoryDisplayName(formattedCategory))}</span>
       </nav>`
     : `<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs md:text-sm text-gray-500">
         <a href="/" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Home</a>
         <span class="text-gray-400">›</span>
-        <span class="font-semibold text-gray-900" aria-current="page">${escapeHtmlText(formattedCategory)}</span>
+        <span class="font-semibold text-gray-900" aria-current="page">${escapeHtmlText(getCategoryDisplayName(formattedCategory))}</span>
       </nav>`;
 
   return renderSSRLayoutShell(`
@@ -1006,7 +1007,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-gray-500 font-medium overflow-x-auto whitespace-nowrap">
             <a href="/" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Home</a>
             <span class="text-gray-300">›</span>
-            <a href="/${catSlug}" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">${escapeHtmlText(mainCategory)}</a>
+            <a href="/${catSlug}" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">${escapeHtmlText(getCategoryDisplayName(mainCategory))}</a>
             <span class="text-gray-300">›</span>
             <span class="text-gray-900 truncate max-w-[260px] font-semibold" aria-current="page">${escapeHtmlText(listing.name)}</span>
           </nav>

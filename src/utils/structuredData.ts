@@ -9,6 +9,7 @@ import {
 import { getExcerpt, getPlainText } from './textUtils';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 
+import { getCategoryDisplayName } from './categoryLabels';
 export const WEBSITE_SCHEMA_ID = 'https://www.halalottawa.ca/#website';
 export const ORGANIZATION_SCHEMA_ID = 'https://www.halalottawa.ca/#organization';
 export const LOGO_SCHEMA_ID = 'https://www.halalottawa.ca/#logo';
@@ -614,20 +615,20 @@ export function buildCategoryStructuredData(options: {
     breadcrumbItems.push({
       '@type': 'ListItem',
       position: 2,
-      name: 'Restaurants',
+      name: 'Halal Restaurants',
       item: getCanonicalUrl('/restaurants'),
     });
     breadcrumbItems.push({
       '@type': 'ListItem',
       position: 3,
-      name: categoryLabel,
+      name: getCategoryDisplayName(categoryLabel),
       item: canonicalUrl,
     });
   } else {
     breadcrumbItems.push({
       '@type': 'ListItem',
       position: 2,
-      name: categoryLabel,
+      name: getCategoryDisplayName(categoryLabel),
       item: canonicalUrl,
     });
   }
@@ -904,7 +905,7 @@ export function buildListingStructuredData(
       {
         '@type': 'ListItem',
         position: 2,
-        name: primaryCategory,
+        name: getCategoryDisplayName(primaryCategory),
         item: canonicalCategoryUrl,
       },
       {
