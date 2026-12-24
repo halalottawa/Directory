@@ -463,11 +463,22 @@ async function prerender() {
         createdAt: item.createdAt || null,
       }));
 
+      // Listing count per main category, shown on the homepage category tiles.
+      const homeCategoryCounts: Record<string, number> = {};
+      for (const name of ['Restaurants', 'Mosques', 'Organizations', 'Grocery', 'Clothing', 'Schools', 'Butchers']) {
+        const target = name.toLowerCase();
+        homeCategoryCounts[target] = rawListings.filter((d: any) => {
+          const cats = Array.isArray(d.category) ? d.category : [d.category];
+          return cats.some((c: any) => String(c || '').toLowerCase().trim() === target);
+        }).length;
+      }
+
       const homePage = pagesToPrerender.find((p) => p.urlPath === '/');
       if (homePage) {
         homePage.initialData = {
           listings: listingsData,
           totalCount: rawListings.length,
+          categoryCounts: homeCategoryCounts,
           news: homeNewsData,
           settings: settingsData,
           timestamp: Date.now(),
