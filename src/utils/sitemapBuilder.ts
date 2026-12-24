@@ -316,15 +316,7 @@ export function buildMainSitemapXml(
     sortGroup: 0,
   });
 
-  // 2. Directory Hub (/listings), News Hub & Author Page
-  if (approvedListings.length >= MIN_INDEXABLE_CATEGORY_LISTINGS) {
-    upsertEntry({
-      loc: `${CANONICAL_BASE_URL}/listings`,
-      lastmodDate: getLatestDate(allListingDates),
-      sortGroup: 1,
-    });
-  }
-
+  // 2. News Hub & Author Page (/listings is only a search results page and is not listed)
   if (approvedNews.length > 0) {
     upsertEntry({
       loc: `${CANONICAL_BASE_URL}/news`,
