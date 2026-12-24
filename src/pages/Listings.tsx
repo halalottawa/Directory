@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom';
+import { Link, Navigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
 import { MapPin, Star, Filter, Plus, Search, ChevronLeft, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Listing } from '../types';
@@ -388,6 +388,11 @@ export const Listings: React.FC = () => {
   const isEmptyState = fetchStatus === 'success' && totalCount === 0;
   const shouldNoindex = hasActiveSearchOrFilter || isEmptyState;
   const pageContent = getCategoryPageContent('/listings');
+
+  // /listings is only kept as the search results page; without a search term it goes home.
+  if (!(searchParams.get('search') || '').trim() && !(searchParams.get('q') || '').trim()) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="p-4 md:p-8 space-y-6 md:space-y-8 animate-in fade-in duration-500 max-w-7xl xl:max-w-[1400px] mx-auto">
