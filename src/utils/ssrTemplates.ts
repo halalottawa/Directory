@@ -1072,7 +1072,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
               <!-- About Section -->
               <section class="space-y-6">
                 <div class="space-y-4">
-                  <h2 class="text-xl font-bold m-0 text-gray-900">About</h2>
+                  <h2 class="text-xl font-bold m-0 text-gray-900">About ${escapeHtmlText(listing.name)}</h2>
                   ${aboutWithAdsHtml}
                 </div>
               </section>
@@ -1099,7 +1099,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
               <section class="space-y-6 pt-6 border-t border-gray-100">
                 <div class="flex justify-between items-center">
                   <div>
-                    <h2 class="text-xl font-bold m-0 text-gray-900">Reviews</h2>
+                    <h2 class="text-xl font-bold m-0 text-gray-900">${reviewCount > 0 ? `${escapeHtmlText(listing.name)} Reviews` : 'Reviews'}</h2>
                     ${reviewCount > 0 && Number(listing.averageRating) > 0 ? `
                     <div class="flex items-center gap-2 mt-1">
                       <span class="text-yellow-400 font-bold text-lg">★</span>
