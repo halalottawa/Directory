@@ -540,7 +540,12 @@ export function buildHomeStructuredData(
         },
       },
     },
-    sameAs: ['https://www.facebook.com/halalottawa.ca/', 'https://www.instagram.com/halalottawa.ca/'],
+    sameAs: [
+      'https://www.facebook.com/halalottawa.ca/',
+      'https://www.instagram.com/halalottawa.ca/',
+      'https://www.linkedin.com/company/halalottawa/',
+      'https://www.tiktok.com/@halalottawa.ca',
+    ],
   };
 
   const webPageSchema: Record<string, any> = {
