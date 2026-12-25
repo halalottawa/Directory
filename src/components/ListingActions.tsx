@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Navigation, Phone, Globe, Share2, FileText, ShieldCheck, Flag } from 'lucide-react';
+import { Navigation, Phone, Globe, Share2, FileText, ShieldCheck, Flag, Check } from 'lucide-react';
 import { Listing } from '../types';
 import { getDisplayPhone, getListingUrl } from '../utils/url';
 import { getOpenStatus, parseOpeningHours, getOttawaNow, DAY_NAMES, OpenStatus } from '../utils/openingHours';
@@ -264,6 +264,32 @@ function formatDate(value?: string | null): string {
   if (isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Toronto' });
 }
+
+/** Halal badges: the certifying body (only when officially certified) and the slaughter method (only when confirmed). */
+export const HalalBadges: React.FC<{ listing: Listing }> = ({ listing }) => {
+  const cats = (Array.isArray(listing.category) ? listing.category : [listing.category]).map((c) => String(c || '').toLowerCase());
+  if (!cats.some((c) => HALAL_CATEGORIES.includes(c))) return null;
+  const certifier = listing.halalSource === 'certified' ? (listing.halalCertifier || '').trim() : '';
+  const slaughter = listing.halalSlaughter === 'hand' ? 'Hand-slaughtered' : listing.halalSlaughter === 'machine' ? 'Machine-slaughtered' : '';
+  if (!certifier && !slaughter) return null;
+  const chip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold leading-none';
+  return (
+    <div className="flex flex-wrap gap-2" aria-label="Halal details">
+      {certifier && (
+        <span className={chip}>
+          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+          Halal certified by {certifier}
+        </span>
+      )}
+      {slaughter && (
+        <span className={chip}>
+          <Check className="w-4 h-4" aria-hidden="true" />
+          {slaughter}
+        </span>
+      )}
+    </div>
+  );
+};
 
 /** How the listing's halal status is known: certifier, owner statement or team check, plus the date. */
 export const HalalStatusBox: React.FC<{ listing: Listing }> = ({ listing }) => {
