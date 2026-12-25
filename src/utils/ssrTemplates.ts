@@ -183,7 +183,7 @@ ${innerHtml}
                 <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-10 w-auto brightness-0 invert" loading="lazy" width="160" height="40" decoding="async" />
               </a>
               <p class="text-gray-400 text-sm leading-relaxed max-w-sm m-0">
-                Supporting the Ottawa Muslim community by connecting people with halal-certified businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
+                Supporting the Ottawa Muslim community by connecting people with halal businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
               </p>
             </div>
             <div class="space-y-6">
@@ -605,7 +605,7 @@ ${faqItemsHtml}
                 <img src="${escapeHtmlAttr(logoUrl)}" alt="Halal Ottawa" class="h-10 w-auto brightness-0 invert" loading="lazy" width="160" height="40" decoding="async" />
               </a>
               <p class="text-gray-400 text-sm leading-relaxed max-w-sm m-0">
-                Supporting the Ottawa Muslim community by connecting people with halal-certified businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
+                Supporting the Ottawa Muslim community by connecting people with halal businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
               </p>
               <div class="flex justify-start">
                 <a href="https://www.google.com/preferences/source?q=halalottawa.ca" target="_blank" rel="noopener noreferrer" title="Add Halal Ottawa as preferred source on Google" class="w-[200px] inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-all duration-200 group select-none">
@@ -1458,10 +1458,10 @@ export function renderFAQSSRHtml(): string {
   const faqs = [
     {
       question: "What is Halal Ottawa?",
-      answer: "Halal Ottawa is a community directory that helps residents and visitors find fully halal restaurants, grocery stores and butchers, as well as mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau."
+      answer: "Halal Ottawa is a community directory that helps residents and visitors find halal restaurants, grocery stores and butchers, as well as mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau."
     },
     {
-      question: "What does fully halal mean on Halal Ottawa?",
+      question: "What does halal mean on Halal Ottawa?",
       answer: "Every restaurant, bakery, butcher and food business on Halal Ottawa serves only halal meat, has no pork on the menu and serves no alcohol. Places that only offer a few halal options are not listed."
     },
     {
