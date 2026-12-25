@@ -55,6 +55,7 @@ const CookieCheckRedirect: React.FC = () => {
 
 // Direct load for main landing page to eliminate render delay
 import { Home } from './pages/Home';
+import { ABOUT_PAGE, CONTACT_PAGE } from './utils/infoPagesContent';
 
 const normalizeComparisonSlug = (val: string): string =>
   val.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -212,6 +213,7 @@ const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard').then(mo
 const PrivacyPolicy = React.lazy(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
 const TermsOfService = React.lazy(() => import('./pages/TermsOfService').then(module => ({ default: module.TermsOfService })));
 const FAQ = React.lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQ })));
+const InfoPage = React.lazy(() => import('./pages/InfoPage').then(module => ({ default: module.InfoPage })));
 const QiblaDirection = React.lazy(() => import('./pages/QiblaDirection').then(module => ({ default: module.QiblaDirection })));
 const AuthorPage = React.lazy(() => import('./pages/AuthorPage').then(module => ({ default: module.AuthorPage })));
 const NotFound = React.lazy(() => import('./pages/NotFound').then(module => ({ default: module.NotFound })));
@@ -360,7 +362,7 @@ const AppContent: React.FC = () => {
   }, []);
 
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
-  const isAllowedPublicPathInApp = ['/privacy-policy', '/terms', '/faq'].includes(location.pathname) || location.pathname.startsWith('/author');
+  const isAllowedPublicPathInApp = ['/privacy-policy', '/terms', '/faq', '/about', '/contact'].includes(location.pathname) || location.pathname.startsWith('/author');
 
   // In native mobile app wrappers, redirect to login only once auth check has resolved and user is not a guest
   if (isApp && !loading && !user && !isGuest && !isAuthPage && !isAllowedPublicPathInApp) {
@@ -399,7 +401,8 @@ const AppContent: React.FC = () => {
         <Route path="/listing-tag/*" element={<NotFound statusCode={410} title="Content Permanently Removed" message="This legacy archive has been permanently removed from Halal Ottawa." />} />
         <Route path="/post-a-listing" element={<NotFound statusCode={410} title="Content Permanently Removed" message="This legacy page has been permanently removed from Halal Ottawa." />} />
         <Route path="/listings-dashboard" element={<NotFound statusCode={410} title="Content Permanently Removed" message="This legacy page has been permanently removed from Halal Ottawa." />} />
-        <Route path="/contact" element={<NotFound statusCode={410} title="Content Permanently Removed" message="This legacy page has been permanently removed from Halal Ottawa." />} />
+        <Route path="/contact" element={<InfoPage page={CONTACT_PAGE} />} />
+        <Route path="/about" element={<InfoPage page={ABOUT_PAGE} />} />
         <Route path="/:category/:slug" element={<ListingDetail />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfService />} />
