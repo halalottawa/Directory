@@ -44,6 +44,8 @@ export interface Listing {
   /** How the halal status is known: certified body, owner statement or team check. */
   halalSource?: 'certified' | 'owner' | 'team';
   halalCertifier?: string;
+  /** How the meat is slaughtered, only when a source confirms it. */
+  halalSlaughter?: 'hand' | 'machine';
   /** ISO date of the last halal status check. */
   halalCheckedAt?: string;
   /** Mosques: URL of the mosque's own prayer-times widget (Mawaqit). */
