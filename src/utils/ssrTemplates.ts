@@ -36,7 +36,7 @@ import { getDisplayPhone, getListingUrl } from './url';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
-import { InfoPageContent } from './infoPagesContent';
+import { InfoPageContent, fillPlaceCount } from './infoPagesContent';
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
   return String(str)
@@ -1623,7 +1623,7 @@ export function renderPrivacyPolicySSRHtml(): string {
  * Static HTML for Terms of Service (/terms)
  */
 /** About and Contact pages (content in infoPagesContent.ts), same layout as the React InfoPage. */
-export function renderInfoPageSSRHtml(page: InfoPageContent): string {
+export function renderInfoPageSSRHtml(page: InfoPageContent, placeCount?: number | null): string {
   const icon = page.icon === 'mail'
     ? '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>'
     : '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
@@ -1632,7 +1632,7 @@ export function renderInfoPageSSRHtml(page: InfoPageContent): string {
       (section) => `
           <section class="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm text-left">
             <h2 class="text-lg font-bold text-gray-900 mb-3 mt-0">${escapeHtmlText(section.heading)}</h2>
-            <div class="text-gray-600 text-sm md:text-base leading-relaxed space-y-2">${section.html}</div>
+            <div class="text-gray-600 text-sm md:text-base leading-relaxed space-y-2">${fillPlaceCount(section.html, placeCount)}</div>
           </section>`
     )
     .join('');
