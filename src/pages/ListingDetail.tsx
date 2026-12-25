@@ -717,6 +717,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
           } 
           alt={listing.name}
           className="absolute inset-0 w-full h-full object-cover object-center"
+          style={/^\d{1,3}% \d{1,3}%$/.test(listing.coverPosition || '') ? { objectPosition: listing.coverPosition } : undefined}
           loading="eager"
           fetchPriority="high"
           width="1920"
