@@ -70,7 +70,7 @@ export const Footer: React.FC = () => {
               />
             </Link>
             <p className="text-gray-400 text-sm leading-relaxed max-w-sm">
-              Supporting the Ottawa Muslim community by connecting people with halal-certified businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
+              Supporting the Ottawa Muslim community by connecting people with halal businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
             </p>
             <div className="flex items-center gap-4">
               <a href="https://www.facebook.com/halalottawa.ca/" target="_blank" rel="noopener noreferrer" className="p-2 bg-gray-800 text-gray-400 hover:text-white hover:bg-[#e90b35] rounded-lg transition-all" aria-label="Facebook">
