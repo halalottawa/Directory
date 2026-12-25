@@ -272,8 +272,8 @@ export const HalalStatusBox: React.FC<{ listing: Listing }> = ({ listing }) => {
 
   const source = listing.halalSource;
   const certifier = (listing.halalCertifier || '').trim();
-  let title = 'Fully halal';
-  let detail = 'Listed as a fully halal place.';
+  let title = 'Halal';
+  let detail = 'Listed as a halal place.';
   if (source === 'certified' && certifier) {
     title = `Halal certified by ${certifier}`;
     detail = 'Certification reported to Halal Ottawa.';
@@ -281,10 +281,10 @@ export const HalalStatusBox: React.FC<{ listing: Listing }> = ({ listing }) => {
     title = 'Halal certified';
     detail = 'Certification reported to Halal Ottawa.';
   } else if (source === 'owner') {
-    title = 'Fully halal, confirmed by the owner';
+    title = 'Halal, confirmed by the owner';
     detail = 'The owner or manager confirmed the halal status to Halal Ottawa.';
   } else if (source === 'team') {
-    title = 'Fully halal, checked by Halal Ottawa';
+    title = 'Halal, checked by Halal Ottawa';
     detail = 'Our team checked the halal status.';
   }
   const checked = formatDate(listing.halalCheckedAt);
