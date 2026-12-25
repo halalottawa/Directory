@@ -46,6 +46,8 @@ export interface Listing {
   halalCertifier?: string;
   /** How the meat is slaughtered, only when a source confirms it. */
   halalSlaughter?: 'hand' | 'machine';
+  /** Independent checker that confirmed the halal details, e.g. Ottawa Halal Initiative. */
+  halalVerifiedBy?: string;
   /** ISO date of the last halal status check. */
   halalCheckedAt?: string;
   /** Mosques: URL of the mosque's own prayer-times widget (Mawaqit). */
