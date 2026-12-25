@@ -43,6 +43,7 @@ export const EditListing: React.FC = () => {
     halalSource: '' as '' | 'certified' | 'owner' | 'team',
     halalCertifier: '',
     halalSlaughter: '' as '' | 'hand' | 'machine',
+    halalVerifiedBy: '',
     halalCheckedAt: '',
     photos: [] as string[],
     isFeatured: false,
@@ -237,6 +238,7 @@ export const EditListing: React.FC = () => {
             halalSource: (data.halalSource || '') as '' | 'certified' | 'owner' | 'team',
             halalCertifier: data.halalCertifier || '',
             halalSlaughter: (data.halalSlaughter || '') as '' | 'hand' | 'machine',
+            halalVerifiedBy: data.halalVerifiedBy || '',
             halalCheckedAt: data.halalCheckedAt ? String(data.halalCheckedAt).slice(0, 10) : '',
             photos: data.photos?.length ? data.photos : [''],
             isFeatured: data.isFeatured || false,
@@ -729,7 +731,7 @@ export const EditListing: React.FC = () => {
             {user?.role === 'admin' && (
               <fieldset className="md:col-span-2 border border-gray-100 rounded-2xl p-4 space-y-3">
                 <legend className="px-2 text-sm font-bold text-gray-700">Halal status (shown on the listing)</legend>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                   <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
                     How it is known
                     <select
@@ -764,6 +766,16 @@ export const EditListing: React.FC = () => {
                       <option value="hand">Hand-slaughtered</option>
                       <option value="machine">Machine-slaughtered</option>
                     </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    Checked by
+                    <input
+                      type="text"
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      placeholder="e.g. Ottawa Halal Initiative"
+                      value={formData.halalVerifiedBy}
+                      onChange={(e) => setFormData({ ...formData, halalVerifiedBy: e.target.value })}
+                    />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
                     Last checked
