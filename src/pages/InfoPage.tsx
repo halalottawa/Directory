@@ -1,14 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Info, Mail } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { getCanonicalUrl } from '../utils/url';
 import { buildStaticPageStructuredData } from '../utils/structuredData';
-import { InfoPageContent } from '../utils/infoPagesContent';
+import { InfoPageContent, fillPlaceCount } from '../utils/infoPagesContent';
 
 /** About and Contact pages: same card layout as the server-rendered version. */
 export const InfoPage: React.FC<{ page: InfoPageContent }> = ({ page }) => {
   const Icon = page.icon === 'mail' ? Mail : Info;
+  // Live number of listings for the About page: from the server-rendered data first, then refreshed.
+  const [placeCount, setPlaceCount] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const w = window as any;
+    return w.__INITIAL_ROUTE_TYPE__ === 'info' && typeof w.__INITIAL_DATA__?.placeCount === 'number'
+      ? w.__INITIAL_DATA__.placeCount
+      : null;
+  });
+  const needsCount = page.sections.some((section) => section.html.includes('{count}'));
+  useEffect(() => {
+    if (!needsCount) return;
+    let active = true;
+    fetch('/api/home')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && typeof d?.totalCount === 'number') setPlaceCount(d.totalCount);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [needsCount]);
   return (
     <div className="animate-in fade-in duration-500 bg-white md:max-w-[76rem] xl:max-w-[1336px] md:mx-auto md:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] md:mt-8 md:rounded-3xl md:shadow-sm md:overflow-hidden md:border md:border-gray-100 md:mb-12">
       <SEO
@@ -44,7 +66,7 @@ export const InfoPage: React.FC<{ page: InfoPageContent }> = ({ page }) => {
               <h2 className="text-lg font-bold text-gray-900 mb-3">{section.heading}</h2>
               <div
                 className="text-gray-600 text-sm md:text-base leading-relaxed space-y-2"
-                dangerouslySetInnerHTML={{ __html: section.html }}
+                dangerouslySetInnerHTML={{ __html: fillPlaceCount(section.html, placeCount) }}
               />
             </section>
           ))}
