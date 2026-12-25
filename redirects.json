@@ -66,8 +66,6 @@
     "/restaurants/hollys-gem": "/restaurants/hollys-gem-sandwiches",
     "/restaurants/istanbul-cultural-house-caf": "/restaurants/istanbul-cultural-house-cafe",
     "/restaurants/lagora-des-saveurs": "/restaurants/agora-des-saveurs",
-    "/restaurants/luna-crpes-caf": "/restaurants/luna-crepes-cafe",
-    "/restaurants/luna-crpes-cafe": "/restaurants/luna-crepes-cafe",
     "/restaurants/mocha-mirage-caf": "/restaurants/mocha-mirage-cafe",
     "/restaurants/rumi-restaurant": "/restaurants/rumi-restaurant-afghan-bbq",
     "/restaurants/shawarma-time-and-place": "/restaurants/shawarma-time-place",
@@ -85,6 +83,9 @@
     "/turkish": "/restaurants/turkish"
   },
   "gone": [
+    "/restaurants/luna-crepes-cafe",
+    "/restaurants/luna-crpes-caf",
+    "/restaurants/luna-crpes-cafe",
     "/app-ads.txt",
     "/best-neighbourhoods-in-ottawa",
     "/butchers/boucherie-atlas/feed",
