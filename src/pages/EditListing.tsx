@@ -44,6 +44,7 @@ export const EditListing: React.FC = () => {
     halalCertifier: '',
     halalSlaughter: '' as '' | 'hand' | 'machine',
     halalVerifiedBy: '',
+    coverPosition: '50% 50%',
     halalCheckedAt: '',
     photos: [] as string[],
     isFeatured: false,
@@ -239,6 +240,7 @@ export const EditListing: React.FC = () => {
             halalCertifier: data.halalCertifier || '',
             halalSlaughter: (data.halalSlaughter || '') as '' | 'hand' | 'machine',
             halalVerifiedBy: data.halalVerifiedBy || '',
+            coverPosition: /^\d{1,3}% \d{1,3}%$/.test(data.coverPosition || '') ? data.coverPosition : '50% 50%',
             halalCheckedAt: data.halalCheckedAt ? String(data.halalCheckedAt).slice(0, 10) : '',
             photos: data.photos?.length ? data.photos : [''],
             isFeatured: data.isFeatured || false,
@@ -718,6 +720,35 @@ export const EditListing: React.FC = () => {
                   </button>
                 </div>
               </div>
+              {formData.photos[0] && formData.photos[0].trim() !== '' && (() => {
+                const [posX, posY] = (formData.coverPosition || '50% 50%').split(' ').map((v) => parseInt(v, 10));
+                const setPos = (x: number, y: number) => setFormData((prev) => ({ ...prev, coverPosition: `${Math.round(x)}% ${Math.round(y)}%` }));
+                return (
+                  <div className="space-y-3 pt-2">
+                    <p className="text-xs font-semibold text-gray-600">Cover banner position: click the preview on the part that should stay visible, or use the sliders.</p>
+                    <div
+                      className="relative h-40 md:h-48 rounded-2xl overflow-hidden bg-slate-900 cursor-crosshair"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setPos(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+                      }}
+                    >
+                      <img src={formData.photos[0]} alt="Cover preview" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: formData.coverPosition }} />
+                      <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[11px] font-semibold px-2 py-1 rounded-full">{formData.coverPosition}</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                        Horizontal (left to right)
+                        <input type="range" min={0} max={100} value={posX} onChange={(e) => setPos(Number(e.target.value), posY)} className="accent-[#e90b35]" />
+                      </label>
+                      <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                        Vertical (top to bottom)
+                        <input type="range" min={0} max={100} value={posY} onChange={(e) => setPos(posX, Number(e.target.value))} className="accent-[#e90b35]" />
+                      </label>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             <textarea
