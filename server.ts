@@ -1391,7 +1391,7 @@ async function buildExpressApp(): Promise<express.Express> {
       if (!mappedRedirectPath) {
         const parts = decodedLower.split("/").filter(Boolean);
         const KNOWN_SINGLE = new Set([
-          "listings", "news", "privacy-policy", "terms", "faq", "profile", "saved",
+          "listings", "news", "privacy-policy", "terms", "faq", "about", "contact", "profile", "saved",
           "settings", "admin", "login", "register", "restaurants", "mosques",
           "organizations", "grocery", "clothing", "schools", "butchers"
         ]);
@@ -4417,7 +4417,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     const isSingleSegmentValid = (segment: string): boolean => {
       const s = segment.toLowerCase();
       const knownStatic = new Set([
-        "listings", "news", "privacy-policy", "terms", "faq", "profile", "saved", "settings", "admin", "dashboard", "login", "register", "signup", "qibla", "author", "authors"
+        "listings", "news", "privacy-policy", "terms", "faq", "about", "contact", "profile", "saved", "settings", "admin", "dashboard", "login", "register", "signup", "qibla", "author", "authors"
       ]);
       if (knownStatic.has(s)) return true;
       
