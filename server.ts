@@ -4522,7 +4522,14 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
           description = infoPage.description;
           ogImage = defaultHeroImage;
           routeType = 'info';
-          initialData = { page: p0 };
+          let placeCount: number | null = null;
+          try {
+            const homeData = await getCachedHomeData();
+            placeCount = typeof homeData?.totalCount === 'number' ? homeData.totalCount : null;
+          } catch {
+            placeCount = null;
+          }
+          initialData = { page: p0, placeCount };
         } else if (p0 === 'faq') {
           title = "Frequently Asked Questions (FAQ) | Halal Ottawa";
           description = "Find answers to common questions about Halal Ottawa, how we verify halal restaurants and mosques, submit listings, and community guidelines.";
@@ -5369,7 +5376,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       } else if (routeType === 'author' && initialData) {
         ssrBodyHtml = renderAuthorSSRHtml(initialData, initialData.articles || []);
       } else if (routeType === 'info' && INFO_PAGES[initialData?.page]) {
-        ssrBodyHtml = renderInfoPageSSRHtml(INFO_PAGES[initialData.page]);
+        ssrBodyHtml = renderInfoPageSSRHtml(INFO_PAGES[initialData.page], initialData.placeCount);
       } else if (routeType === 'faq') {
         ssrBodyHtml = renderFAQSSRHtml();
       } else if (routeType === 'privacy-policy') {
