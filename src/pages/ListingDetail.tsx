@@ -20,7 +20,7 @@ import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
 import { withListingUtm } from '../utils/outboundUrl';
 import { getApiUrl } from '../utils/platform';
-import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl } from '../components/ListingActions';
+import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl, HalalBadges } from '../components/ListingActions';
 import { PrayerTimesEmbed } from '../components/PrayerTimesEmbed';
 
 import { getCategoryDisplayName } from '../utils/categoryLabels';
@@ -1098,6 +1098,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
           {/* Details */}
           <section className="space-y-6">
             <div className="space-y-4">
+              <HalalBadges listing={listing} />
               <h2 className="text-xl font-bold">About {listing.name}</h2>
               {(() => {
                 const paragraphs = listing.description ? listing.description.split(/\r?\n\s*\r?\n/) : [];
