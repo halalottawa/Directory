@@ -3,11 +3,11 @@
 > Halal Ottawa is a public directory and community news hub connecting residents and visitors with halal restaurants, mosques, grocery stores, butchers, Islamic schools, clothing stores, and Muslim organizations across Ottawa, Ontario.
 
 ## Listing Policy
-Halal Ottawa lists only fully halal food businesses. Every restaurant, bakery, grocery store and butcher in the directory serves only halal meat, has no pork and serves no alcohol. Places that offer a few halal options while serving pork or alcohol are not listed.
+Halal Ottawa lists only halal food businesses. Every restaurant, bakery, grocery store and butcher in the directory serves only halal meat, has no pork and serves no alcohol. Places that offer a few halal options while serving pork or alcohol are not listed.
 
 ## Directory Categories
 - [Halal Ottawa Homepage](https://www.halalottawa.ca/): Main directory search, featured halal businesses, and latest Ottawa Muslim community news.
-- [Halal Restaurants](https://www.halalottawa.ca/restaurants): Fully halal restaurants, cafes, bakeries, and eateries across Ottawa: all meat is halal, no pork on the menu and no alcohol served.
+- [Halal Restaurants](https://www.halalottawa.ca/restaurants): Halal restaurants, cafes, bakeries, and eateries across Ottawa: all meat is halal, no pork on the menu and no alcohol served.
 - [Mosques](https://www.halalottawa.ca/mosques): Mosques, masjids, and prayer locations across the National Capital Region.
 - [Muslim Organizations](https://www.halalottawa.ca/organizations): Local Islamic associations, community centers, and non-profit organizations in Ottawa.
 - [Halal Grocery Stores](https://www.halalottawa.ca/grocery): Supermarkets, international food markets, and halal grocers in Ottawa.
