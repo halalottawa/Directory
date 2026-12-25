@@ -34,7 +34,7 @@ export const ABOUT_PAGE: InfoPageContent = {
   sections: [
     {
       heading: 'What we do',
-      html: '<p>We list more than 200 places across 7 categories: restaurants, mosques, organizations, grocery stores, clothing stores, schools and butchers. Each listing shows the address, phone, opening hours and photos, checked against the business&#39;s Google profile or its own website.</p>',
+      html: '<p>We list {count} places across 7 categories: restaurants, mosques, organizations, grocery stores, clothing stores, schools and butchers. Each listing shows the address, phone, opening hours and photos, checked against the business&#39;s Google profile or its own website.</p>',
     },
     {
       heading: 'How we verify halal',
@@ -72,6 +72,12 @@ export const CONTACT_PAGE: InfoPageContent = {
     },
   ],
 };
+
+/** Puts the live number of listings into a section's HTML ({count} placeholder). */
+export function fillPlaceCount(html: string, count?: number | null): string {
+  const value = typeof count === 'number' && count > 0 ? String(count) : 'more than 200';
+  return html.split('{count}').join(value);
+}
 
 export const INFO_PAGES: Record<string, InfoPageContent> = {
   about: ABOUT_PAGE,
