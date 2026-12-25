@@ -357,7 +357,7 @@ export function buildMainSitemapXml(
   }
 
   // 4. Static Informational & Tool Pages (no synthetic lastmod)
-  for (const staticPath of ['/faq', '/privacy-policy', '/terms', '/tools/qibla']) {
+  for (const staticPath of ['/about', '/contact', '/faq', '/privacy-policy', '/terms', '/tools/qibla']) {
     upsertEntry({
       loc: `${CANONICAL_BASE_URL}${staticPath}`,
       lastmodDate: null,
