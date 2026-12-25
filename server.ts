@@ -26,6 +26,7 @@ import {
   renderFAQSSRHtml,
   renderPrivacyPolicySSRHtml,
   renderTermsSSRHtml,
+  renderInfoPageSSRHtml,
   renderQiblaSSRHtml,
   renderSavedItemsSSRHtml,
   renderLoginSSRHtml,
@@ -53,6 +54,7 @@ import {
   serializeJsonLd,
 } from "./src/utils/structuredData";
 import { FAQ_ITEMS } from "./src/utils/faqContent";
+import { INFO_PAGES } from "./src/utils/infoPagesContent";
 import { LISTING_TYPES, CUISINES, MIN_INDEXABLE_RESTAURANT_SUBPAGE_LISTINGS } from "./src/constants";
 
 // Cached Firebase variables across SSR request cycles to minimize Time to First Byte (TTFB)
@@ -1065,7 +1067,6 @@ async function buildExpressApp(): Promise<express.Express> {
     "/jobs",
     "/post-a-listing",
     "/listings-dashboard",
-    "/contact",
   ]);
 
   const GONE_PREFIXES = [
@@ -1086,7 +1087,6 @@ async function buildExpressApp(): Promise<express.Express> {
     "/listing-tag",
     "/post-a-listing",
     "/listings-dashboard",
-    "/contact",
   ]);
 
   function isWordPressGonePath(rawPath: string, queryObj?: Record<string, any>): boolean {
@@ -4516,6 +4516,13 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               console.error("Error pre-fetching news list for SSR", e);
             }
           }
+        } else if (p0 === 'about' || p0 === 'contact') {
+          const infoPage = INFO_PAGES[p0];
+          title = infoPage.metaTitle;
+          description = infoPage.description;
+          ogImage = defaultHeroImage;
+          routeType = 'info';
+          initialData = { page: p0 };
         } else if (p0 === 'faq') {
           title = "Frequently Asked Questions (FAQ) | Halal Ottawa";
           description = "Find answers to common questions about Halal Ottawa, how we verify halal restaurants and mosques, submit listings, and community guidelines.";
@@ -5255,6 +5262,14 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
             faqs: getCategoryPageContent(canonicalPath)?.faqs,
             dateModified: getListingsLastUpdated(ssrFullCategoryListings || initialData?.listings || [])?.toISOString(),
           });
+        } else if (routeType === 'info' && INFO_PAGES[initialData?.page]) {
+          const infoPage = INFO_PAGES[initialData.page];
+          schemasToEmit = buildStaticPageStructuredData({
+            urlPath: infoPage.path,
+            title,
+            description,
+            breadcrumbName: infoPage.breadcrumb,
+          });
         } else if (['faq', 'privacy-policy', 'terms', 'qibla'].includes(routeType)) {
           const labelMap: Record<string, string> = {
             faq: 'FAQ',
@@ -5353,6 +5368,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
         ssrBodyHtml = renderNewsDetailSSRHtml(initialData);
       } else if (routeType === 'author' && initialData) {
         ssrBodyHtml = renderAuthorSSRHtml(initialData, initialData.articles || []);
+      } else if (routeType === 'info' && INFO_PAGES[initialData?.page]) {
+        ssrBodyHtml = renderInfoPageSSRHtml(INFO_PAGES[initialData.page]);
       } else if (routeType === 'faq') {
         ssrBodyHtml = renderFAQSSRHtml();
       } else if (routeType === 'privacy-policy') {
