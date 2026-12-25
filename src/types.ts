@@ -48,6 +48,8 @@ export interface Listing {
   halalSlaughter?: 'hand' | 'machine';
   /** Independent checker that confirmed the halal details, e.g. Ottawa Halal Initiative. */
   halalVerifiedBy?: string;
+  /** Focal point of the cover banner photo, as "X% Y%" (CSS object-position). */
+  coverPosition?: string;
   /** ISO date of the last halal status check. */
   halalCheckedAt?: string;
   /** Mosques: URL of the mosque's own prayer-times widget (Mawaqit). */
