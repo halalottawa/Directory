@@ -53,13 +53,13 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     ],
   },
   '/listings': {
-    lead: 'Browse every place in the Halal Ottawa directory, from fully halal restaurants, bakeries, grocery stores and butchers to mosques, Islamic schools, clothing stores and Muslim organizations.',
+    lead: 'Browse every place in the Halal Ottawa directory, from halal restaurants, bakeries, grocery stores and butchers to mosques, Islamic schools, clothing stores and Muslim organizations.',
     listHeading: 'All Halal Places in Ottawa',
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about the Halal Ottawa directory',
     faqs: [
-      { q: 'What can I find in the Halal Ottawa directory?', a: 'Fully halal restaurants, bakeries, cafés, grocery stores and butchers, plus mosques, Islamic schools, Islamic clothing stores and Muslim organizations across Ottawa and Gatineau.' },
-      { q: 'Are all the food businesses on this page fully halal?', a: 'Yes. Every restaurant, bakery, grocery store and butcher listed serves only halal meat, has no pork and serves no alcohol.' },
+      { q: 'What can I find in the Halal Ottawa directory?', a: 'Halal restaurants, bakeries, cafés, grocery stores and butchers, plus mosques, Islamic schools, Islamic clothing stores and Muslim organizations across Ottawa and Gatineau.' },
+      { q: 'Are all the food businesses on this page halal?', a: 'Yes. Every restaurant, bakery, grocery store and butcher listed serves only halal meat, has no pork and serves no alcohol.' },
       { q: 'How do I find places near me?', a: 'Use the category and area pages, such as halal restaurants in Kanata, Orléans or downtown, or open a listing to see its address, opening hours and phone number.' },
       { q: 'How do I add a business that is missing?', a: 'Use the Add Listing page to submit it for free. Each submission is reviewed before it appears in the directory.' },
     ],
@@ -237,7 +237,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
         a: 'The best halal restaurant depends on what you feel like eating. Ottawa is strongest for shawarma, Lebanese grills, Turkish kebabs and Afghan kabobs, with good options for burgers, fried chicken, pizza and South Asian food too. Use the cuisine and area pages on this page to narrow the list down, then check each listing’s hours and menu.',
       },
       {
-        q: 'Are all the restaurants on Halal Ottawa fully halal?',
+        q: 'Are all the restaurants on Halal Ottawa halal?',
         a: 'Yes. Every restaurant on this page serves only halal meat and chicken, with no pork and no alcohol on the menu. Restaurants that only offer a few halal options while serving pork or alcohol are not listed.',
       },
       {
@@ -262,7 +262,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
       },
       {
         q: 'How do I add a halal restaurant to Halal Ottawa?',
-        a: 'Adding a fully halal restaurant is free. Use the Add Listing button on this page, enter the restaurant’s details, and our team reviews it before it appears in the directory.',
+        a: 'Adding a halal restaurant is free. Use the Add Listing button on this page, enter the restaurant’s details, and our team reviews it before it appears in the directory.',
       },
     ],
   },
@@ -275,7 +275,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are most halal restaurants in Orléans?', a: 'Most are on or near St. Joseph Boulevard, Innes Road and Tenth Line Road.' },
       { q: 'What kind of halal food is popular in Orléans?', a: 'Lebanese and Middle Eastern food leads, especially shawarma, grilled chicken and family platters. Pakistani, Indian and Afghan restaurants add biryani, curries and kabobs.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Are there halal family restaurants in Orléans?', a: 'Yes. Several Lebanese and South Asian restaurants have dining rooms and family-size platters, which makes the east end a good choice for group dinners and Eid meals.' },
     ],
   },
@@ -287,7 +287,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'What is the most popular halal food in Kanata?', a: 'Turkish food stands out in Kanata, with kebab houses, pide and Turkish breakfast. Shawarma, Mediterranean grills and halal poutine are also easy to find.' },
       { q: 'Where are the halal restaurants in Kanata?', a: 'Most are along Kanata Avenue, Eagleson Road, March Road and Terry Fox Drive, close to the Kanata Centrum and the Kanata North tech park.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there halal food near the Kanata North tech park?', a: 'Yes, there are a few halal options on and near March Road, and the rest of Kanata is a short drive away.' },
     ],
   },
@@ -299,7 +299,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'What halal food can I find in Barrhaven?', a: 'Barrhaven is strongest for Middle Eastern bakeries, shawarma and breakfast. Lebanese, Turkish, Syrian and Afghan places are all represented.' },
       { q: 'Where are the halal restaurants in Barrhaven?', a: 'They are spread across Barrhaven, with several along Woodroffe Avenue and Longfields Drive and in the shopping areas near the town centre.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there halal brunch in Barrhaven?', a: 'Yes. Several bakeries and cafés serve halal breakfast and brunch, from manakish and Lebanese breakfast plates to Turkish breakfast.' },
     ],
   },
@@ -311,7 +311,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where is the best area downtown for halal food?', a: 'The ByWard Market and Rideau Street are best for quick and late-night food, Bank Street through Centretown has the most variety, and Sandy Hill is closest to the University of Ottawa.' },
       { q: 'Is there late-night halal food downtown?', a: 'Yes. Many shawarma, burger and poutine places in the ByWard Market and on Rideau Street stay open past midnight, especially on weekends.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there halal food near Parliament Hill?', a: 'Yes. Bank Street and the ByWard Market are both a short walk from Parliament Hill and have shawarma, grills and cafés.' },
     ],
   },
@@ -323,7 +323,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are the halal restaurants in Nepean?', a: 'Merivale Road has the most, with more along Carling Avenue, Clyde Avenue and Robertson Road in Bells Corners.' },
       { q: 'What kind of halal food is popular in Nepean?', a: 'Shawarma and Middle Eastern food lead, followed by Turkish, Afghan, Lebanese and Syrian restaurants and bakeries.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there halal breakfast in Nepean?', a: 'Yes. Several bakeries and Turkish and Lebanese spots serve manakish, Turkish breakfast and other halal breakfast and brunch dishes.' },
     ],
   },
@@ -335,7 +335,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are the halal restaurants in Gloucester?', a: 'Most are on Cyrville Road, Lancaster Road, Innes Road and Montréal Road east of St. Laurent Boulevard.' },
       { q: 'What kind of halal food can I find in Gloucester?', a: 'Middle Eastern and Mediterranean food, Afghan kabobs, Indian and Pakistani curries and Persian dishes, plus bakeries, cafés and poutine.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is Gloucester close to other halal food areas?', a: 'Yes. Vanier and Orléans are a short drive away, and both have many more halal restaurants.' },
     ],
   },
@@ -347,7 +347,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are the halal restaurants in Vanier?', a: 'Most are on Montréal Road and McArthur Avenue, with a few on Beechwood Avenue and St. Laurent Boulevard.' },
       { q: 'What kind of halal food is popular in Vanier?', a: 'Shawarma leads, along with Syrian and Lebanese grills, halal burgers, fried chicken and Middle Eastern bakeries.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is Vanier close to downtown Ottawa?', a: 'Yes. Vanier is just east of downtown across the Rideau River, a short drive or bus ride from the ByWard Market.' },
     ],
   },
@@ -359,7 +359,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are the halal restaurants in Alta Vista?', a: 'Most are on Bank Street around Heron Road, with a few more on Alta Vista Drive and St. Laurent Boulevard.' },
       { q: 'What kind of halal food can I find in Alta Vista?', a: 'Mostly shawarma and Middle Eastern food, with Syrian, Turkish, Iraqi and Pakistani options and a couple of bakeries.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there halal food near the Ottawa Hospital General Campus and CHEO?', a: 'Yes. Alta Vista Drive, Bank Street and St. Laurent Boulevard are all a short drive from the hospitals.' },
     ],
   },
@@ -371,7 +371,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqs: [
       { q: 'Where are the halal restaurants in South Keys?', a: 'Most are on Bank Street between Walkley Road and Hunt Club Road, with more on Walkley Road, Hunt Club Road and further south on Bank Street toward Leitrim.' },
       { q: 'What kind of halal food is popular in South Keys?', a: 'Shawarma, halal burgers and poutine lead, along with Lebanese and Mediterranean grills, bakeries, breakfast spots and fried chicken.' },
-      { q: 'Are the restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is there late-night halal food in South Keys?', a: 'Yes. Some shawarma and burger places on Bank Street stay open late, especially on weekends. Check each listing for its hours.' },
     ],
   },
@@ -382,7 +382,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal bakeries in Ottawa',
     faqs: [
       { q: 'What do halal bakeries in Ottawa sell?', a: 'Most are Middle Eastern bakeries selling manakish with za’atar or cheese, meat and spinach fatayer, fresh pita, ka’ak and sweets such as baklava, knafeh and maamoul. Turkish bakeries add simit, pide and börek.' },
-      { q: 'Are baked goods at these bakeries free of alcohol and pork gelatin?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. If you have doubts about a specific dessert or filling, ask the bakery.' },
+      { q: 'Are baked goods at these bakeries free of alcohol and pork gelatin?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. If you have doubts about a specific dessert or filling, ask the bakery.' },
       { q: 'Where are the halal bakeries in Ottawa?', a: 'They are spread across the city, with the most downtown, along Bank Street near South Keys and in Nepean. Orléans, Kanata and Barrhaven each have a few.' },
       { q: 'Can I order sweets for Eid or a party?', a: 'Yes. Most bakeries take orders for trays of baklava, maamoul and other sweets. Order a few days ahead before Eid and during Ramadan, when they get very busy.' },
     ],
@@ -393,8 +393,8 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal pizza in Ottawa',
     faqs: [
-      { q: 'Is the pepperoni at these pizzerias halal?', a: 'Yes. The places on this page are fully halal, so pepperoni and other cured toppings are made from halal beef or chicken, never pork.' },
-      { q: 'Are the pizzerias on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Is the pepperoni at these pizzerias halal?', a: 'Yes. The places on this page are halal, so pepperoni and other cured toppings are made from halal beef or chicken, never pork.' },
+      { q: 'Are the pizzerias on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Where can I find halal pizza in Ottawa?', a: 'Downtown has the most options, with more in Vanier and Nepean. Several Middle Eastern bakeries also bake pizza alongside manakish.' },
       { q: 'Do halal pizzerias in Ottawa deliver?', a: 'Most offer delivery through the main delivery apps or their own phone line, and many have late-night hours on weekends.' },
     ],
@@ -405,7 +405,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal burgers in Ottawa',
     faqs: [
-      { q: 'Is the beef in these burgers halal?', a: 'Yes. Every place on this page is fully halal, so all the beef and chicken are halal, there is no pork or bacon and no alcohol is served.' },
+      { q: 'Is the beef in these burgers halal?', a: 'Yes. Every place on this page is halal, so all the beef and chicken are halal, there is no pork or bacon and no alcohol is served.' },
       { q: 'Where are the best areas for halal burgers in Ottawa?', a: 'The Bank Street strip near South Keys has the most halal burger places, followed by downtown and Vanier.' },
       { q: 'Do halal burger places in Ottawa serve beef bacon?', a: 'Some offer beef or turkey bacon instead of pork bacon. Check the menu or ask the restaurant.' },
       { q: 'Are halal burger places open late?', a: 'Many are, especially downtown and on Bank Street, with some open past midnight on weekends.' },
@@ -417,7 +417,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal cafés in Ottawa',
     faqs: [
-      { q: 'What makes a café halal?', a: 'A halal café serves no alcohol, uses no pork or pork gelatin in its food, and uses halal meat in any sandwiches or hot dishes. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'What makes a café halal?', a: 'A halal café serves no alcohol, uses no pork or pork gelatin in its food, and uses halal meat in any sandwiches or hot dishes. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What can I order at a halal café in Ottawa?', a: 'Expect Turkish and Arabic coffee, mint tea, lattes, fresh juices and smoothies, plus pastries, sandwiches, manakish and desserts such as baklava and knafeh.' },
       { q: 'Where are the halal cafés in Ottawa?', a: 'Most are downtown, around the ByWard Market, Centretown and Bank Street, with a few in South Keys and Gloucester.' },
       { q: 'Are halal cafés good for studying or meetings?', a: 'Many are. Downtown cafés near the University of Ottawa are popular with students and small groups.' },
@@ -430,7 +430,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal seafood in Ottawa',
     faqs: [
       { q: 'Is seafood halal?', a: 'Fish is accepted as halal by all the major schools of Islamic law. Shrimp and other shellfish are accepted by most, but some Hanafi scholars disagree, so check what your own practice allows.' },
-      { q: 'Are the seafood restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. That matters for seafood, since many restaurants cook fish with wine or beer batter.' },
+      { q: 'Are the seafood restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. That matters for seafood, since many restaurants cook fish with wine or beer batter.' },
       { q: 'What seafood dishes can I find?', a: 'Grilled whole fish, fish and chips, shrimp platters, calamari and Lebanese sayadieh, a spiced fish and rice dish.' },
       { q: 'Where are the halal seafood restaurants in Ottawa?', a: 'Most are along Bank Street near South Keys and downtown, with a few in Nepean.' },
     ],
@@ -442,7 +442,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal steak in Ottawa',
     faqs: [
       { q: 'Where can I find halal steak in Ottawa?', a: 'Halal steak is mostly served at Mediterranean and Turkish grills, with a few spots along Bank Street near South Keys and in Vanier.' },
-      { q: 'Are the steakhouses on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Traditional steakhouses usually serve wine and beer, so they are not listed here.' },
+      { q: 'Are the steakhouses on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Traditional steakhouses usually serve wine and beer, so they are not listed here.' },
       { q: 'What cuts can I order?', a: 'Ribeye, striploin and tenderloin are the most common, along with lamb chops and mixed grill platters.' },
       { q: 'Is halal steak good for a special occasion?', a: 'Yes. The grills on this page have sit-down dining rooms, and some take reservations for birthdays and family dinners.' },
     ],
@@ -454,7 +454,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal shawarma in Ottawa',
     faqs: [
       { q: 'Why is Ottawa known for shawarma?', a: 'Ottawa has a large Lebanese community, and Lebanese families opened many of the city’s first shawarma shops. Today there is a shawarma place in almost every neighbourhood, and the city is often called the shawarma capital of Canada.' },
-      { q: 'Is all shawarma in Ottawa halal?', a: 'Most is, but not all, and some shawarma restaurants also serve alcohol or pork. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Is all shawarma in Ottawa halal?', a: 'Most is, but not all, and some shawarma restaurants also serve alcohol or pork. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'How should I order shawarma in Ottawa?', a: 'Order a chicken or beef wrap with garlic sauce, pickled turnips and hot sauce, or a plate with rice, potatoes, salad and hummus. Shawarma poutine is a local favourite.' },
       { q: 'Where can I get late-night shawarma?', a: 'Downtown and Bank Street have the most late-night shawarma, with some places open until 2 or 3 a.m. on weekends.' },
     ],
@@ -465,7 +465,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal poutine in Ottawa',
     faqs: [
-      { q: 'Is poutine gravy halal?', a: 'Not always. Gravy is often made from beef or chicken stock that may not be halal, and some recipes use pork. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Is poutine gravy halal?', a: 'Not always. Gravy is often made from beef or chicken stock that may not be halal, and some recipes use pork. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What is shawarma poutine?', a: 'It is an Ottawa favourite: fries and cheese curds topped with chicken or beef shawarma, gravy or garlic sauce, and sometimes hot sauce.' },
       { q: 'Where can I find halal poutine in Ottawa?', a: 'Most shawarma and burger places serve it. Downtown and the Bank Street strip near South Keys have the most options.' },
       { q: 'Is halal poutine available late at night?', a: 'Yes. Many downtown shawarma and burger spots serve poutine past midnight on weekends.' },
@@ -478,7 +478,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal brunch in Ottawa',
     faqs: [
       { q: 'What does a halal brunch include?', a: 'Expect eggs, halal sausages or beef bacon, pancakes and French toast, along with Turkish breakfast spreads and Lebanese plates of foul, labneh, hummus and manakish.' },
-      { q: 'Are the brunch spots on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Mimosas and other brunch cocktails are not served.' },
+      { q: 'Are the brunch spots on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Mimosas and other brunch cocktails are not served.' },
       { q: 'Do I need a reservation for halal brunch?', a: 'On weekends, yes if possible. Turkish breakfast spots fill up from late morning on Saturdays and Sundays.' },
       { q: 'Where can I find halal brunch in Ottawa?', a: 'Downtown has the most options, with more in Nepean, Barrhaven and Kanata.' },
     ],
@@ -490,33 +490,33 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal breakfast in Ottawa',
     faqs: [
       { q: 'What is a typical halal breakfast in Ottawa?', a: 'Lebanese bakeries serve manakish, foul and labneh, Turkish spots serve full Turkish breakfast spreads and menemen, and cafés serve eggs with halal sausages or beef bacon.' },
-      { q: 'Are the breakfast places on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the breakfast places on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What time do halal breakfast places open?', a: 'Bakeries usually open early in the morning, while Turkish breakfast spots and cafés tend to open mid-morning. Check each listing for its hours.' },
       { q: 'Where can I get halal breakfast in Ottawa?', a: 'Downtown has the most options, with more along Bank Street near South Keys, in Nepean and in Barrhaven.' },
     ],
   },
   '/restaurants/fried-chicken': {
-    lead: 'Find halal fried chicken in Ottawa, with crispy chicken, wings, tenders and chicken burgers at fully halal restaurants.',
+    lead: 'Find halal fried chicken in Ottawa, with crispy chicken, wings, tenders and chicken burgers at halal restaurants.',
     listHeading: 'Best Halal Fried Chicken in Ottawa',
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal fried chicken in Ottawa',
     faqs: [
-      { q: 'Is the chicken at these places halal?', a: 'Yes. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some places use hand-slaughtered chicken and others use machine-slaughtered halal chicken, so ask if that matters to you.' },
-      { q: 'Are big fried chicken chains in Ottawa halal?', a: 'Most national chains are not halal in Ottawa. This page lists fully halal places instead.' },
+      { q: 'Is the chicken at these places halal?', a: 'Yes. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some places use hand-slaughtered chicken and others use machine-slaughtered halal chicken, so ask if that matters to you.' },
+      { q: 'Are big fried chicken chains in Ottawa halal?', a: 'Most national chains are not halal in Ottawa. This page lists halal places instead.' },
       { q: 'What styles of fried chicken can I find?', a: 'Classic Southern-style fried chicken, wings with sauces, tenders, Nashville hot chicken and crispy chicken burgers, often with fries and poutine.' },
       { q: 'Where can I find halal fried chicken in Ottawa?', a: 'Downtown, the Bank Street strip near South Keys and Vanier have the most options.' },
     ],
   },
   '/restaurants/tacos': {
-    lead: 'Find halal tacos in Ottawa, with halal beef, chicken and shawarma fillings at fully halal restaurants.',
+    lead: 'Find halal tacos in Ottawa, with halal beef, chicken and shawarma fillings at halal restaurants.',
     listHeading: 'Best Halal Tacos in Ottawa',
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal tacos in Ottawa',
     faqs: [
-      { q: 'Are the tacos on this page halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the tacos on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What kind of halal tacos can I find in Ottawa?', a: 'Most halal tacos in Ottawa are made with halal beef or chicken, and some places fill them with shawarma or Moroccan-spiced meat.' },
       { q: 'Where can I find halal tacos in Ottawa?', a: 'Most of the options are downtown.' },
-      { q: 'Is halal Mexican food common in Ottawa?', a: 'Not yet. Fully halal Mexican restaurants are rare, so tacos are mostly served at Middle Eastern and fusion restaurants.' },
+      { q: 'Is halal Mexican food common in Ottawa?', a: 'Not yet. Halal Mexican restaurants are rare, so tacos are mostly served at Middle Eastern and fusion restaurants.' },
     ],
   },
   '/restaurants/turkish': {
@@ -526,7 +526,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Turkish food in Ottawa',
     faqs: [
       { q: 'What should I order at a Turkish restaurant?', a: 'Try Adana or Iskender kebab, pide, lahmacun, and a Turkish breakfast spread on the weekend. Finish with baklava or künefe and Turkish tea.' },
-      { q: 'Are the Turkish restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some Turkish restaurants serve wine or rakı, so they are not listed.' },
+      { q: 'Are the Turkish restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some Turkish restaurants serve wine or rakı, so they are not listed.' },
       { q: 'Where are the halal Turkish restaurants in Ottawa?', a: 'Kanata has the most, with more in Nepean, downtown and along Bank Street near South Keys.' },
       { q: 'Do Turkish restaurants in Ottawa serve Turkish breakfast?', a: 'Several do, usually on weekends, with cheeses, olives, eggs, menemen, honey and fresh bread to share.' },
     ],
@@ -538,7 +538,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Middle Eastern food in Ottawa',
     faqs: [
       { q: 'What is the most popular Middle Eastern food in Ottawa?', a: 'Shawarma, by far. Grilled chicken, kebabs, falafel, mezze such as hummus and fattoush, and Yemeni mandi are also very popular.' },
-      { q: 'Are the Middle Eastern restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Middle Eastern restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Where are the best areas for Middle Eastern food in Ottawa?', a: 'Downtown, the Bank Street strip near South Keys, Nepean and Vanier have the most Middle Eastern restaurants.' },
       { q: 'What is mandi?', a: 'Mandi is a Yemeni dish of slow-cooked lamb or chicken served on spiced rice, usually on a large platter for sharing.' },
     ],
@@ -550,7 +550,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Moroccan food in Ottawa',
     faqs: [
       { q: 'What should I order at a Moroccan restaurant?', a: 'Try a chicken or lamb tagine, couscous with vegetables and meat, grilled merguez sausage, and msemen or harcha with mint tea.' },
-      { q: 'Are the Moroccan restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Moroccan restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Is merguez halal?', a: 'Merguez is traditionally made with lamb or beef, but check that the meat is halal. At the places on this page it is.' },
       { q: 'Where can I find Moroccan food in Ottawa?', a: 'Moroccan restaurants and bakeries are spread across the city, with a few downtown.' },
     ],
@@ -562,7 +562,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Lebanese food in Ottawa',
     faqs: [
       { q: 'Why is there so much Lebanese food in Ottawa?', a: 'Ottawa has one of the largest Lebanese communities in Canada, and Lebanese families opened many of the city’s shawarma shops and bakeries.' },
-      { q: 'Are the Lebanese restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some Lebanese restaurants serve arak or wine, so they are not listed.' },
+      { q: 'Are the Lebanese restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Some Lebanese restaurants serve arak or wine, so they are not listed.' },
       { q: 'What should I order at a Lebanese restaurant?', a: 'Try shawarma, shish taouk, a mixed grill, mezze such as hummus, fattoush and tabbouleh, and manakish for breakfast.' },
       { q: 'Where are the Lebanese restaurants in Ottawa?', a: 'Orléans and downtown have the most, with more along Bank Street near South Keys and in Nepean.' },
     ],
@@ -574,7 +574,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Syrian food in Ottawa',
     faqs: [
       { q: 'What should I order at a Syrian restaurant?', a: 'Try chicken or beef shawarma, kebabs, fatteh, and Syrian sweets such as knafeh, baklava and halawet el jibn.' },
-      { q: 'Are the Syrian restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Syrian restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'How is Syrian shawarma different from Lebanese?', a: 'They are close, but Syrian shawarma is often wrapped thinner and toasted, and served with garlic sauce and pickles.' },
       { q: 'Where are the Syrian restaurants in Ottawa?', a: 'Nepean, downtown and Vanier have the most Syrian restaurants and bakeries.' },
     ],
@@ -586,7 +586,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Pakistani food in Ottawa',
     faqs: [
       { q: 'What should I order at a Pakistani restaurant?', a: 'Try chicken or goat biryani, karahi, nihari, haleem, seekh kebabs and fresh naan, with lassi or chai.' },
-      { q: 'Are the Pakistani restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Pakistani restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Do Pakistani restaurants in Ottawa have buffets?', a: 'A few do. Check each listing or call ahead for buffet days and times.' },
       { q: 'Where are the Pakistani restaurants in Ottawa?', a: 'Orléans, Nepean and downtown have the most, with a few in Gloucester.' },
     ],
@@ -598,7 +598,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Afghan food in Ottawa',
     faqs: [
       { q: 'What should I order at an Afghan restaurant?', a: 'Try kabuli pulao, rice with lamb, carrots and raisins, along with chicken or lamb kabobs, mantu dumplings, bolani and Afghan bread.' },
-      { q: 'Are the Afghan restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Afghan restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Where are the Afghan restaurants in Ottawa?', a: 'Nepean and Gloucester have the most, with more in Orléans and Barrhaven.' },
       { q: 'Is Afghan food spicy?', a: 'Usually not. It is well spiced but mild, with chutney on the side for heat.' },
     ],
@@ -609,7 +609,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal Indian food in Ottawa',
     faqs: [
-      { q: 'Is all Indian food in Ottawa halal?', a: 'No. Many Indian restaurants use non-halal meat or serve alcohol. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Is all Indian food in Ottawa halal?', a: 'No. Many Indian restaurants use non-halal meat or serve alcohol. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What should I order at a halal Indian restaurant?', a: 'Try butter chicken, biryani, tandoori chicken, lamb or goat curry, seekh kebabs and fresh naan.' },
       { q: 'Are there vegetarian options?', a: 'Yes. Indian menus have many vegetarian dishes, such as chana masala, daal, paneer and vegetable biryani.' },
       { q: 'Where are the halal Indian restaurants in Ottawa?', a: 'Downtown has the most, with more in South Keys, Orléans and Gloucester.' },
@@ -622,7 +622,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Persian food in Ottawa',
     faqs: [
       { q: 'What should I order at a Persian restaurant?', a: 'Try chelo kabab, koobideh or joojeh kabab with saffron rice, and stews such as ghormeh sabzi and gheimeh.' },
-      { q: 'Are the Persian restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Are the Persian restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'Where can I find Persian food in Ottawa?', a: 'Persian restaurants and bakeries are spread across the city, with a couple downtown.' },
       { q: 'Do Persian bakeries in Ottawa sell sweets?', a: 'Yes. Look for nan-e berenji, zoolbia, bamieh and saffron pastries, especially around Nowruz.' },
     ],
@@ -634,7 +634,7 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     faqSubtitle: 'Everything you need to know about halal Mediterranean food in Ottawa',
     faqs: [
       { q: 'What is Mediterranean food in Ottawa?', a: 'In Ottawa it usually means Lebanese, Greek-style and Turkish dishes: shawarma, grilled chicken and kebabs, falafel, rice, potatoes, salads, hummus and garlic sauce.' },
-      { q: 'Are the Mediterranean restaurants on this page fully halal?', a: 'Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Many Greek-style restaurants serve pork souvlaki or wine, so they are not listed.' },
+      { q: 'Are the Mediterranean restaurants on this page halal?', a: 'Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served. Many Greek-style restaurants serve pork souvlaki or wine, so they are not listed.' },
       { q: 'Is Mediterranean food healthy?', a: 'It can be. Grilled chicken, salads, hummus and rice plates are a lighter choice than fried food.' },
       { q: 'Where are the Mediterranean restaurants in Ottawa?', a: 'The Bank Street strip near South Keys and downtown have the most, with more in Vanier and Nepean.' },
     ],
@@ -645,10 +645,10 @@ export const CATEGORY_PAGE_CONTENT: Record<string, CategoryPageContent> = {
     guideHeading: '',
     faqSubtitle: 'Everything you need to know about halal Italian food in Ottawa',
     faqs: [
-      { q: 'Is Italian food halal?', a: 'Not always. Italian cooking often uses pork such as pancetta and prosciutto, and wine in sauces. Every place on this page is fully halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
+      { q: 'Is Italian food halal?', a: 'Not always. Italian cooking often uses pork such as pancetta and prosciutto, and wine in sauces. Every place on this page is halal, so all the meat is halal, there is no pork on the menu and no alcohol is served.' },
       { q: 'What halal Italian dishes can I find in Ottawa?', a: 'Pizza with halal pepperoni, pasta with halal beef or chicken, lasagna, panini and wings.' },
       { q: 'Where can I find halal Italian food in Ottawa?', a: 'Downtown has the most, with a few more along Bank Street near South Keys.' },
-      { q: 'Are there fully halal Italian fine dining restaurants in Ottawa?', a: 'Very few. Most halal Italian food is served at pizzerias and casual restaurants.' },
+      { q: 'Are there halal Italian fine dining restaurants in Ottawa?', a: 'Very few. Most halal Italian food is served at pizzerias and casual restaurants.' },
     ],
   },
 };
@@ -765,7 +765,7 @@ export function formatUpdatedLabel(date: Date | null): string {
 
 /** Short subtitles for Browse sections on pages without their own browse texts. */
 export const BROWSE_DEFAULT_TEXTS = {
-  location: 'Find fully halal restaurants in other parts of Ottawa.',
-  foodStyle: 'Browse fully halal restaurants in Ottawa by what you want to eat.',
-  cuisine: 'Browse fully halal restaurants in Ottawa by cuisine.',
+  location: 'Find halal restaurants in other parts of Ottawa.',
+  foodStyle: 'Browse halal restaurants in Ottawa by what you want to eat.',
+  cuisine: 'Browse halal restaurants in Ottawa by cuisine.',
 };
