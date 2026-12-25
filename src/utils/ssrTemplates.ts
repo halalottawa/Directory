@@ -36,6 +36,7 @@ import { getDisplayPhone, getListingUrl } from './url';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
+import { InfoPageContent } from './infoPagesContent';
 export function escapeHtmlText(str: string): string {
   if (!str) return '';
   return String(str)
@@ -200,6 +201,8 @@ ${innerHtml}
             <div class="space-y-6">
               <h3 class="text-white font-bold text-lg tracking-tight m-0">Support</h3>
               <ul class="space-y-4 list-none p-0 m-0">
+                <li><a href="/about" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">About Us</a></li>
+                <li><a href="/contact" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Contact</a></li>
                 <li><a href="https://buymeacoffee.com/halalottawa.ca" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Donation</a></li>
                 <li><a href="/faq" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">FAQ</a></li>
                 <li><a href="/tools/qibla" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Qibla Direction</a></li>
@@ -604,10 +607,10 @@ ${faqItemsHtml}
               <p class="text-gray-400 text-sm leading-relaxed max-w-sm m-0">
                 Supporting the Ottawa Muslim community by connecting people with halal-certified businesses, organizations, and local community news. Your trusted hub for halal life in the capital.
               </p>
-              <div class="pt-1 flex justify-start">
-                <a href="https://www.google.com/preferences/source?q=halalottawa.ca" target="_blank" rel="noopener noreferrer" title="Add Halal Ottawa as preferred source on Google" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-all duration-200 group select-none">
+              <div class="flex justify-start">
+                <a href="https://www.google.com/preferences/source?q=halalottawa.ca" target="_blank" rel="noopener noreferrer" title="Add Halal Ottawa as preferred source on Google" class="w-[200px] inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-all duration-200 group select-none">
                   <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.27 21.41 7.33 24 12 24z"></path><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"></path><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.27 2.59 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"></path></svg>
-                  <span>Add Halal Ottawa as a preferred source on Google</span>
+                  <span class="font-semibold">Add as preferred source on Google</span>
                 </a>
               </div>
             </div>
@@ -626,6 +629,8 @@ ${faqItemsHtml}
             <div class="space-y-6">
               <h3 class="text-white font-bold text-lg tracking-tight m-0">Support</h3>
               <ul class="space-y-4 list-none p-0 m-0">
+                <li><a href="/about" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">About Us</a></li>
+                <li><a href="/contact" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Contact</a></li>
                 <li><a href="https://buymeacoffee.com/halalottawa.ca" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Donation</a></li>
                 <li><a href="/faq" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">FAQ</a></li>
                 <li><a href="/terms" class="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors text-decoration-none">Terms of Service</a></li>
@@ -1617,6 +1622,42 @@ export function renderPrivacyPolicySSRHtml(): string {
 /**
  * Static HTML for Terms of Service (/terms)
  */
+/** About and Contact pages (content in infoPagesContent.ts), same layout as the React InfoPage. */
+export function renderInfoPageSSRHtml(page: InfoPageContent): string {
+  const icon = page.icon === 'mail'
+    ? '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>'
+    : '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
+  const sectionsHtml = page.sections
+    .map(
+      (section) => `
+          <section class="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm text-left">
+            <h2 class="text-lg font-bold text-gray-900 mb-3 mt-0">${escapeHtmlText(section.heading)}</h2>
+            <div class="text-gray-600 text-sm md:text-base leading-relaxed space-y-2">${section.html}</div>
+          </section>`
+    )
+    .join('');
+  return renderSSRLayoutShell(`
+    <div class="bg-white md:max-w-[76rem] xl:max-w-[1336px] md:mx-auto md:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] md:mt-8 md:rounded-3xl md:shadow-sm md:overflow-hidden md:border md:border-gray-100 md:mb-12">
+      <div class="pt-8 pb-12 px-6 md:px-12 max-w-3xl mx-auto space-y-10">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs md:text-sm text-gray-500">
+          <a href="/" class="hover:text-[#e90b35] transition-colors text-decoration-none text-gray-500">Home</a>
+          <span class="text-gray-300">›</span>
+          <span class="font-semibold text-gray-900" aria-current="page">${escapeHtmlText(page.breadcrumb)}</span>
+        </nav>
+        <div class="text-center space-y-4">
+          <div class="w-16 h-16 bg-red-50 rounded-3xl flex items-center justify-center text-[#e90b35] mx-auto">${icon}</div>
+          <div class="space-y-2">
+            <h1 class="text-3xl font-bold tracking-tight text-gray-900 m-0">${escapeHtmlText(page.h1)}</h1>
+            <p class="text-gray-500 m-0">${escapeHtmlText(page.lead)}</p>
+          </div>
+        </div>
+        <div class="space-y-4">${sectionsHtml}
+        </div>
+      </div>
+    </div>
+  `);
+}
+
 export function renderTermsSSRHtml(): string {
   return renderSSRLayoutShell(`
     <div class="bg-white md:max-w-[76rem] xl:max-w-[1336px] md:mx-auto md:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] md:mt-8 md:rounded-3xl md:shadow-sm md:overflow-hidden md:border md:border-gray-100 md:mb-12" style="font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
