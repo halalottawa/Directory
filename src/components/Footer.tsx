@@ -86,6 +86,7 @@ export const Footer: React.FC = () => {
                 <FaTiktok className="w-5 h-5" />
               </a>
             </div>
+            <GooglePreferredSourceBadge variant="footer" theme="dark" className="w-[200px]" />
           </div>
 
           {/* Quick Links */}
@@ -100,15 +101,14 @@ export const Footer: React.FC = () => {
               <li><Link to="/mosques" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Mosques</Link></li>
               <li><Link to="/organizations" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Organizations</Link></li>
             </ul>
-            <div className="pt-2">
-              <GooglePreferredSourceBadge variant="footer" theme="dark" />
-            </div>
           </div>
 
           {/* Community */}
           <div className="space-y-6">
             <h3 className="text-white font-bold text-lg tracking-tight">Support</h3>
             <ul className="space-y-4">
+              <li><Link to="/about" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">About Us</Link></li>
+              <li><Link to="/contact" className="text-gray-400 hover:text-[#ff4d6d] focus:text-[#ff4d6d] text-sm transition-colors flex items-center gap-2 underline-offset-4 hover:underline">Contact</Link></li>
               <li>
                 <a
                   href="https://buymeacoffee.com/halalottawa.ca"
