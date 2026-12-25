@@ -1002,6 +1002,7 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
           src="${escapeHtmlAttr(optimizedPhoto)}" 
           alt="${escapeHtmlAttr(listing.name)}" 
           class="absolute inset-0 w-full h-full object-cover object-center" 
+          ${/^\d{1,3}% \d{1,3}%$/.test(String(listing.coverPosition || '')) ? `style="object-position: ${listing.coverPosition}"` : ''}
           fetchpriority="high" 
           loading="eager" 
           width="1920" 
