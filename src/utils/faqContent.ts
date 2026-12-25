@@ -2,10 +2,10 @@
 export const FAQ_ITEMS = [
   {
     question: "What is Halal Ottawa?",
-    answer: "Halal Ottawa is a community directory that helps residents and visitors find fully halal restaurants, grocery stores and butchers, as well as mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau."
+    answer: "Halal Ottawa is a community directory that helps residents and visitors find halal restaurants, grocery stores and butchers, as well as mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau."
   },
   {
-    question: "What does fully halal mean on Halal Ottawa?",
+    question: "What does halal mean on Halal Ottawa?",
     answer: "Every restaurant, bakery, butcher and food business on Halal Ottawa serves only halal meat, has no pork on the menu and serves no alcohol. Places that only offer a few halal options are not listed."
   },
   {
