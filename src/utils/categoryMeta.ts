@@ -186,7 +186,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isLocationCategory: false,
         h1,
         title: `${h1} - ${getTitleMonthYear()}`,
-        description: `Find halal ${matchedCuisine} restaurants in Ottawa, all fully halal with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
+        description: `Find halal ${matchedCuisine} restaurants in Ottawa, all halal with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
 
@@ -211,7 +211,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
         isLocationCategory: false,
         h1,
         title: `${h1} - ${getTitleMonthYear()}`,
-        description: `Find halal ${matchedType.toLowerCase()} in Ottawa at fully halal places with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
+        description: `Find halal ${matchedType.toLowerCase()} in Ottawa at halal places with no pork and no alcohol, with opening hours, addresses and phone numbers.`,
       };
     }
   }
