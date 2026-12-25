@@ -270,7 +270,9 @@ export const HalalBadges: React.FC<{ listing: Listing }> = ({ listing }) => {
   const cats = (Array.isArray(listing.category) ? listing.category : [listing.category]).map((c) => String(c || '').toLowerCase());
   if (!cats.some((c) => HALAL_CATEGORIES.includes(c))) return null;
   const certifier = listing.halalSource === 'certified' ? (listing.halalCertifier || '').trim() : '';
-  const slaughter = listing.halalSlaughter === 'hand' ? 'Hand-slaughtered' : listing.halalSlaughter === 'machine' ? 'Machine-slaughtered' : '';
+  const slaughterBase = listing.halalSlaughter === 'hand' ? 'Hand-slaughtered' : listing.halalSlaughter === 'machine' ? 'Machine-slaughtered' : '';
+  const verifier = (listing.halalVerifiedBy || '').trim();
+  const slaughter = slaughterBase && verifier ? `${slaughterBase}, checked by ${verifier}` : slaughterBase || (verifier ? `Checked by ${verifier}` : '');
   if (!certifier && !slaughter) return null;
   const chip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold leading-none';
   return (
