@@ -725,15 +725,30 @@ export const EditListing: React.FC = () => {
                 const setPos = (x: number, y: number) => setFormData((prev) => ({ ...prev, coverPosition: `${Math.round(x)}% ${Math.round(y)}%` }));
                 return (
                   <div className="space-y-3 pt-2">
-                    <p className="text-xs font-semibold text-gray-600">Cover banner position: click the preview on the part that should stay visible, or use the sliders.</p>
+                    <p className="text-xs font-semibold text-gray-600">Cover banner position: drag the preview to move the photo, or use the sliders.</p>
                     <div
-                      className="relative h-40 md:h-48 rounded-2xl overflow-hidden bg-slate-900 cursor-crosshair"
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        setPos(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+                      className="relative h-40 md:h-48 rounded-2xl overflow-hidden bg-slate-900 cursor-move select-none touch-none"
+                      onPointerDown={(e) => {
+                        const box = e.currentTarget;
+                        box.setPointerCapture(e.pointerId);
+                        const r = box.getBoundingClientRect();
+                        const start = { x: e.clientX, y: e.clientY, px: posX, py: posY };
+                        const move = (ev: PointerEvent) => {
+                          const nx = Math.min(100, Math.max(0, start.px - ((ev.clientX - start.x) / r.width) * 100));
+                          const ny = Math.min(100, Math.max(0, start.py - ((ev.clientY - start.y) / r.height) * 100));
+                          setPos(nx, ny);
+                        };
+                        const up = () => {
+                          box.removeEventListener('pointermove', move);
+                          box.removeEventListener('pointerup', up);
+                          box.removeEventListener('pointercancel', up);
+                        };
+                        box.addEventListener('pointermove', move);
+                        box.addEventListener('pointerup', up);
+                        box.addEventListener('pointercancel', up);
                       }}
                     >
-                      <img src={formData.photos[0]} alt="Cover preview" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: formData.coverPosition }} />
+                      <img src={formData.photos[0]} alt="Cover preview" draggable={false} className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ objectPosition: formData.coverPosition }} />
                       <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[11px] font-semibold px-2 py-1 rounded-full">{formData.coverPosition}</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
