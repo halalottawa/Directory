@@ -1091,6 +1091,16 @@ async function buildExpressApp(): Promise<express.Express> {
     "/listings-dashboard",
   ]);
 
+  // Old WordPress post permalinks (/?p=ID) that map to a current page. Each gets a single-hop 301;
+  // IDs not listed here keep returning 410 Gone.
+  const LEGACY_WP_POST_REDIRECTS: Record<string, string> = {
+    "732": "/restaurants/afghani",
+    "737": "/restaurants/afghani",
+    "3291": "/restaurants/rumi-restaurant-afghan-bbq",
+    "3360": "/restaurants/salang-kabob-house",
+    "3596": "/restaurants/fat-sisters-falafels",
+  };
+
   function isWordPressGonePath(rawPath: string, queryObj?: Record<string, any>): boolean {
     const noTrailing = normalizeRedirectKey(rawPath);
     const rawLowerNoTrailing = String(rawPath || "/").trim().toLowerCase().replace(/\/+$/, "") || "/";
@@ -1327,6 +1337,13 @@ async function buildExpressApp(): Promise<express.Express> {
         const returnUrl = (req.query.return_url as string) || (req.query.returnUrl as string) || "/";
         const targetPath = sanitizeCookieCheckReturnUrl(returnUrl);
         return res.redirect(301, `${targetOrigin}${targetPath}`);
+      }
+
+      // Single-hop 301 for old WordPress /?p=ID links we can map to a current page
+      const legacyPostId = String((req.query as any)?.p ?? "").trim();
+      const legacyPathKey = normalizeRedirectKey(rawPath);
+      if ((legacyPathKey === "/" || legacyPathKey === "") && legacyPostId && LEGACY_WP_POST_REDIRECTS[legacyPostId]) {
+        return res.redirect(301, `${targetOrigin}${LEGACY_WP_POST_REDIRECTS[legacyPostId]}`);
       }
 
       // Single-hop 410 Gone BEFORE any http/apex/trailing-slash redirect
