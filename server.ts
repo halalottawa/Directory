@@ -273,7 +273,9 @@ async function getHeroImageUrl(): Promise<string> {
   return DEFAULT_HERO_IMAGE_URL;
 }
 
-const HOME_CACHE_TTL_MS = 60 * 1000; // 60 seconds in server memory
+// 30 minutes in server memory: keeps Firestore reads inside the free daily quota. Admin edits
+// clear the cache on the instance that handles /api/revalidate; other instances refresh within 30 minutes.
+const HOME_CACHE_TTL_MS = 30 * 60 * 1000;
 let cachedHomePayload: any = null;
 let cachedHomePayloadExpiry = 0;
 let cachedListingsPayload: any[] | null = null;
