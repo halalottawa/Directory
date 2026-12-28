@@ -399,7 +399,7 @@ export const Home: React.FC = () => {
       {popularListings.length >= 4 && (
         <section className="space-y-4 content-visibility-auto">
           <div className="flex justify-between items-end">
-            <h2 className="text-xl md:text-2xl font-bold text-gray-900 leading-tight">Popular this week</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-gray-900 leading-tight">Popular Listings</h2>
           </div>
           <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
             {popularListings.slice(0, popularListings.length >= 8 ? 8 : 4).map((listing) => renderListingCard(listing))}
