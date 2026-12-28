@@ -20,7 +20,7 @@ import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
 import { HomeSearch } from '../components/HomeSearch';
-import { HOME_ABOUT_HEADING, HOME_ABOUT_PARAGRAPHS, HOME_ABOUT_FAQS } from '../utils/homeAbout';
+import { HOME_ABOUT_PARAGRAPHS, HOME_ALL_FAQS } from '../utils/homeAbout';
 import { HOME_HERO_SECTION_CLASS, getHomeHeroSubtitle } from '../utils/homeHero';
 import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
@@ -34,32 +34,7 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 
-const faqs = [
-  {
-    question: "How is halal status represented on listings?",
-    answer: "Listings are submitted by business owners and community members and reviewed by our moderators using available information such as community reporting, certification details where provided, and direct business details. Because menus, suppliers, and ownership can change, visitors are encouraged to confirm specific halal practices directly with the business."
-  },
-  {
-    question: "How can I browse by category or neighbourhood?",
-    answer: "You can use the category icons or top navigation to browse Ottawa halal restaurants, mosques, grocery stores, butchers, clothing stores, Islamic schools, and Muslim organizations. Within the Restaurants directory and footer, you can also browse neighbourhood pages for Orléans, Kanata, Barrhaven, and Downtown Ottawa, or use the search bar to look up a specific place."
-  },
-  {
-    question: "How is listing information updated?",
-    answer: "Registered users can submit new listings from their account, and business owners or community members can report outdated details or request updates by emailing info@halalottawa.ca. All submitted listings and updates are reviewed by moderators before appearing in the public directory."
-  },
-  {
-    question: "How do I add my business to the directory?",
-    answer: "You can add your business by clicking the \"Add Listing\" button or the \"+\" icon in the top right corner. Ensure you have an account and are logged in to submit your business details for approval."
-  },
-  {
-    question: "Is it free to list my business?",
-    answer: "Yes! Basic listings are completely free. We also offer premium features to stand out and attract more customers, which you can explore in your dashboard."
-  },
-  {
-    question: "How are listings approved?",
-    answer: "Our community moderators review all submitted listings within 24-48 hours. They verify the information to ensure quality standards our community expects."
-  }
-];
+const faqs = HOME_ALL_FAQS.map((f) => ({ question: f.q, answer: f.a }));
 
 const FAQItem: React.FC<{ question: string, answer: string, isOpen: boolean, onToggle: () => void }> = ({ question, answer, isOpen, onToggle }) => {
   return (
@@ -413,29 +388,6 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-      {/* About Halal Ottawa */}
-      <section aria-label={HOME_ABOUT_HEADING} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-4">
-        <h2 className="text-xl md:text-2xl font-bold text-gray-900 leading-tight">{HOME_ABOUT_HEADING}</h2>
-        {HOME_ABOUT_PARAGRAPHS.map((parts, pi) => (
-          <p key={pi} className="text-gray-600 text-[15px] leading-relaxed">
-            {parts.map((part, i) => typeof part === 'string'
-              ? <React.Fragment key={i}>{part}</React.Fragment>
-              : <Link key={i} to={part.href} className="text-[#e90b35] font-semibold hover:underline">{part.text}</Link>)}
-          </p>
-        ))}
-        <div className="space-y-3 pt-1">
-          {HOME_ABOUT_FAQS.map((faq, idx) => (
-            <details key={idx} open={idx === 0} className="group border border-gray-100 rounded-2xl px-5 py-4">
-              <summary className="flex justify-between items-center gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                <h3 className="text-base font-bold text-gray-900">{faq.q}</h3>
-                <ChevronDown className="w-5 h-5 shrink-0 text-gray-500 transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="pt-3 text-gray-600 text-sm leading-relaxed">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
       {/* Popular this week (most viewed listings over the last 7 to 14 days) */}
       {popularListings.length >= 4 && (
         <section className="space-y-4 content-visibility-auto">
@@ -579,6 +531,15 @@ export const Home: React.FC = () => {
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold">Frequently Asked Questions</h2>
           <p className="text-gray-600">Everything you need to know about Halal Ottawa</p>
+        </div>
+        <div className="max-w-3xl mx-auto space-y-3 text-center">
+          {HOME_ABOUT_PARAGRAPHS.map((parts, pi) => (
+            <p key={pi} className="text-gray-600 text-[15px] leading-relaxed">
+              {parts.map((part, i) => typeof part === 'string'
+                ? <React.Fragment key={i}>{part}</React.Fragment>
+                : <Link key={i} to={part.href} className="text-[#e90b35] font-semibold hover:underline">{part.text}</Link>)}
+            </p>
+          ))}
         </div>
         <div className="space-y-4">
           {faqs.map((faq, index) => (
