@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Navigation, Phone, Globe, Share2, FileText, ShieldCheck, Flag, Check, BadgeCheck } from 'lucide-react';
+import { Navigation, Phone, Globe, Share2, FileText, ShieldCheck, Flag, Check, BadgeCheck, MessageCircle } from 'lucide-react';
 import { Listing } from '../types';
 import { getDisplayPhone, getListingUrl } from '../utils/url';
 import { getOpenStatus, parseOpeningHours, getOttawaNow, DAY_NAMES, OpenStatus } from '../utils/openingHours';
@@ -272,8 +272,15 @@ export const HalalBadges: React.FC<{ listing: Listing }> = ({ listing }) => {
   const certifier = listing.halalSource === 'certified' ? (listing.halalCertifier || '').trim() : '';
   const slaughter = listing.halalSlaughter === 'hand' ? 'Hand-slaughtered' : listing.halalSlaughter === 'machine' ? 'Machine-slaughtered' : '';
   const verifier = (listing.halalVerifiedBy || '').trim();
-  if (!certifier && !slaughter && !verifier) return null;
+  const claimHalal = Boolean(listing.claimHalal) && !certifier && !verifier;
+  const claimHand = Boolean(listing.claimHand) && listing.halalSlaughter !== 'hand';
+  if (!certifier && !slaughter && !verifier && !claimHalal && !claimHand) return null;
   const chip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold leading-none';
+  const claimChip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 border border-gray-300 text-gray-800 text-[13px] font-semibold leading-none';
+  const claimMonth = listing.claimCheckedAt && !isNaN(new Date(listing.claimCheckedAt).getTime())
+    ? new Date(listing.claimCheckedAt).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', timeZone: 'UTC' })
+    : '';
+  const claimTitle = ['Source: ' + ((listing.claimSource || '').trim() || 'the business'), claimMonth ? 'checked ' + claimMonth : ''].filter(Boolean).join(', ');
   return (
     <div className="flex flex-wrap gap-2" aria-label="Halal details">
       {certifier && (
@@ -292,6 +299,18 @@ export const HalalBadges: React.FC<{ listing: Listing }> = ({ listing }) => {
         <span className={chip}>
           <BadgeCheck className="w-4 h-4" aria-hidden="true" />
           Checked by {verifier}
+        </span>
+      )}
+      {claimHalal && (
+        <span className={claimChip} title={claimTitle}>
+          <MessageCircle className="w-4 h-4" aria-hidden="true" />
+          Halal, stated by the business
+        </span>
+      )}
+      {claimHand && (
+        <span className={claimChip} title={claimTitle}>
+          <MessageCircle className="w-4 h-4" aria-hidden="true" />
+          Hand-slaughtered, stated by the business
         </span>
       )}
     </div>
