@@ -160,7 +160,7 @@ export function getListingSchemaType(listingOrCategory: any, hasValidPostalAddre
       resolvedType = 'GroceryStore';
       break;
     case 'butchers':
-      resolvedType = 'FoodEstablishment';
+      resolvedType = 'Store';
       break;
     case 'clothing':
       resolvedType = 'ClothingStore';
@@ -193,6 +193,7 @@ function isLocalBusinessSubtype(schemaType: string): boolean {
     'GroceryStore',
     'FoodEstablishment',
     'ClothingStore',
+    'Store',
     'LocalBusiness',
   ].includes(schemaType);
 }
@@ -211,6 +212,7 @@ function isPlaceCompatibleSchemaType(schemaType: string): boolean {
     'GroceryStore',
     'FoodEstablishment',
     'ClothingStore',
+    'Store',
     'School',
     'LocalBusiness',
   ].includes(schemaType);
@@ -224,6 +226,7 @@ function isOrganizationCompatibleSchemaType(schemaType: string): boolean {
     'GroceryStore',
     'FoodEstablishment',
     'ClothingStore',
+    'Store',
     'School',
     'Organization',
     'LocalBusiness',
@@ -507,14 +510,6 @@ export function buildHomeStructuredData(
       '@id': ORGANIZATION_SCHEMA_ID,
     },
     inLanguage: 'en-CA',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${getCanonicalUrl('/listings')}?search={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   const organizationSchema: Record<string, any> = {
@@ -523,6 +518,24 @@ export function buildHomeStructuredData(
     '@id': ORGANIZATION_SCHEMA_ID,
     name: 'Halal Ottawa',
     url: homeUrl,
+    description:
+      'Halal Ottawa is a community directory of halal restaurants, butchers, grocery stores, mosques, Islamic schools and Muslim organizations in Ottawa and Gatineau, with local community news.',
+    email: 'info@halalottawa.ca',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'info@halalottawa.ca',
+      url: getCanonicalUrl('/contact'),
+      availableLanguage: ['English', 'French', 'Arabic'],
+    },
+    knowsAbout: [
+      'Halal food in Ottawa',
+      'Halal restaurants',
+      'Halal butchers',
+      'Halal grocery stores',
+      'Mosques in Ottawa',
+      'Muslim community in Ottawa',
+    ],
     logo: {
       '@type': 'ImageObject',
       '@id': LOGO_SCHEMA_ID,
@@ -655,7 +668,7 @@ export function buildCategoryStructuredData(options: {
           mainEntity: {
             '@type': 'ItemList',
             name: options.title,
-            numberOfItems: listings.length,
+            numberOfItems: Math.min(listings.length, 25),
             itemListElement: listings.slice(0, 25).map((item: any, idx: number) => ({
               '@type': 'ListItem',
               position: idx + 1,
@@ -742,7 +755,22 @@ export function buildListingStructuredData(
     isPlace && hasAccurateGeoCoordinates(listing.lat, listing.lng, Boolean(postalAddress));
   const areaServed = buildAreaServedSchema(listing.address, listing.suburb);
 
-  const phone = getDisplayPhone(listing.phoneNumber)?.display;
+  const phoneDigits = getDisplayPhone(listing.phoneNumber)?.digits;
+  const phoneTen = phoneDigits ? phoneDigits.slice(-10) : '';
+  const phone = phoneTen.length === 10
+    ? `+1-${phoneTen.slice(0, 3)}-${phoneTen.slice(3, 6)}-${phoneTen.slice(6)}`
+    : undefined;
+
+  // Halal details exactly as shown in the listing's halal tags (never more).
+  const halalCertifier = listing.halalSource === 'certified' ? String(listing.halalCertifier || '').trim() : '';
+  const halalVerifier = String(listing.halalVerifiedBy || '').trim();
+  const halalProps: Record<string, any>[] = [];
+  if (halalCertifier) halalProps.push({ '@type': 'PropertyValue', name: 'Halal certification', value: `Halal certified by ${halalCertifier}` });
+  if (listing.halalSlaughter === 'hand') halalProps.push({ '@type': 'PropertyValue', name: 'Slaughter method', value: 'Hand-slaughtered' });
+  else if (listing.halalSlaughter === 'machine') halalProps.push({ '@type': 'PropertyValue', name: 'Slaughter method', value: 'Machine-slaughtered' });
+  if (halalVerifier) halalProps.push({ '@type': 'PropertyValue', name: 'Halal status checked by', value: halalVerifier });
+  if (listing.claimHalal && !halalCertifier && !halalVerifier) halalProps.push({ '@type': 'PropertyValue', name: 'Halal status', value: 'Halal, stated by the business' });
+  if (listing.claimHand && listing.halalSlaughter !== 'hand') halalProps.push({ '@type': 'PropertyValue', name: 'Slaughter method', value: 'Hand-slaughtered, stated by the business' });
   const email =
     isOrganizationCompatibleSchemaType(schemaType) &&
     typeof listing.email === 'string' &&
@@ -887,6 +915,7 @@ export function buildListingStructuredData(
     ...(uniqueSameAs.length > 0 ? { sameAs: uniqueSameAs } : {}),
     ...(openingHoursSpecification ? { openingHoursSpecification } : {}),
     ...(hasCuisine ? { servesCuisine: cuisines } : {}),
+    ...(halalProps.length > 0 ? { additionalProperty: halalProps } : {}),
     ...(hasVisibleMenuLink
       ? {
           hasMenu: menuLink.startsWith('http') ? menuLink.trim() : getAbsoluteUrl(menuLink.trim()),
