@@ -10,6 +10,7 @@ import { getExcerpt, getPlainText } from './textUtils';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 
 import { getCategoryDisplayName } from './categoryLabels';
+import { getListingFaqs } from './listingFaq';
 export const WEBSITE_SCHEMA_ID = 'https://www.halalottawa.ca/#website';
 export const ORGANIZATION_SCHEMA_ID = 'https://www.halalottawa.ca/#organization';
 export const LOGO_SCHEMA_ID = 'https://www.halalottawa.ca/#logo';
@@ -951,7 +952,25 @@ export function buildListingStructuredData(
     ],
   };
 
-  return validateStructuredDataGraph([webPageSchema, entitySchema, breadcrumbSchema]);
+  const listingFaqs = getListingFaqs(listing);
+  const listingFaqSchema: Record<string, any> | null = listingFaqs.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        '@id': `${canonicalListingUrl}#faq`,
+        mainEntity: listingFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      }
+    : null;
+
+  return validateStructuredDataGraph(
+    listingFaqSchema
+      ? [webPageSchema, entitySchema, breadcrumbSchema, listingFaqSchema]
+      : [webPageSchema, entitySchema, breadcrumbSchema]
+  );
 }
 
 export function buildNewsArticleStructuredData(
