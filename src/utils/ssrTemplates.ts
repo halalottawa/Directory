@@ -17,6 +17,8 @@ import { getVercelImageUrl } from './imageUtils';
 
 /** Visible labels for the main menu and homepage category tiles. */
 const NAV_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' };
+/** Shorter homepage tile labels shown on mobile only. */
+const TILE_LABELS_MOBILE: Record<string, string> = { Restaurants: 'Restaurants', Grocery: 'Grocery', Schools: 'Schools', Clothing: 'Clothing', Organizations: 'Organizations' };
 import { RESTAURANT_AREAS, RESTAURANT_AREA_SLUGS } from './geo';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from './categoryPageContent';
 import { LISTING_TYPES, CUISINES } from '../constants';
@@ -321,7 +323,7 @@ export function renderHomeSSRHtml(data: {
         <div class="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35]">
           ${cat.svg}
         </div>
-        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight"><span class="md:hidden">${escapeHtmlText(TILE_LABELS_MOBILE[cat.name] || NAV_LABELS[cat.name] || cat.name)}</span><span class="hidden md:inline">${escapeHtmlText(NAV_LABELS[cat.name] || cat.name)}</span></span>
         ${typeof data.categoryCounts?.[cat.slug] === 'number' ? `<span class="text-[11px] text-gray-400 leading-tight">${data.categoryCounts[cat.slug]} ${data.categoryCounts[cat.slug] === 1 ? 'listing' : 'listings'}</span>` : ''}
       </a>
     </div>
