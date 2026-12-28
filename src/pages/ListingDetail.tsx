@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, Star, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare, Edit2, Trash2, Mail, Globe, X, FileText, Send, ArrowRight } from 'lucide-react';
+import { MapPin, Phone, Clock, Star, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare, Edit2, Trash2, Mail, Globe, X, FileText, Send, ArrowRight, ChevronDown } from 'lucide-react';
 import { getGeneralSettings } from '../services/publicSettings';
 import { Listing, Review } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +24,7 @@ import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl, HalalBa
 import { PrayerTimesEmbed } from '../components/PrayerTimesEmbed';
 
 import { getCategoryDisplayName } from '../utils/categoryLabels';
+import { getListingFaqs } from '../utils/listingFaq';
 
 // Claim button temporarily hidden; set to true to bring it back.
 const SHOW_CLAIM_BUTTON = false;
@@ -1465,6 +1466,28 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
         message={modalConfig.message}
       />
     </div>
+
+    {/* Questions about this listing (also emitted as FAQPage structured data) */}
+    {(() => {
+      const listingFaqs = getListingFaqs(listing);
+      if (listingFaqs.length === 0) return null;
+      return (
+        <section aria-label={`Questions about ${listing.name}`} className="w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)] max-w-[76rem] xl:max-w-[1336px] mx-auto mt-8 md:mt-12">
+          <h2 className="text-xl md:text-2xl font-bold mb-4 md:mb-6">Questions about {listing.name}</h2>
+          <div className="bg-white rounded-3xl border border-gray-100 shadow-sm divide-y divide-gray-100">
+            {listingFaqs.map((faq, idx) => (
+              <details key={idx} open={idx === 0} className="group px-5 md:px-6 py-4">
+                <summary className="flex justify-between items-center gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-base md:text-lg font-bold text-gray-900">{faq.q}</h3>
+                  <ChevronDown className="w-5 h-5 shrink-0 text-gray-500 transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="pt-3 text-gray-600 text-sm leading-relaxed">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      );
+    })()}
 
     {/* Related Listings (mobile and desktop) with a "View all <category>" button */}
     {relatedListings.length > 0 && (
