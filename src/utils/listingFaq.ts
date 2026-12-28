@@ -40,6 +40,18 @@ function websiteLabel(raw: unknown): string {
   return raw.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 }
 
+/** " on its website", " on Zabihah", ... from the stored claim source; "" when unknown. */
+function claimWhere(source: string): string {
+  const s = source.toLowerCase();
+  if (s.includes('zabihah')) return ' on Zabihah';
+  if (s.includes('instagram')) return ' on Instagram';
+  if (s.includes('facebook')) return ' on Facebook';
+  if (s.includes('uber')) return ' on Uber Eats';
+  if (s.includes('google')) return ' on its Google profile';
+  if (s.includes('website')) return ' on its website';
+  return '';
+}
+
 function placeNoun(categories: string[]): string {
   if (categories.includes('restaurants')) return 'restaurant';
   if (categories.includes('butchers')) return 'butcher shop';
@@ -70,12 +82,15 @@ export function getListingFaqs(listing: any): ListingFaq[] {
     } else if (verifier) {
       a = `According to public information, ${name}’s halal status has been checked by ${verifier}.`;
     } else if (listing.claimHalal) {
-      a = `${name} says its food is halal${claimSource ? ` (source: ${claimSource})` : ''}.`;
+      const where = claimWhere(claimSource);
+      a = listing.claimHand && listing.halalSlaughter !== 'hand'
+        ? `${name} states${where} that its food is halal and its meat is hand-slaughtered.`
+        : `${name} states${where} that its food is halal.`;
     } else {
       a = `Based on publicly available information, ${name} is listed on Halal Ottawa as a halal ${noun}.`;
     }
     if (listing.halalSlaughter === 'hand') a += ' Its meat is listed as hand-slaughtered.';
-    else if (listing.claimHand) a += ' The business also says its meat is hand-slaughtered.';
+    else if (listing.claimHand && !listing.claimHalal) a += ` ${name} also states${claimWhere(claimSource)} that its meat is hand-slaughtered.`;
     a += ` Please confirm with ${name} directly before you go, as suppliers and menus can change.`;
     faqs.push({ q: `Is ${name} halal?`, a });
   }
