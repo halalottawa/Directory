@@ -688,7 +688,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
   const { categories: cleanCats } = getCleanCategoriesAndTags(listing);
   const mainCategoryStr = cleanCats[0] || 'listings';
   const canonicalListingUrl = getCanonicalUrl(getListingUrl(listing));
-  const listingSeoDescription = `Find verified reviews, directions, address, phone number, and open hours for ${listing.name} in Ottawa. Located at ${listing.address}${listing.suburb ? ` (${listing.suburb})` : ""}.`;
+  const listingSeoDescription = (typeof listing.description === 'string' && listing.description.trim() !== '') ? listing.description.substring(0, 160) : `Find verified reviews, directions, address, phone number, and open hours for ${listing.name} in Ottawa. Located at ${listing.address}${listing.suburb ? ` (${listing.suburb})` : ""}.`;
     
   return (
     <>
