@@ -73,7 +73,7 @@ export const SEO: React.FC<SEOProps> = ({
   // After the client head commits, retire the matching server-only tags.
   // Without this, React 19 leaves the original tags beside the client tags.
   React.useEffect(() => {
-    document.head.querySelectorAll('[data-ssr-canonical]').forEach((node) => node.remove());
+    document.head.querySelectorAll('[data-ssr-canonical], [data-ssr-head]').forEach((node) => node.remove());
   }, []);
 
   React.useEffect(() => {
