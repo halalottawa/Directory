@@ -129,6 +129,7 @@ export const EditListing: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${await (await import('../firebase')).auth.currentUser?.getIdToken()}`,
         },
         body: JSON.stringify({
           name: formData.name,
