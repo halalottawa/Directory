@@ -125,14 +125,9 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isLocationCategory: false,
       h1,
       // Category titles: "<H1> - <Month Year>" (grocery keeps its original wording).
-      // Grocery keeps its original wording; Butchers and Clothing add their second keyword.
       title: matchedMainCategory === 'Grocery'
         ? `Halal Grocery in Ottawa - ${getTitleMonthYear()}`
-        : matchedMainCategory === 'Butchers'
-          ? `Halal Butchers & Halal Meat in Ottawa - ${getTitleMonthYear()}`
-          : matchedMainCategory === 'Clothing'
-            ? `Islamic & Modest Clothing in Ottawa - ${getTitleMonthYear()}`
-            : `${h1} - ${getTitleMonthYear()}`,
+        : `${h1} - ${getTitleMonthYear()}`,
       description,
     };
   }
