@@ -927,14 +927,23 @@ function renderHalalBadgesSSRHtml(listing: any): string {
   const certifier = listing?.halalSource === 'certified' ? String(listing?.halalCertifier || '').trim() : '';
   const slaughter = listing?.halalSlaughter === 'hand' ? 'Hand-slaughtered' : listing?.halalSlaughter === 'machine' ? 'Machine-slaughtered' : '';
   const verifier = String(listing?.halalVerifiedBy || '').trim();
-  if (!certifier && !slaughter && !verifier) return '';
+  const claimHalal = Boolean(listing?.claimHalal) && !certifier && !verifier;
+  const claimHand = Boolean(listing?.claimHand) && listing?.halalSlaughter !== 'hand';
+  if (!certifier && !slaughter && !verifier && !claimHalal && !claimHand) return '';
   const chip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold leading-none';
+  const claimChip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 border border-gray-300 text-gray-800 text-[13px] font-semibold leading-none';
+  const claimDate = listing?.claimCheckedAt ? new Date(listing.claimCheckedAt) : null;
+  const claimMonth = claimDate && !isNaN(claimDate.getTime()) ? claimDate.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+  const claimTitle = ['Source: ' + (String(listing?.claimSource || '').trim() || 'the business'), claimMonth ? 'checked ' + claimMonth : ''].filter(Boolean).join(', ');
+  const bubble = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
   const shield = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>';
   const check = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   let html = '<div class="flex flex-wrap gap-2" aria-label="Halal details">';
   if (certifier) html += `<span class="${chip}">${shield}Halal certified by ${escapeHtmlText(certifier)}</span>`;
   if (slaughter) html += `<span class="${chip}">${check}${slaughter}</span>`;
   if (verifier) html += `<span class="${chip}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>Checked by ${escapeHtmlText(verifier)}</span>`;
+  if (claimHalal) html += `<span class="${claimChip}" title="${escapeHtmlAttr(claimTitle)}">${bubble}Halal, stated by the business</span>`;
+  if (claimHand) html += `<span class="${claimChip}" title="${escapeHtmlAttr(claimTitle)}">${bubble}Hand-slaughtered, stated by the business</span>`;
   return html + '</div>';
 }
 
