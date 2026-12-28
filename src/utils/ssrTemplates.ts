@@ -36,6 +36,7 @@ import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 import { getListingFaqs } from './listingFaq';
+import { HOME_ABOUT_HEADING, HOME_ABOUT_PARAGRAPHS, HOME_ABOUT_FAQS } from './homeAbout';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
@@ -558,6 +559,15 @@ export function renderHomeSSRHtml(data: {
                 <button aria-label="Scroll categories right" class="hidden md:flex absolute -right-6 top-1/2 -translate-y-1/2 shrink-0 w-8 h-8 bg-white/95 backdrop-blur-sm border border-gray-200/80 shadow-sm rounded-full items-center justify-center text-gray-500 hover:text-[#c4082c] transition-all duration-300 hover:scale-110 hover:bg-white z-10">
                   <svg class="w-4 h-4 transition-transform hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
                 </button>
+              </div>
+            </section>
+
+            <!-- About Halal Ottawa -->
+            <section aria-label="${escapeHtmlAttr(HOME_ABOUT_HEADING)}" class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-4">
+              <h2 class="text-xl md:text-2xl font-bold text-gray-900 leading-tight m-0">${escapeHtmlText(HOME_ABOUT_HEADING)}</h2>
+              ${HOME_ABOUT_PARAGRAPHS.map((parts) => `<p class="text-gray-600 text-[15px] leading-relaxed m-0">${parts.map((part) => typeof part === 'string' ? escapeHtmlText(part) : `<a href="${escapeHtmlAttr(part.href)}" class="text-[#e90b35] font-semibold text-decoration-none">${escapeHtmlText(part.text)}</a>`).join('')}</p>`).join('')}
+              <div class="space-y-3 pt-1">
+                ${HOME_ABOUT_FAQS.map((f, i) => `<details class="group border border-gray-100 rounded-2xl px-5 py-4"${i === 0 ? ' open' : ''}><summary class="flex justify-between items-center gap-4 cursor-pointer list-none"><h3 class="text-base font-bold text-gray-900 m-0">${escapeHtmlText(f.q)}</h3></summary><p class="pt-3 m-0 text-gray-600 text-sm leading-relaxed">${escapeHtmlText(f.a)}</p></details>`).join('')}
               </div>
             </section>
 
