@@ -48,6 +48,14 @@ export interface Listing {
   halalSlaughter?: 'hand' | 'machine';
   /** Independent checker that confirmed the halal details, e.g. Ottawa Halal Initiative. */
   halalVerifiedBy?: string;
+  /** The business itself publicly states all its food or meat is halal (website, menu, own social media, delivery app, Zabihah management quote). */
+  claimHalal?: boolean;
+  /** The business itself publicly states its meat is hand-slaughtered. */
+  claimHand?: boolean;
+  /** Where the business's own statement was found, e.g. "business website". */
+  claimSource?: string;
+  /** ISO date the business's statement was last checked. */
+  claimCheckedAt?: string;
   /** Focal point of the cover banner photo, as "X% Y%" (CSS object-position). */
   coverPosition?: string;
   /** ISO date of the last halal status check. */
