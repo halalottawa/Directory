@@ -35,6 +35,7 @@ import {
 import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
+import { getListingFaqs } from './listingFaq';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
@@ -1259,6 +1260,16 @@ export function renderListingDetailSSRHtml(listing: any, relatedListings: any[] 
             </div>
           </div>
         </div>
+        ${(() => {
+          const listingFaqs = getListingFaqs(listing);
+          if (listingFaqs.length === 0) return '';
+          return `<section aria-label="Questions about ${escapeHtmlAttr(listing.name)}" class="mt-8 space-y-3">
+            <h2 class="text-xl font-bold text-gray-900 m-0">Questions about ${escapeHtmlText(listing.name)}</h2>
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm divide-y divide-gray-100">
+              ${listingFaqs.map((f, i) => `<details class="group px-5 py-4"${i === 0 ? ' open' : ''}><summary class="flex justify-between items-center gap-4 cursor-pointer list-none"><h3 class="text-base font-bold text-gray-900 m-0">${escapeHtmlText(f.q)}</h3></summary><p class="pt-3 m-0 text-gray-600 text-sm leading-relaxed">${escapeHtmlText(f.a)}</p></details>`).join('')}
+            </div>
+          </section>`;
+        })()}
         ${relatedListings.length > 0 ? `
           <section aria-label="Related listings" data-related-listings="true" class="mt-8 space-y-3">
             <h2 class="text-xl font-bold text-gray-900 m-0">Related Listings</h2>
