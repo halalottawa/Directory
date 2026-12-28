@@ -44,6 +44,10 @@ export const EditListing: React.FC = () => {
     halalCertifier: '',
     halalSlaughter: '' as '' | 'hand' | 'machine',
     halalVerifiedBy: '',
+    claimHalal: false,
+    claimHand: false,
+    claimSource: '',
+    claimCheckedAt: '',
     coverPosition: '50% 50%',
     halalCheckedAt: '',
     photos: [] as string[],
@@ -240,6 +244,10 @@ export const EditListing: React.FC = () => {
             halalCertifier: data.halalCertifier || '',
             halalSlaughter: (data.halalSlaughter || '') as '' | 'hand' | 'machine',
             halalVerifiedBy: data.halalVerifiedBy || '',
+            claimHalal: Boolean(data.claimHalal),
+            claimHand: Boolean(data.claimHand),
+            claimSource: data.claimSource || '',
+            claimCheckedAt: data.claimCheckedAt ? String(data.claimCheckedAt).slice(0, 10) : '',
             coverPosition: /^\d{1,3}% \d{1,3}%$/.test(data.coverPosition || '') ? data.coverPosition : '50% 50%',
             halalCheckedAt: data.halalCheckedAt ? String(data.halalCheckedAt).slice(0, 10) : '',
             photos: data.photos?.length ? data.photos : [''],
@@ -830,6 +838,35 @@ export const EditListing: React.FC = () => {
                       className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
                       value={formData.halalCheckedAt}
                       onChange={(e) => setFormData({ ...formData, halalCheckedAt: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3 items-end">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+                    <input type="checkbox" checked={formData.claimHalal} onChange={(e) => setFormData({ ...formData, claimHalal: e.target.checked })} />
+                    Business states it is halal
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+                    <input type="checkbox" checked={formData.claimHand} onChange={(e) => setFormData({ ...formData, claimHand: e.target.checked })} />
+                    Business states hand-slaughtered
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    Where it says so
+                    <input
+                      type="text"
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      placeholder="e.g. business website"
+                      value={formData.claimSource}
+                      onChange={(e) => setFormData({ ...formData, claimSource: e.target.value })}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    Statement checked
+                    <input
+                      type="date"
+                      className="w-full px-4 py-3 bg-gray-50 border-none rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-[#e90b35] outline-none"
+                      value={formData.claimCheckedAt}
+                      onChange={(e) => setFormData({ ...formData, claimCheckedAt: e.target.value })}
                     />
                   </label>
                 </div>
