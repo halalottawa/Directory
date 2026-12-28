@@ -27,14 +27,37 @@ export const HOME_ABOUT_PARAGRAPHS: HomeAboutPart[][] = [
   ],
 ];
 
-export const HOME_ABOUT_FAQS: { q: string; a: string }[] = [
+export interface HomeFaq {
+  q: string;
+  /** Plain-text answer (also used for FAQPage structured data). */
+  a: string;
+  /** Optional rich version of the answer with links, shown on the page. */
+  parts?: HomeAboutPart[];
+}
+
+export const HOME_ABOUT_FAQS: HomeFaq[] = [
   {
     q: 'What is Halal Ottawa?',
-    a: 'An independent directory of halal restaurants, shops, mosques, schools and organizations in Ottawa and Gatineau.',
+    a: 'Halal Ottawa is an independent directory of halal places in Ottawa and Gatineau. You can browse halal restaurants, butchers, grocery stores, mosques, Islamic schools and clothing stores, each with its address, opening hours and phone number.',
+    parts: [
+      'Halal Ottawa is an independent directory of halal places in Ottawa and Gatineau. You can browse ',
+      { text: 'halal restaurants', href: '/restaurants' },
+      ', ',
+      { text: 'butchers', href: '/butchers' },
+      ', ',
+      { text: 'grocery stores', href: '/grocery' },
+      ', ',
+      { text: 'mosques', href: '/mosques' },
+      ', ',
+      { text: 'Islamic schools', href: '/schools' },
+      ' and ',
+      { text: 'clothing stores', href: '/clothing' },
+      ', each with its address, opening hours and phone number.',
+    ],
   },
   {
     q: 'How are listings checked?',
-    a: 'Halal status is based on certification or on what the business itself announces, and each listing shows which one applies when we have it. Menus and suppliers can change, so please confirm with the business before you go.',
+    a: 'We only list places that serve halal food with no pork and no alcohol. Halal status is based on certification or on what the business itself announces, and each listing shows which one applies when we have it. Menus and suppliers can change, so please confirm with the business before you go.',
   },
   {
     q: 'How do I add my business?',
@@ -67,4 +90,4 @@ export const HOME_MORE_FAQS: { q: string; a: string }[] = [
 ];
 
 /** Every question in the homepage FAQ section, in display order. */
-export const HOME_ALL_FAQS: { q: string; a: string }[] = [...HOME_ABOUT_FAQS, ...HOME_MORE_FAQS];
+export const HOME_ALL_FAQS: HomeFaq[] = [...HOME_ABOUT_FAQS, ...HOME_MORE_FAQS];
