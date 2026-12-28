@@ -1,6 +1,11 @@
 {
   "_comment": "Permanent (301) redirects and 410 Gone paths. Top-level cuisine paths automatically 301 to /restaurants/{cuisine} if 3+ listings exist, 301 to /restaurants if 1-2 listings, or return 410 Gone if empty.",
   "redirects": {
+    "/butchers/boucherie-mditerranenne": "/butchers/boucherie-mediterraneenne",
+    "/grocery/boucherie-mditerranenne": "/butchers/boucherie-mediterraneenne",
+    "/grocery/march-al-andalous": "/grocery/marche-al-andalous",
+    "/butchers/march-al-andalous": "/grocery/marche-al-andalous",
+    "/restaurants/march-al-andalous": "/grocery/marche-al-andalous",
     "/afghan": "/restaurants/afghani",
     "/afghani": "/restaurants/afghani",
     "/bakery": "/restaurants/bakery",
