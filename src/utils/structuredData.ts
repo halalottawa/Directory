@@ -11,7 +11,7 @@ import { CATEGORIES, LISTING_TYPES, CUISINES } from '../constants';
 
 import { getCategoryDisplayName } from './categoryLabels';
 import { getListingFaqs } from './listingFaq';
-import { HOME_ABOUT_FAQS } from './homeAbout';
+import { HOME_ALL_FAQS } from './homeAbout';
 export const WEBSITE_SCHEMA_ID = 'https://www.halalottawa.ca/#website';
 export const ORGANIZATION_SCHEMA_ID = 'https://www.halalottawa.ca/#organization';
 export const LOGO_SCHEMA_ID = 'https://www.halalottawa.ca/#logo';
@@ -600,7 +600,7 @@ export function buildHomeStructuredData(
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     '@id': `${homeUrl}#faq`,
-    mainEntity: HOME_ABOUT_FAQS.map((f) => ({
+    mainEntity: HOME_ALL_FAQS.map((f) => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a },
