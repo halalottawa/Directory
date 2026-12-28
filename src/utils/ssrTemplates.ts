@@ -36,7 +36,7 @@ import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 import { getListingFaqs } from './listingFaq';
-import { HOME_ABOUT_HEADING, HOME_ABOUT_PARAGRAPHS, HOME_ABOUT_FAQS } from './homeAbout';
+import { HOME_ABOUT_PARAGRAPHS, HOME_ALL_FAQS } from './homeAbout';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
@@ -427,32 +427,7 @@ export function renderHomeSSRHtml(data: {
           </p>
         </div>`;
 
-  const ssrFaqs = [
-    {
-      question: 'How is halal status represented on listings?',
-      answer: 'Listings are submitted by business owners and community members and reviewed by our moderators using available information such as community reporting, certification details where provided, and direct business details. Because menus, suppliers, and ownership can change, visitors are encouraged to confirm specific halal practices directly with the business.',
-    },
-    {
-      question: 'How can I browse by category or neighbourhood?',
-      answer: 'You can use the category icons or top navigation to browse Ottawa halal restaurants, mosques, grocery stores, butchers, clothing stores, Islamic schools, and Muslim organizations. Within the Restaurants directory and footer, you can also browse neighbourhood pages for Orléans, Kanata, Barrhaven, and Downtown Ottawa, or use the search bar to look up a specific place.',
-    },
-    {
-      question: 'How is listing information updated?',
-      answer: 'Registered users can submit new listings from their account, and business owners or community members can report outdated details or request updates by emailing info@halalottawa.ca. All submitted listings and updates are reviewed by moderators before appearing in the public directory.',
-    },
-    {
-      question: 'How do I add my business to the directory?',
-      answer: 'You can add your business by clicking the "Add Listing" button or the "+" icon in the top right corner. Ensure you have an account and are logged in to submit your business details for approval.',
-    },
-    {
-      question: 'Is it free to list my business?',
-      answer: 'Yes! Basic listings are completely free. We also offer premium features to stand out and attract more customers, which you can explore in your dashboard.',
-    },
-    {
-      question: 'How are listings approved?',
-      answer: 'Our community moderators review all submitted listings within 24-48 hours. They verify the information to ensure quality standards our community expects.',
-    },
-  ];
+  const ssrFaqs = HOME_ALL_FAQS.map((f) => ({ question: f.q, answer: f.a }));
 
   const faqItemsHtml = ssrFaqs
     .map(
@@ -562,15 +537,6 @@ export function renderHomeSSRHtml(data: {
               </div>
             </section>
 
-            <!-- About Halal Ottawa -->
-            <section aria-label="${escapeHtmlAttr(HOME_ABOUT_HEADING)}" class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-4">
-              <h2 class="text-xl md:text-2xl font-bold text-gray-900 leading-tight m-0">${escapeHtmlText(HOME_ABOUT_HEADING)}</h2>
-              ${HOME_ABOUT_PARAGRAPHS.map((parts) => `<p class="text-gray-600 text-[15px] leading-relaxed m-0">${parts.map((part) => typeof part === 'string' ? escapeHtmlText(part) : `<a href="${escapeHtmlAttr(part.href)}" class="text-[#e90b35] font-semibold text-decoration-none">${escapeHtmlText(part.text)}</a>`).join('')}</p>`).join('')}
-              <div class="space-y-3 pt-1">
-                ${HOME_ABOUT_FAQS.map((f, i) => `<details class="group border border-gray-100 rounded-2xl px-5 py-4"${i === 0 ? ' open' : ''}><summary class="flex justify-between items-center gap-4 cursor-pointer list-none"><h3 class="text-base font-bold text-gray-900 m-0">${escapeHtmlText(f.q)}</h3></summary><p class="pt-3 m-0 text-gray-600 text-sm leading-relaxed">${escapeHtmlText(f.a)}</p></details>`).join('')}
-              </div>
-            </section>
-
             <!-- Latest Listings Section -->
             <section class="space-y-4 content-visibility-auto">
               <div class="flex justify-between items-end">
@@ -602,6 +568,9 @@ export function renderHomeSSRHtml(data: {
               <div class="text-center space-y-2">
                 <h2 class="text-2xl font-bold text-gray-900 m-0">Frequently Asked Questions</h2>
                 <p class="text-gray-600 m-0">Everything you need to know about Halal Ottawa</p>
+              </div>
+              <div class="max-w-3xl mx-auto space-y-3 text-center">
+                ${HOME_ABOUT_PARAGRAPHS.map((parts) => `<p class="text-gray-600 text-[15px] leading-relaxed m-0">${parts.map((part) => typeof part === 'string' ? escapeHtmlText(part) : `<a href="${escapeHtmlAttr(part.href)}" class="text-[#e90b35] font-semibold text-decoration-none">${escapeHtmlText(part.text)}</a>`).join('')}</p>`).join('')}
               </div>
               <div class="space-y-4">
 ${faqItemsHtml}
