@@ -110,7 +110,7 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       description = 'Compare Islamic schools in Ottawa, from full-time private schools teaching the Ontario curriculum to weekend Quran, hifz and Arabic programs.';
     } else if (matchedMainCategory === 'Butchers') {
       h1 = 'Halal Butchers in Ottawa';
-      description = 'Find halal butchers in Ottawa for fresh halal beef, lamb, goat and chicken, with cuts to order, Eid orders, opening hours and phone numbers.';
+      description = 'Find halal butchers and halal meat in Ottawa: fresh halal beef, lamb, goat and chicken, cuts to order, Eid orders, opening hours and phone numbers.';
     } else if (matchedMainCategory === 'Organizations') {
       h1 = 'Muslim Organizations in Ottawa';
       description = 'Find Muslim organizations in Ottawa, from Islamic centres with youth, family and education programs to food banks, charities and funeral services.';
@@ -125,9 +125,14 @@ export function getCategoryPageMeta(rawPath: string): CategoryPageMeta {
       isLocationCategory: false,
       h1,
       // Category titles: "<H1> - <Month Year>" (grocery keeps its original wording).
+      // Grocery keeps its original wording; Butchers and Clothing add their second keyword.
       title: matchedMainCategory === 'Grocery'
         ? `Halal Grocery in Ottawa - ${getTitleMonthYear()}`
-        : `${h1} - ${getTitleMonthYear()}`,
+        : matchedMainCategory === 'Butchers'
+          ? `Halal Butchers & Halal Meat in Ottawa - ${getTitleMonthYear()}`
+          : matchedMainCategory === 'Clothing'
+            ? `Islamic & Modest Clothing in Ottawa - ${getTitleMonthYear()}`
+            : `${h1} - ${getTitleMonthYear()}`,
       description,
     };
   }
