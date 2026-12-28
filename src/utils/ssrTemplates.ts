@@ -36,7 +36,7 @@ import { DEFAULT_SITE_LOGO_URL } from '../services/publicSettings';
 import { HOME_HERO_SECTION_CLASS, HOME_SEARCH_BUTTON_CLASS, getHomeHeroSubtitle } from './homeHero';
 import { getDisplayPhone, getListingUrl } from './url';
 import { getListingFaqs } from './listingFaq';
-import { HOME_ABOUT_PARAGRAPHS, HOME_ALL_FAQS } from './homeAbout';
+import { HOME_ALL_FAQS } from './homeAbout';
 import { withListingUtm } from './outboundUrl';
 
 import { getCategoryDisplayName } from './categoryLabels';
@@ -427,7 +427,12 @@ export function renderHomeSSRHtml(data: {
           </p>
         </div>`;
 
-  const ssrFaqs = HOME_ALL_FAQS.map((f) => ({ question: f.q, answer: f.a }));
+  const ssrFaqs = HOME_ALL_FAQS.map((f) => ({
+    question: f.q,
+    answerHtml: f.parts
+      ? f.parts.map((part) => typeof part === 'string' ? escapeHtmlText(part) : `<a href="${escapeHtmlAttr(part.href)}" class="text-[#e90b35] font-semibold text-decoration-none">${escapeHtmlText(part.text)}</a>`).join('')
+      : escapeHtmlText(f.a),
+  }));
 
   const faqItemsHtml = ssrFaqs
     .map(
@@ -439,7 +444,7 @@ export function renderHomeSSRHtml(data: {
                   </button>
                   <div class="transition-all duration-300 ease-in-out" style="max-height:0;opacity:0">
                     <div class="p-6 pt-0 text-gray-600 text-sm leading-relaxed">
-                      ${escapeHtmlText(f.answer)}
+                      ${f.answerHtml}
                     </div>
                   </div>
                 </div>`
@@ -568,9 +573,6 @@ export function renderHomeSSRHtml(data: {
               <div class="text-center space-y-2">
                 <h2 class="text-2xl font-bold text-gray-900 m-0">Frequently Asked Questions</h2>
                 <p class="text-gray-600 m-0">Everything you need to know about Halal Ottawa</p>
-              </div>
-              <div class="max-w-3xl mx-auto space-y-3 text-center">
-                ${HOME_ABOUT_PARAGRAPHS.map((parts) => `<p class="text-gray-600 text-[15px] leading-relaxed m-0">${parts.map((part) => typeof part === 'string' ? escapeHtmlText(part) : `<a href="${escapeHtmlAttr(part.href)}" class="text-[#e90b35] font-semibold text-decoration-none">${escapeHtmlText(part.text)}</a>`).join('')}</p>`).join('')}
               </div>
               <div class="space-y-4">
 ${faqItemsHtml}
