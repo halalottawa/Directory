@@ -5128,8 +5128,8 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
     }
 
     // Robust HTML tag replacements for title and description
-    html = html.replace(/<title>.*?<\/title>/gi, `<title>${escapeHtmlText(title)}</title>`);
-    html = html.replace(/<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/gi, `<meta name="description" content="${escapeHtmlAttr(description)}" />`);
+    html = html.replace(/<title>.*?<\/title>/gi, `<title data-ssr-head>${escapeHtmlText(title)}</title>`);
+    html = html.replace(/<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/gi, `<meta name="description" content="${escapeHtmlAttr(description)}" data-ssr-head />`);
     
     // Compute canonical path and URL through shared canonical helper
     let canonicalPath = cleanUrlPath;
@@ -5185,17 +5185,17 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
 
     let extraTags = `
     <meta property="og:site_name" content="Halal Ottawa" />
-    <meta property="og:title" content="${escapeHtmlAttr(title)}" />
-    <meta property="og:description" content="${escapeHtmlAttr(description)}" />
-    <meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:title" content="${escapeHtmlAttr(title)}" data-ssr-head />
+    <meta property="og:description" content="${escapeHtmlAttr(description)}" data-ssr-head />
+    <meta property="og:image" content="${escapeHtmlAttr(ogImage)}" data-ssr-head />
+    <meta property="og:image:width" content="1200" data-ssr-head />
+    <meta property="og:image:height" content="630" data-ssr-head />
     ${!isNotFound ? `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" data-ssr-canonical />` : ''}
-    <meta property="og:type" content="${escapeHtmlAttr(ogType)}" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${escapeHtmlAttr(title)}" />
-    <meta name="twitter:description" content="${escapeHtmlAttr(description)}" />
-    <meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />
+    <meta property="og:type" content="${escapeHtmlAttr(ogType)}" data-ssr-head />
+    <meta name="twitter:card" content="summary_large_image" data-ssr-head />
+    <meta name="twitter:title" content="${escapeHtmlAttr(title)}" data-ssr-head />
+    <meta name="twitter:description" content="${escapeHtmlAttr(description)}" data-ssr-head />
+    <meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" data-ssr-head />
     ${!isNotFound ? `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" data-ssr-canonical />` : ''}
     `;
 
