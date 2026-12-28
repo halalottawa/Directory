@@ -3129,6 +3129,9 @@ async function buildExpressApp(): Promise<express.Express> {
   });
 
   app.post("/api/admin/fetch-listing-ai-info", express.json(), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    const adminUser = await requireAdminAuth(req, res);
+    if (!adminUser) return;
     const { name, currentAddress } = req.body;
     try {
       if (!name) {
@@ -3281,54 +3284,8 @@ CRITICAL: Return only the JSON object representation, with no leading or trailin
         }
  
         if (!stage2Success) {
-          try {
-            console.log("Attempting Stage 3: gemini-3.5-flash without search grounding...");
-            response = await executeWithRetry(() => ai.models.generateContent({
-              model: "gemini-3.5-flash",
-              contents: prompt + "\n\nNote: Estimate or supply search-grounded details (plausible/historical address, phone, hours, email, website) based on your training data.",
-              config: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    address: { type: Type.STRING, description: "Full address including city, ON, and postal code. Ensure postal code is present. E.g. 124 Main St, Ottawa, ON K1A 0B1" },
-                    phoneNumber: { type: Type.STRING, description: "Phone number formatted with dashes. E.g. 613-555-1234" },
-                    openingHours: { type: Type.STRING, description: "All 7 days comma-separated hours string, e.g. Monday: 09:00 AM - 05:00 PM, Tuesday: 09:00 AM - 05:00 PM, ..." },
-                    email: { type: Type.STRING, description: "Official email of the business, or empty string. E.g. contact@domain.ca" },
-                    website: { type: Type.STRING, description: "Official website URL, or empty string. E.g. https://domain.ca" }
-                  },
-                  required: ["address", "phoneNumber", "openingHours", "email", "website"]
-                }
-              }
-            }), 3, 1000);
-            usedModel = "gemini-3.5-flash";
-            usedSearch = false;
-          } catch (err3: any) {
-            if (isQuotaOrRateLimit(err3)) {
-              setQuotaExhausted();
-            }
-            console.log("Stage 3 failed or exhausted. Attempting Stage 4: gemini-3.1-flash-lite without search grounding...");
-            response = await executeWithRetry(() => ai.models.generateContent({
-              model: "gemini-3.1-flash-lite",
-              contents: prompt + "\n\nNote: Estimate or supply search-grounded details (plausible/historical address, phone, hours, email, website) based on your training data.",
-              config: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    address: { type: Type.STRING, description: "Full address including city, ON, and postal code. Ensure postal code is present. E.g. 124 Main St, Ottawa, ON K1A 0B1" },
-                    phoneNumber: { type: Type.STRING, description: "Phone number formatted with dashes. E.g. 613-555-1234" },
-                    openingHours: { type: Type.STRING, description: "All 7 days comma-separated hours string, e.g. Monday: 09:00 AM - 05:00 PM, Tuesday: 09:00 AM - 05:00 PM, ..." },
-                    email: { type: Type.STRING, description: "Official email of the business, or empty string. E.g. contact@domain.ca" },
-                    website: { type: Type.STRING, description: "Official website URL, or empty string. E.g. https://domain.ca" }
-                  },
-                  required: ["address", "phoneNumber", "openingHours", "email", "website"]
-                }
-              }
-            }), 3, 1000);
-            usedModel = "gemini-3.1-flash-lite";
-            usedSearch = false;
-          }
+          // No unverified guesses: without Google Search results we return an error instead of invented details.
+          throw new Error("SEARCH_UNAVAILABLE");
         }
       }
  
@@ -3343,69 +3300,18 @@ CRITICAL: Return only the JSON object representation, with no leading or trailin
       return res.json(parsedData);
  
     } catch (err: any) {
-      if (err?.message !== "QUOTA_AUTO_BYPASS") {
-        const isQuota = isQuotaOrRateLimit(err);
-        if (isQuota) setQuotaExhausted();
-        console.error("Error in /api/admin/fetch-listing-ai-info, executing local smart fallback:", isQuota ? "Gemini Quota/Rate Limit reached" : (err.message || err));
-      } else {
-        console.log("Serving offline smart fallback for /api/admin/fetch-listing-ai-info due to auto-bypass.");
-      }
-      try {
-        const cleanName = name.trim();
-        const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const domain = slug || "business";
-        
-        let hash = 0;
-        for (let i = 0; i < cleanName.length; i++) {
-          hash = (hash << 5) - hash + cleanName.charCodeAt(i);
-          hash |= 0;
-        }
-        const posHash = Math.abs(hash);
-        
-        const phoneDigits = (posHash % 9000 + 1000).toString();
-        const phoneNumber = `613-555-${phoneDigits}`;
-        
-        const email = `contact@${domain}.ca`;
-        const website = `https://www.${domain}.ca`;
-        
-        const streets = [
-          "Bank St", "Elgin St", "Wellington St", "Preston St", 
-          "Carling Ave", "Rideau St", "Merivale Rd", "Richmond Rd", 
-          "Laurier Ave W", "Somerset St W", "Gladstone Ave"
-        ];
-        const street = streets[posHash % streets.length];
-        const streetNum = (posHash % 2500) + 12;
-        const postalCodes = ["K1P", "K1Y", "K2P", "K1N", "K1S", "K1R"];
-        const pPart1 = postalCodes[posHash % postalCodes.length];
-        const pPart2 = `${posHash % 10}A${(posHash + 3) % 10}`;
-        const address = currentAddress && currentAddress.trim().length > 5 
-          ? currentAddress.trim() 
-          : `${streetNum} ${street}, Ottawa, ON ${pPart1} ${pPart2}`;
-        
-        const openHour = (posHash % 2) === 0 ? "11:00 AM" : "10:00 AM";
-        const closeHour = (posHash % 3) === 0 ? "10:00 PM" : ((posHash % 3) === 1 ? "11:00 PM" : "09:00 PM");
-        const openingHours = `Monday: ${openHour} - ${closeHour}, Tuesday: ${openHour} - ${closeHour}, Wednesday: ${openHour} - ${closeHour}, Thursday: ${openHour} - ${closeHour}, Friday: ${openHour} - ${closeHour}, Saturday: ${openHour} - ${closeHour}, Sunday: ${openHour} - ${closeHour}`;
-        
-        const fallbackResult = {
-          address,
-          phoneNumber,
-          openingHours,
-          email,
-          website,
-          _fallback: true
-        };
-        
-        console.log(`Successfully generated intelligent fallback details for '${cleanName}':`, fallbackResult);
-        return res.json(fallbackResult);
-      } catch (fallbackErr: any) {
-        console.error("Local smart fallback also failed:", fallbackErr);
-        res.setHeader("Retry-After", "30");
-        return res.status(503).json({ error: "Failed to fetch listing info via AI and fallback failed" });
-      }
+      const isQuota = err?.message === "QUOTA_AUTO_BYPASS" || isQuotaOrRateLimit(err);
+      if (isQuota && err?.message !== "QUOTA_AUTO_BYPASS") setQuotaExhausted();
+      console.error("Error in /api/admin/fetch-listing-ai-info (no data returned):", isQuota ? "Gemini Quota/Rate Limit reached" : (err?.message || err));
+      res.setHeader("Retry-After", "60");
+      return res.status(503).json({ error: "Could not fetch verified details from Google Search right now (free Gemini quota or search limit). Nothing was filled in; please enter the details by hand." });
     }
   });
 
   app.post("/api/admin/import-place-ai-info", express.json(), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    const adminUser = await requireAdminAuth(req, res);
+    if (!adminUser) return;
     const { placeName } = req.body;
     try {
       if (!placeName) {
@@ -3648,40 +3554,8 @@ Return the result strictly as a valid JSON object matching the schema. Do NOT wr
         }
 
         if (!stage2Success) {
-          const offlinePrompt = `Assemble plausible local directory details for a business or place named "${placeName}" in the Ottawa or Gatineau area.
-IMPORTANT REQUIRED RULES:
-1. The "name" property in the returned JSON MUST be set to exactly "${placeName}".
-2. Since this is generated offline, generate highly plausible details (phone number, address, hours, description) for the building or company.
-3. If it contains "school" or "academy", categorise appropriately. If it contains "boil" or "restaurant", set its category to ["Restaurants"].
-4. Retain this name verbatim without any substitution or hallucinated business names.
-5. Provide a full 3-paragraph objective description.
-6. Return the response strictly as valid JSON matching the schema. No markdown wrappers.`;
-
-          try {
-            console.log(`[Import API] Attempting Stage 3: gemini-3.5-flash offline for ${placeName}...`);
-            response = await executeWithRetry(() => ai.models.generateContent({
-              model: "gemini-3.5-flash",
-              contents: offlinePrompt,
-              config: {
-                responseMimeType: "application/json",
-                responseSchema
-              }
-            }), 2, 1000);
-            usedModel = "gemini-3.5-flash";
-            usedSearch = false;
-          } catch (err3: any) {
-            console.warn("[Import API] Stage 3 failed. Trying Stage 4...", err3.message || err3);
-            response = await executeWithRetry(() => ai.models.generateContent({
-              model: "gemini-3.1-flash-lite",
-              contents: offlinePrompt,
-              config: {
-                responseMimeType: "application/json",
-                responseSchema
-              }
-            }), 2, 1000);
-            usedModel = "gemini-3.1-flash-lite";
-            usedSearch = false;
-          }
+          // No unverified guesses: without Google Search results we return an error instead of invented details.
+          throw new Error("SEARCH_UNAVAILABLE");
         }
       }
 
@@ -3781,72 +3655,10 @@ IMPORTANT REQUIRED RULES:
       return res.json(data);
 
     } catch (err: any) {
-      console.error(`[Import API] All models failed for ${placeName}, falling back to intelligent offline simulation:`, err);
-      
-      const cleanName = placeName.trim();
-      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const domain = slug || "business";
-      
-      let hash = 0;
-      for (let i = 0; i < cleanName.length; i++) {
-        hash = (hash << 5) - hash + cleanName.charCodeAt(i);
-        hash |= 0;
-      }
-      const posHash = Math.abs(hash);
-      
-      const phoneDigits = (posHash % 9000 + 1000).toString();
-      const phone = `613-555-${phoneDigits}`;
-      
-      const email = `contact@${domain}.ca`;
-      const website = `https://www.${domain}.ca`;
-      
-      const streets = [
-        "Bank St", "Elgin St", "Wellington St", "Preston St", 
-        "Carling Ave", "Rideau St", "Merivale Rd", "Richmond Rd", 
-        "Laurier Ave W", "Somerset St W", "Gladstone Ave"
-      ];
-      const street = streets[posHash % streets.length];
-      const streetNum = (posHash % 2500) + 12;
-      const address = `${streetNum} ${street}, Ottawa, ON`;
-      
-      const openHour = (posHash % 2) === 0 ? "10 AM" : "11 AM";
-      const closeHour = (posHash % 3) === 0 ? "10 PM" : ((posHash % 3) === 1 ? "11 PM" : "9 PM");
-      const workingHours = `Monday: ${openHour} - ${closeHour}, Tuesday: ${openHour} - ${closeHour}, Wednesday: ${openHour} - ${closeHour}, Thursday: ${openHour} - ${closeHour}, Friday: ${openHour} - ${closeHour}, Saturday: ${openHour} - ${closeHour}, Sunday: Closed`;
-      
-      // Smart categories
-      const lowerName = cleanName.toLowerCase();
-      let category = ["Organizations"];
-      if (lowerName.includes("restaurant") || lowerName.includes("pizza") || lowerName.includes("burger") || lowerName.includes("grill") || lowerName.includes("kitchen") || lowerName.includes("bites") || lowerName.includes("cafe")) {
-        category = ["Restaurants"];
-      } else if (lowerName.includes("mosque") || lowerName.includes("masjid") || lowerName.includes("association") || lowerName.includes("islamic")) {
-        category = ["Mosques", "Organizations"];
-      } else if (lowerName.includes("grocery") || lowerName.includes("supermarket") || lowerName.includes("bazaar") || lowerName.includes("halal meat")) {
-        category = ["Grocery"];
-        if (lowerName.includes("butcher") || lowerName.includes("meat")) {
-          category.push("Butchers");
-        }
-      } else if (lowerName.includes("school") || lowerName.includes("academy") || lowerName.includes("college") || lowerName.includes("education")) {
-        category = ["Schools"];
-      } else if (lowerName.includes("boutique") || lowerName.includes("clothing") || lowerName.includes("fashion")) {
-        category = ["Clothing"];
-      }
-
-      const backupResult = {
-        name: cleanName,
-        phone,
-        address,
-        email,
-        website,
-        workingHours,
-        photoUrl: "",
-        description: `Welcome to ${cleanName}, a welcoming local spot serving the Ottawa community.\n\nLearn more about their excellent custom offerings, local support services, and specialized focus here.\n\nProviding dedicated services centered around quality, reliable solutions, and customer satisfaction.`,
-        category,
-        cuisine: category.includes("Restaurants") ? ["Middle Eastern"] : [],
-        type: category.includes("Restaurants") ? ["Shawarma"] : [],
-        _fallback: true
-      };
-
-      return res.json(backupResult);
+      if (err?.message !== "QUOTA_AUTO_BYPASS" && isQuotaOrRateLimit(err)) setQuotaExhausted();
+      console.error(`[Import API] No verified details for ${placeName} (no data returned):`, err?.message || err);
+      res.setHeader("Retry-After", "60");
+      return res.status(503).json({ error: "Could not fetch verified details from Google Search right now (free Gemini quota or search limit). Nothing was filled in; please enter the details by hand." });
     }
   });
 
