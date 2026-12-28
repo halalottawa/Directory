@@ -20,7 +20,7 @@ import { getOptimizedImageUrl } from '../utils/imageUtils';
 import { getPlainText, getExcerpt } from '../utils/textUtils';
 import { ArticleAd } from '../components/ArticleAd';
 import { HomeSearch } from '../components/HomeSearch';
-import { HOME_ABOUT_PARAGRAPHS, HOME_ALL_FAQS } from '../utils/homeAbout';
+import { HOME_ALL_FAQS } from '../utils/homeAbout';
 import { HOME_HERO_SECTION_CLASS, getHomeHeroSubtitle } from '../utils/homeHero';
 import { saveSSREmbeddedData } from '../utils/ssrStateCache';
 import {
@@ -34,9 +34,16 @@ import {
   CARD_IMAGE_SIZES,
 } from '../config/images';
 
-const faqs = HOME_ALL_FAQS.map((f) => ({ question: f.q, answer: f.a }));
+const faqs = HOME_ALL_FAQS.map((f) => ({
+  question: f.q,
+  answer: f.parts
+    ? <>{f.parts.map((part, i) => typeof part === 'string'
+        ? <React.Fragment key={i}>{part}</React.Fragment>
+        : <Link key={i} to={part.href} className="text-[#e90b35] font-semibold hover:underline">{part.text}</Link>)}</>
+    : f.a,
+}));
 
-const FAQItem: React.FC<{ question: string, answer: string, isOpen: boolean, onToggle: () => void }> = ({ question, answer, isOpen, onToggle }) => {
+const FAQItem: React.FC<{ question: string, answer: React.ReactNode, isOpen: boolean, onToggle: () => void }> = ({ question, answer, isOpen, onToggle }) => {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
       <button 
@@ -531,15 +538,6 @@ export const Home: React.FC = () => {
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold">Frequently Asked Questions</h2>
           <p className="text-gray-600">Everything you need to know about Halal Ottawa</p>
-        </div>
-        <div className="max-w-3xl mx-auto space-y-3 text-center">
-          {HOME_ABOUT_PARAGRAPHS.map((parts, pi) => (
-            <p key={pi} className="text-gray-600 text-[15px] leading-relaxed">
-              {parts.map((part, i) => typeof part === 'string'
-                ? <React.Fragment key={i}>{part}</React.Fragment>
-                : <Link key={i} to={part.href} className="text-[#e90b35] font-semibold hover:underline">{part.text}</Link>)}
-            </p>
-          ))}
         </div>
         <div className="space-y-4">
           {faqs.map((faq, index) => (
