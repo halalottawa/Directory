@@ -1342,6 +1342,7 @@ export const AdminDashboard: React.FC = () => {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'Authorization': `Bearer ${await (await import('../firebase')).auth.currentUser?.getIdToken()}`,
             },
             body: JSON.stringify({ placeName })
           });
@@ -1645,6 +1646,7 @@ export const AdminDashboard: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${await (await import('../firebase')).auth.currentUser?.getIdToken()}`,
         },
         body: JSON.stringify({
           name: listing.name,
@@ -1757,6 +1759,7 @@ export const AdminDashboard: React.FC = () => {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${await (await import('../firebase')).auth.currentUser?.getIdToken()}`,
                 },
                 body: JSON.stringify({
                   name: listing.name,
