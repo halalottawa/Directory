@@ -7,6 +7,8 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { CATEGORIES, DEMO_LISTINGS, DEMO_NEWS } from '../constants';
 
 const HOME_TILE_LABELS: Record<string, string> = { Restaurants: 'Halal Restaurants', Grocery: 'Halal Grocery', Butchers: 'Halal Butchers', Schools: 'Islamic Schools', Clothing: 'Islamic Clothing', Organizations: 'Muslim Organizations' };
+/** Shorter tile labels shown on mobile only. */
+const HOME_TILE_LABELS_MOBILE: Record<string, string> = { Restaurants: 'Restaurants', Grocery: 'Grocery', Schools: 'Schools', Clothing: 'Clothing', Organizations: 'Organizations' };
 import { formatDate } from '../utils/dateFormatter';
 import { getListingUrl, getAbsoluteUrl, getCanonicalUrl, normalizeCategoryToSlug, isListingClosedOrDeleted } from '../utils/url';
 import { buildHomeStructuredData } from '../utils/structuredData';
@@ -389,7 +391,7 @@ export const Home: React.FC = () => {
                       <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-[#e90b35]">
                         <CategoryIcon category={cat as any} className="w-5 h-5" />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight">{HOME_TILE_LABELS[cat] || cat}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 text-center leading-tight"><span className="md:hidden">{HOME_TILE_LABELS_MOBILE[cat] || HOME_TILE_LABELS[cat] || cat}</span><span className="hidden md:inline">{HOME_TILE_LABELS[cat] || cat}</span></span>
                       {typeof categoryCounts[normalizeCategoryToSlug(cat)] === 'number' && (
                         <span className="text-[11px] text-gray-400 leading-tight">
                           {categoryCounts[normalizeCategoryToSlug(cat)]} {categoryCounts[normalizeCategoryToSlug(cat)] === 1 ? 'listing' : 'listings'}
