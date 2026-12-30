@@ -915,8 +915,6 @@ export const AdminAnalytics: React.FC = () => {
                   <div><p className="font-bold">Bing</p><p className="text-gray-600">{bing?.status === 'ok' ? 'Connected.' : 'In Bing Webmaster Tools, open Settings → API access → generate an API key, then paste it into Vercel as BING_WEBMASTER_API_KEY.'}</p></div></li>
                 <li className="flex gap-2">{crux?.status === 'ok' ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />}
                   <div><p className="font-bold">Speed scores</p><p className="text-gray-600">{crux?.status === 'ok' ? 'Connected.' : 'Uses the Chrome UX Report API. Either it works with the server account once that API is enabled in Google Cloud, or paste an API key into Vercel as CRUX_API_KEY.'}</p></div></li>
-                <li className="flex gap-2">{data.setup.resend ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />}
-                  <div><p className="font-bold">Weekly email</p><p className="text-gray-600">{data.setup.resend ? 'On: sent every Monday morning.' : 'Needs a free Resend account: paste its API key into Vercel as RESEND_API_KEY and your address as ANALYTICS_REPORT_EMAIL.'}</p></div></li>
               </ul>
             </Card>
           </Section>
