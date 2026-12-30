@@ -652,8 +652,9 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
       const entry = key(ctx.entry || "other", 30);
       const device = /mobile|android|iphone|ipad/i.test(ua) ? (/ipad|tablet/i.test(ua) ? "tablet" : "mobile") : "desktop";
       const { hour, dow } = torontoParts();
-      const listings = await deps.getCachedListingsData();
-      const bySlug = new Map(listings.map((l: any) => [String(l.slug || l.id), l]));
+      // No Firestore reads here: slugs are only shape-checked; unknown slugs are dropped when the
+      // dashboard is read (it only shows slugs that match a live listing), and category totals are
+      // worked out at read time.
       const flat: Record<string, number> = {};
       const inc = (path: (string | number)[], n = 1) => {
         const k = path.map(String).join("\u0001");
@@ -664,9 +665,7 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
         if (!EVENT_TYPES.has(type)) continue;
         const place = key(e.p || "other", 30);
         const slug = e.s ? String(e.s).toLowerCase().slice(0, 120) : "";
-        const listing = slug ? bySlug.get(slug) : null;
-        const validSlug = listing ? slug : "";
-        const cat = listing ? key(Array.isArray(listing.category) ? listing.category[0] : listing.category, 30) : "";
+        const validSlug = /^[a-z0-9][a-z0-9-]{0,119}$/.test(slug) ? slug : "";
         switch (type) {
           case "session":
             inc(["t", "session"]);
@@ -726,18 +725,15 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
             if (validSlug) {
               inc(["l", validSlug, type]);
               if (type === "view") inc(["l", validSlug, `src_${src}`]);
-              if (cat) inc(["c", cat, type]);
             }
             if (CONTACT_TYPES.has(type)) {
               inc(["t", "contact"]);
               inc(["hm", `${dow}_${hour}`]);
               inc(["cd", device]);
               if (validSlug) inc(["l", validSlug, "contact"]);
-              if (cat) inc(["c", cat, "contact"]);
               if (e.u && validSlug) {
                 inc(["t", "cu"]);
                 inc(["l", validSlug, "cu"]);
-                if (cat) inc(["c", cat, "cu"]);
               }
             }
             if (type === "filter" || type === "social" || type === "order") inc(["detail", type, key(e.v || "other", 40)]);
@@ -781,62 +777,80 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
     return { total, byDate };
   }
 
+  /**
+   * Community/business totals. Uses count()/average() aggregations (1 read per 1,000 documents)
+   * instead of reading whole collections, and keeps the result for an hour, so the dashboard
+   * stays far inside Firestore's free 50,000 reads/day.
+   */
+  const statsCache = new Map<number, { at: number; data: any }>();
   async function collectionStats(days: number) {
+    const hit = statsCache.get(days);
+    if (hit && Date.now() - hit.at < 60 * 60000) return hit.data;
     const admin = await deps.ensureFirebaseAdmin();
     if (!admin?.db) return null;
-    const since = Date.now() - days * 86400000;
-    const toMs = (v: any) => {
-      if (!v) return 0;
-      if (typeof v === "string") return Date.parse(v) || 0;
-      if (typeof v === "number") return v;
-      if (v.toMillis) return v.toMillis();
-      if (v._seconds) return v._seconds * 1000;
-      return 0;
-    };
-    const grab = async (name: string, fields: string[]) => {
+    const db = admin.db;
+    const sinceIso = new Date(Date.now() - days * 86400000).toISOString();
+    const count = async (q: () => any): Promise<number | null> => {
       try {
-        const snap = await admin.db.collection(name).select(...fields).get();
+        const snap = await q().count().get();
+        return snap.data().count;
+      } catch {
+        return null;
+      }
+    };
+    const col = (n: string) => db.collection(n);
+    const avgRating = async (): Promise<number | null> => {
+      try {
+        const { AggregateField } = await import("firebase-admin/firestore");
+        const snap = await col("reviews").aggregate({ a: AggregateField.average("rating") }).get();
+        const v = snap.data().a;
+        return v == null ? null : Math.round(v * 10) / 10;
+      } catch {
+        return null;
+      }
+    };
+    const small = async (n: string, fields: string[], limit: number) => {
+      try {
+        const snap = await col(n).select(...fields).limit(limit).get();
         return snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
       } catch {
         return [];
       }
     };
-    const [users, reviews, comments, subscribers, saved, plans, claims, news, shortLinks, events, jobs, feedback] = await Promise.all([
-      grab("users", ["createdAt", "role", "consentToUpdates", "fcmToken", "fcmTokens", "pushEnabled", "notificationsEnabled", "lastLoginAt", "lastLogin"]),
-      grab("reviews", ["createdAt", "rating", "listingId", "listingSlug"]),
-      grab("comments", ["createdAt", "newsId", "articleId"]),
-      grab("subscribers", ["createdAt", "subscribedAt", "status"]),
-      grab("saved_items", ["createdAt", "itemId", "listingId", "itemType", "type"]),
-      grab("plan_requests", ["createdAt", "status", "requestType", "plan"]),
-      grab("claim_requests", ["createdAt", "status"]),
-      grab("news", ["createdAt", "publishedAt", "slug", "title", "isApproved", "views"]),
-      grab("short_links", ["slug", "clicks", "url", "targetUrl", "createdAt"]),
-      grab("events", ["createdAt"]),
-      grab("jobs", ["createdAt"]),
-      grab("feedback", ["createdAt", "status", "read"]),
+    const [
+      usersT, usersN, admins, consent, push, reviewsT, reviewsN, avg, commentsT, commentsN, subsT, subsN, savedT, savedN,
+      plansT, plansP, claimsT, claimsP, newsT, newsN, newsP, eventsT, jobsT, feedbackT, news, shortLinks,
+    ] = await Promise.all([
+      count(() => col("users")), count(() => col("users").where("createdAt", ">=", sinceIso)), count(() => col("users").where("role", "==", "admin")),
+      count(() => col("users").where("consentToUpdates", "==", true)), count(() => col("users").where("pushNotifications", "==", true)),
+      count(() => col("reviews")), count(() => col("reviews").where("createdAt", ">=", sinceIso)), avgRating(),
+      count(() => col("comments")), count(() => col("comments").where("createdAt", ">=", sinceIso)),
+      count(() => col("subscribers")), count(() => col("subscribers").where("createdAt", ">=", sinceIso)),
+      count(() => col("saved_items")), count(() => col("saved_items").where("createdAt", ">=", sinceIso)),
+      count(() => col("plan_requests")), count(() => col("plan_requests").where("status", "==", "pending")),
+      count(() => col("claim_requests")), count(() => col("claim_requests").where("status", "==", "pending")),
+      count(() => col("news")), count(() => col("news").where("createdAt", ">=", sinceIso)), count(() => col("news").where("isApproved", "==", false)),
+      count(() => col("events")), count(() => col("jobs")), count(() => col("feedback")),
+      small("news", ["slug", "title"], 300),
+      small("short_links", ["slug", "clicks", "url", "targetUrl"], 100),
     ]);
-    const newIn = (arr: any[], f = "createdAt") => arr.filter((x) => toMs(x[f] || x.subscribedAt || x.publishedAt) >= since).length;
-    const savedCounts: Record<string, number> = {};
-    saved.forEach((s: any) => {
-      const id = String(s.listingId || s.itemId || "");
-      if (id && (s.itemType || s.type || "listing") !== "news") savedCounts[id] = (savedCounts[id] || 0) + 1;
-    });
-    const ratings = reviews.map((r: any) => Number(r.rating) || 0).filter((n: number) => n > 0);
-    return {
-      users: { total: users.length, new: newIn(users), admins: users.filter((u: any) => u.role === "admin").length, consent: users.filter((u: any) => u.consentToUpdates).length },
-      push: { total: users.filter((u: any) => u.fcmToken || (Array.isArray(u.fcmTokens) && u.fcmTokens.length) || u.pushEnabled || u.notificationsEnabled).length },
-      reviews: { total: reviews.length, new: newIn(reviews), avg: ratings.length ? Math.round((ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length) * 10) / 10 : null },
-      comments: { total: comments.length, new: newIn(comments) },
-      subscribers: { total: subscribers.length, new: newIn(subscribers) },
-      saved: { total: saved.length, new: newIn(saved), topIds: topN(savedCounts, 10) },
-      plans: { total: plans.length, pending: plans.filter((p: any) => (p.status || "pending") === "pending").length, new: newIn(plans) },
-      claims: { total: claims.length, pending: claims.filter((p: any) => (p.status || "pending") === "pending").length },
-      news: { total: news.length, new: newIn(news), pending: news.filter((n: any) => n.isApproved === false).length, list: news.map((n: any) => ({ slug: n.slug, title: n.title })) },
-      shortLinks: shortLinks.map((s: any) => ({ slug: s.slug || s.id, clicks: Number(s.clicks) || 0, url: s.url || s.targetUrl || "" })).sort((a: any, b: any) => b.clicks - a.clicks).slice(0, 15),
-      events: { total: events.length },
-      jobs: { total: jobs.length },
-      feedback: { total: feedback.length, unread: feedback.filter((f: any) => !f.read && (f.status || "new") !== "resolved").length },
+    const data = {
+      users: { total: usersT, new: usersN, admins, consent },
+      push: { total: push },
+      reviews: { total: reviewsT, new: reviewsN, avg },
+      comments: { total: commentsT, new: commentsN },
+      subscribers: { total: subsT, new: subsN },
+      saved: { total: savedT, new: savedN },
+      plans: { total: plansT, pending: plansP },
+      claims: { total: claimsT, pending: claimsP },
+      news: { total: newsT, new: newsN, pending: newsP, list: news.map((n: any) => ({ slug: n.slug, title: n.title })) },
+      shortLinks: shortLinks.map((x: any) => ({ slug: x.slug || x.id, clicks: Number(x.clicks) || 0, url: x.url || x.targetUrl || "" })).sort((a: any, b: any) => b.clicks - a.clicks).slice(0, 15),
+      events: { total: eventsT },
+      jobs: { total: jobsT },
+      feedback: { total: feedbackT },
     };
+    statsCache.set(days, { at: Date.now(), data });
+    return data;
   }
 
   function listingInventory(all: any[], firstParty: any, days: number) {
@@ -959,7 +973,17 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
       daily,
       listings: listingRows,
       topPerAction,
-      byCategory: Object.entries(cur.c || {}).map(([k, v]: any) => ({ key: k, ...v, rate: v.view ? Math.min(100, Math.round(((v.cu || 0) / v.view) * 1000) / 10) : 0 })).sort((a: any, b: any) => (b.view || 0) - (a.view || 0)),
+      byCategory: (() => {
+        const agg: Record<string, any> = {};
+        Object.entries(l).forEach(([slug, st]: any) => {
+          const x: any = bySlug.get(slug);
+          if (!x) return;
+          const c = String((Array.isArray(x.category) ? x.category[0] : x.category) || "other").toLowerCase();
+          agg[c] = agg[c] || {};
+          Object.entries(st).forEach(([k, v]) => { if (typeof v === "number" && !k.includes("_")) agg[c][k] = (agg[c][k] || 0) + v; });
+        });
+        return Object.entries(agg).map(([k, v]: any) => ({ key: k, ...v, rate: v.view ? Math.min(100, Math.round(((v.cu || 0) / v.view) * 1000) / 10) : 0 })).sort((a: any, b: any) => (b.view || 0) - (a.view || 0));
+      })(),
       byPlace: Object.entries(cur.pl || {}).map(([k, v]: any) => ({ key: k, ...v, contact: ["phone", "directions", "website", "email", "social", "order", "menu"].reduce((a, x) => a + (v[x] || 0), 0) })).sort((a: any, b: any) => b.contact - a.contact),
       pageTypes: topN(cur.pt, 20),
       pages: topN(cur.pp, 50).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value, scrolled: (cur.scp || {})[x.key] || 0 })),
@@ -1039,13 +1063,6 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
         ]);
         const fp = summarizeFirstParty(curD.total, prevD.total, all, curD.byDate, curDates);
         const inv = listingInventory(all, curD.total, days);
-        const bySlug = new Map(all.map((x: any) => [String(x.id), x]));
-        if (stats?.saved?.topIds) {
-          (stats.saved as any).top = stats.saved.topIds.map((x: any) => {
-            const l: any = bySlug.get(x.key) || all.find((y: any) => y.slug === x.key);
-            return { slug: l?.slug || x.key, name: l?.name || x.key, value: x.value };
-          });
-        }
         return {
           generatedAt: new Date().toISOString(),
           range: days,
