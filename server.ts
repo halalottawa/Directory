@@ -40,6 +40,7 @@ import { getImageUrl, getImageSrcSet, GLOBAL_HERO_IMAGE_PATH, HERO_IMAGE_WIDTHS,
 import { buildMainSitemapXml, buildNewsSitemapXml, RESTAURANT_SUBCATEGORIES } from "./src/utils/sitemapBuilder";
 import { getNeighborhoodFromAddress as getNeighborhoodShared, RESTAURANT_AREA_SLUGS } from "./src/utils/geo";
 import { getCategoryPageMeta } from "./src/utils/categoryMeta";
+import { registerAnalyticsRoutes } from "./serverAnalytics";
 import { getPaginatedCanonicalUrl, selectRelatedListings, deduplicateListingsByCanonicalUrl, isListingClosedOrDeleted, PERMANENTLY_CLOSED_LISTING_IDS, PERMANENTLY_CLOSED_LISTING_SLUGS } from "./src/utils/url";
 import { isFirestoreQuotaError, getFallbackListings, getFallbackNews } from "./src/utils/firestoreQuotaFallback";
 import {
@@ -920,6 +921,9 @@ async function buildExpressApp(): Promise<express.Express> {
 
   const app = express();
   app.use(compression());
+
+  // First-party analytics: /api/track, /api/admin/analytics*, crawler and 404 counters
+  registerAnalyticsRoutes(app, { ensureFirebaseAdmin, requireAdminAuth, getCachedListingsData, isListingClosedOrDeleted });
 
   // Flush any pending cache invalidation (after 30s) or pending deploy hook call (after 2m)
   // at the start of the next incoming request without using long-lived timers.
@@ -4268,6 +4272,7 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
       if (p1 === "listings" && p2 === "add") return true;
       if (p1 === "news" && p2 === "add") return true;
       if (p1 === "tools" && p2 === "qibla") return true;
+      if (p1 === "admin" && p2 === "analytics") return true;
       if (p1 === "restaurants" && ((RESTAURANT_AREA_SLUGS as string[]).includes(p2.replace(/\s+/g, "-")) || isRestaurantSubcategory(part2))) return true;
       return false;
     };

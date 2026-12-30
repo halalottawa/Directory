@@ -1,12 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "images": {
-    "sizes": [256, 384, 400, 640, 828, 1080, 1200, 1920],
-    "remotePatterns": [
-      { "protocol": "https", "hostname": "pub-344de773fe4147898d363b9fffa2e2e4.r2.dev" },
-      { "protocol": "https", "hostname": "*.public.blob.vercel-storage.com" }
+    "sizes": [
+      256,
+      384,
+      400,
+      640,
+      828,
+      1080,
+      1200,
+      1920
     ],
-    "formats": ["image/webp"],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "pub-344de773fe4147898d363b9fffa2e2e4.r2.dev"
+      },
+      {
+        "protocol": "https",
+        "hostname": "*.public.blob.vercel-storage.com"
+      }
+    ],
+    "formats": [
+      "image/webp"
+    ],
     "minimumCacheTTL": 2678400
   },
   "functions": {
@@ -141,6 +158,12 @@
         "x-vercel-enable-rewrite-caching": "1"
       },
       "dest": "/api/index"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/weekly-analytics",
+      "schedule": "0 13 * * 1"
     }
   ]
 }
