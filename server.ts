@@ -4682,9 +4682,9 @@ Return ONLY the rewritten description text, with no markdown formatting or extra
               if (rawCleanUrlPath !== expectedNewsPath) {
                 return { html: '', isNotFound: false, redirectUrl: expectedNewsPath };
               }
-              // News articles use the article title alone, with no brand tagline.
+              // Keep the brand suffix only when the full title stays within ~60 characters.
               const cleanNewsTitle = String(data.title || '').trim();
-              title = cleanNewsTitle;
+              title = `${cleanNewsTitle} | Halal Ottawa`.length > 60 ? cleanNewsTitle : `${cleanNewsTitle} | Halal Ottawa`;
               description = getExcerpt(data.excerpt || data.content || '', 160) || description;
               if (data.coverImage && data.coverImage.trim() !== '') {
                 ogImage = getAbsoluteUrl(data.coverImage.trim());
