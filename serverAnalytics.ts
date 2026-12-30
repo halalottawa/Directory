@@ -150,7 +150,7 @@ async function googleToken(): Promise<string | null> {
   const b64 = (o: any) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const unsigned = `${b64({ alg: "RS256", typ: "JWT" })}.${b64({
     iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/cloud-platform",
+    scope: "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/cloud-platform openid",
     aud: "https://oauth2.googleapis.com/token",
     iat: now,
     exp: now + 3600,
@@ -524,10 +524,14 @@ async function fetchSpeed(): Promise<any> {
     const timer = setTimeout(() => ctrl.abort(), 55000);
     const token = await googleToken().catch(() => null);
     let r = await fetch(psiUrl, { signal: ctrl.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!r.ok && token) r = await fetch(psiUrl, { signal: ctrl.signal });
+    let authError = "";
+    if (!r.ok && token) {
+      try { authError = (await r.json())?.error?.message || `status ${r.status}`; } catch { authError = `status ${r.status}`; }
+      r = await fetch(psiUrl, { signal: ctrl.signal });
+    }
     clearTimeout(timer);
     const data: any = await r.json();
-    if (!r.ok) return { status: "error", message: data?.error?.message || `PageSpeed error ${r.status}` };
+    if (!r.ok) return { status: "error", message: `${data?.error?.message || `PageSpeed error ${r.status}`}${authError ? ` (signed-in call: ${authError})` : ""}` };
     const m = (data.originLoadingExperience || data.loadingExperience || {}).metrics || {};
     const pc = (k: string) => (m[k]?.percentile != null ? Number(m[k].percentile) : null);
     const cls = pc("CUMULATIVE_LAYOUT_SHIFT_SCORE");
