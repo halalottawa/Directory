@@ -880,17 +880,33 @@ export const AdminAnalytics: React.FC = () => {
           {/* 17 technical */}
           <Section id="technical" n={17} title="Technical">
             <div className="grid gap-4 md:grid-cols-3">
-              <Card title="Speed (real Chrome users, mobile)">
-                {crux?.status === 'ok' ? (
-                  <Table rows={[
-                    { m: 'Largest paint (LCP)', v: crux.lcp != null ? `${(crux.lcp / 1000).toFixed(1)}s` : '–', ok: crux.lcp != null && crux.lcp <= 2500 },
+              <Card title={crux?.status === 'ok' && crux.field === false ? 'Speed (PageSpeed test, mobile)' : 'Speed (real Chrome users, mobile)'}>
+                {crux?.status === 'ok' ? (() => {
+                  const f = crux.field !== false && crux.lcp != null;
+                  const L = crux.lab || {};
+                  const s1 = (ms: any) => (ms != null ? `${(ms / 1000).toFixed(1)}s` : '–');
+                  const rows = f ? [
+                    { m: 'Largest paint (LCP)', v: s1(crux.lcp), ok: crux.lcp <= 2500 },
                     { m: 'Interaction (INP)', v: crux.inp != null ? `${crux.inp}ms` : '–', ok: crux.inp != null && crux.inp <= 200 },
                     { m: 'Layout shift (CLS)', v: crux.cls ?? '–', ok: crux.cls != null && Number(crux.cls) <= 0.1 },
-                    { m: 'First paint (FCP)', v: crux.fcp != null ? `${(crux.fcp / 1000).toFixed(1)}s` : '–', ok: crux.fcp != null && crux.fcp <= 1800 },
-                    { m: 'Server response (TTFB)', v: crux.ttfb != null ? `${(crux.ttfb / 1000).toFixed(1)}s` : '–', ok: crux.ttfb != null && crux.ttfb <= 800 },
-                    ...(crux.labScore != null ? [{ m: 'PageSpeed score (lab test)', v: `${crux.labScore}/100`, ok: crux.labScore >= 90 }] : []),
-                  ]} cols={[{ k: 'm', label: 'Metric (p75)' }, { k: 'v', label: 'Value', right: true, render: (r) => <span className={r.ok ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>{r.v}</span> }]} />
-                ) : crux?.status === 'loading' ? <p className="text-xs text-gray-400">{crux.message}</p> : <SetupNote part={crux} what="Speed scores" steps={<span>Google PageSpeed did not answer; refresh later.</span>} />}
+                    { m: 'First paint (FCP)', v: s1(crux.fcp), ok: crux.fcp != null && crux.fcp <= 1800 },
+                    { m: 'Server response (TTFB)', v: s1(crux.ttfb), ok: crux.ttfb != null && crux.ttfb <= 800 },
+                  ] : [
+                    { m: 'Largest paint (LCP)', v: s1(L.lcp), ok: L.lcp != null && L.lcp <= 2500 },
+                    { m: 'Layout shift (CLS)', v: L.cls != null ? Number(L.cls).toFixed(2) : '–', ok: L.cls != null && L.cls <= 0.1 },
+                    { m: 'First paint (FCP)', v: s1(L.fcp), ok: L.fcp != null && L.fcp <= 1800 },
+                    { m: 'Blocking time (TBT)', v: L.tbt != null ? `${Math.round(L.tbt)}ms` : '–', ok: L.tbt != null && L.tbt <= 200 },
+                    { m: 'Speed index', v: s1(L.si), ok: L.si != null && L.si <= 3400 },
+                    { m: 'Server response', v: L.ttfb != null ? `${Math.round(L.ttfb)}ms` : '–', ok: L.ttfb != null && L.ttfb <= 600 },
+                  ];
+                  if (crux.labScore != null) rows.push({ m: 'PageSpeed score', v: `${crux.labScore}/100`, ok: crux.labScore >= 90 });
+                  return (
+                    <>
+                      <Table rows={rows} cols={[{ k: 'm', label: f ? 'Metric (p75, real users)' : 'Metric (homepage test)' }, { k: 'v', label: 'Value', right: true, render: (r) => <span className={r.ok ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>{r.v}</span> }]} />
+                      {!f && <p className="text-[11px] text-gray-400 mt-1">Google has no real-user speed data for the site yet (not enough Chrome visitors), so these come from a PageSpeed test of the homepage.</p>}
+                    </>
+                  );
+                })() : crux?.status === 'loading' ? <p className="text-xs text-gray-400">{crux.message}</p> : <SetupNote part={crux} what="Speed scores" steps={<span>Google PageSpeed did not answer; refresh later.</span>} />}
               </Card>
               <Card title="Errors">
                 <Grid min={80}>
