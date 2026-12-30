@@ -536,10 +536,19 @@ async function fetchSpeed(): Promise<any> {
     const pc = (k: string) => (m[k]?.percentile != null ? Number(m[k].percentile) : null);
     const cls = pc("CUMULATIVE_LAYOUT_SHIFT_SCORE");
     const score = data?.lighthouseResult?.categories?.performance?.score;
+    const audit = (k: string) => {
+      const v = data?.lighthouseResult?.audits?.[k]?.numericValue;
+      return typeof v === "number" ? v : null;
+    };
+    const field = pc("LARGEST_CONTENTFUL_PAINT_MS") != null;
     return {
-      status: "ok", source: "pagespeed",
+      status: "ok", source: "pagespeed", field,
       lcp: pc("LARGEST_CONTENTFUL_PAINT_MS"), inp: pc("INTERACTION_TO_NEXT_PAINT"), cls: cls != null ? cls / 100 : null,
       fcp: pc("FIRST_CONTENTFUL_PAINT_MS"), ttfb: pc("EXPERIMENTAL_TIME_TO_FIRST_BYTE"),
+      lab: {
+        lcp: audit("largest-contentful-paint"), cls: audit("cumulative-layout-shift"), fcp: audit("first-contentful-paint"),
+        tbt: audit("total-blocking-time"), si: audit("speed-index"), ttfb: audit("server-response-time"),
+      },
       labScore: score != null ? Math.round(score * 100) : null,
       overall: (data.originLoadingExperience || {}).overall_category || null,
     };
