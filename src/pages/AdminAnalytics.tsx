@@ -433,6 +433,13 @@ export const AdminAnalytics: React.FC = () => {
       .finally(() => setLoading(false));
   }, [range]);
   useEffect(() => { if (!report) load(); }, [load, report]);
+  // Speed scores come from Google PageSpeed (slow): fetched separately once the page has loaded
+  useEffect(() => {
+    if (!data || data.crux?.status === 'ok') return;
+    let alive = true;
+    api('/api/admin/analytics/speed').then((crux) => { if (alive) setData((d: Any) => (d ? { ...d, crux } : d)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [data?.generatedAt]);
 
   if (report) return <OwnerReportPage slug={report} range={range} />;
 
