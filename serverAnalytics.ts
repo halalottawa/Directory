@@ -629,6 +629,7 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
             if (!BOT_UA_RE.test(ua)) bump(["errp", String(res.statusCode), key(p, 100)]);
           } else if (res.statusCode >= 500) {
             bump(["err", "5xx"]);
+            bump(["errp", "5xx", key(p, 100)]);
           }
           flushServerBuffer().catch(() => {});
         });
@@ -979,7 +980,7 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
       bots: topN(cur.bots, 20),
       botsPrev: prev.bots || {},
       llms: { total: (cur.llms_total || 0), byBot: topN(cur.llms, 10) },
-      errors: { e404: cur.err?.["404"] || 0, e410: cur.err?.["410"] || 0, e5xx: cur.err?.["5xx"] || 0, top404: topN(cur.errp?.["404"], 10).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value })), top410: topN(cur.errp?.["410"], 10).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value })) },
+      errors: { e404: cur.err?.["404"] || 0, e410: cur.err?.["410"] || 0, e5xx: cur.err?.["5xx"] || 0, top404: topN(cur.errp?.["404"], 10).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value })), top410: topN(cur.errp?.["410"], 10).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value })), top5xx: topN(cur.errp?.["5xx"], 10).map((x) => ({ path: x.key.replace(/_/g, "/"), value: x.value })) },
       scroll: topN(cur.sc, 10),
     };
   }
