@@ -208,10 +208,24 @@ async function gaBatch(propertyId: string, requests: any[]) {
   return out;
 }
 
+/** GA4 property: GA4_PROPERTY_ID if set, otherwise found through the Analytics Admin API. */
+let gaPropertyResolved: { id: string; at: number } | null = null;
+async function gaPropertyId(): Promise<string> {
+  const fromEnv = (process.env.GA4_PROPERTY_ID || "").replace(/\D/g, "");
+  if (fromEnv) return fromEnv;
+  if (gaPropertyResolved && (gaPropertyResolved.id || Date.now() - gaPropertyResolved.at < 10 * 60000)) return gaPropertyResolved.id;
+  const r = await gFetch("https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200");
+  const props: { property: string; displayName: string }[] = (r.data?.accountSummaries || []).flatMap((a: any) => a.propertySummaries || []);
+  const pick = props.find((p) => /halal/i.test(p.displayName || "")) || (props.length === 1 ? props[0] : null);
+  const id = pick ? String(pick.property).replace(/\D/g, "") : "";
+  gaPropertyResolved = { id, at: Date.now() };
+  return id;
+}
+
 async function gaReport(days: number) {
-  const propertyId = (process.env.GA4_PROPERTY_ID || "").replace(/\D/g, "");
-  if (!propertyId) return { status: "setup", message: "GA4_PROPERTY_ID is not set." };
   if (!serviceAccount()) return { status: "setup", message: "Service account missing." };
+  const propertyId = await gaPropertyId();
+  if (!propertyId) return { status: "setup", message: "The server account has no access to a Google Analytics property yet." };
   const cur = { startDate: gaDate(days - 1), endDate: "today" };
   const prev = { startDate: gaDate(days * 2 - 1), endDate: gaDate(days) };
   const lim = (n: number) => ({ limit: String(n) });
@@ -290,8 +304,9 @@ async function gaReport(days: number) {
 }
 
 async function gaPage(pathName: string, days: number) {
-  const propertyId = (process.env.GA4_PROPERTY_ID || "").replace(/\D/g, "");
-  if (!propertyId || !serviceAccount()) return { status: "setup" };
+  if (!serviceAccount()) return { status: "setup" };
+  const propertyId = await gaPropertyId();
+  if (!propertyId) return { status: "setup" };
   const cur = { startDate: gaDate(days - 1), endDate: "today" };
   const pf = { filter: { fieldName: "pagePath", stringFilter: { matchType: "EXACT", value: pathName } } };
   try {
