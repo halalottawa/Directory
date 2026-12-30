@@ -2,6 +2,8 @@
  * GA4 conversion events. gtag is defined inline in index.html before the
  * library loads, so calls made early are queued in dataLayer and sent later.
  */
+import { forwardGaEvent } from './siteTracking';
+
 type EventParams = Record<string, string | number | boolean | undefined | null>;
 
 export function trackEvent(name: string, params: EventParams = {}): void {
@@ -13,6 +15,7 @@ export function trackEvent(name: string, params: EventParams = {}): void {
     });
     const gtag = (window as any).gtag;
     if (typeof gtag === 'function') gtag('event', name, clean);
+    forwardGaEvent(name, clean);
   } catch {
     /* analytics must never break the page */
   }
