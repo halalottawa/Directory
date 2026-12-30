@@ -881,8 +881,9 @@ export const AdminAnalytics: React.FC = () => {
                     { m: 'Layout shift (CLS)', v: crux.cls ?? '–', ok: crux.cls != null && Number(crux.cls) <= 0.1 },
                     { m: 'First paint (FCP)', v: crux.fcp != null ? `${(crux.fcp / 1000).toFixed(1)}s` : '–', ok: crux.fcp != null && crux.fcp <= 1800 },
                     { m: 'Server response (TTFB)', v: crux.ttfb != null ? `${(crux.ttfb / 1000).toFixed(1)}s` : '–', ok: crux.ttfb != null && crux.ttfb <= 800 },
+                    ...(crux.labScore != null ? [{ m: 'PageSpeed score (lab test)', v: `${crux.labScore}/100`, ok: crux.labScore >= 90 }] : []),
                   ]} cols={[{ k: 'm', label: 'Metric (p75)' }, { k: 'v', label: 'Value', right: true, render: (r) => <span className={r.ok ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>{r.v}</span> }]} />
-                ) : <SetupNote part={crux} what="Speed scores" steps={<span>See the Setup section.</span>} />}
+                ) : crux?.status === 'loading' ? <p className="text-xs text-gray-400">{crux.message}</p> : <SetupNote part={crux} what="Speed scores" steps={<span>Google PageSpeed did not answer; refresh later.</span>} />}
               </Card>
               <Card title="Errors">
                 <Grid min={80}>
@@ -914,7 +915,7 @@ export const AdminAnalytics: React.FC = () => {
                 <li className="flex gap-2">{bing?.status === 'ok' ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />}
                   <div><p className="font-bold">Bing</p><p className="text-gray-600">{bing?.status === 'ok' ? 'Connected.' : 'In Bing Webmaster Tools, open Settings → API access → generate an API key, then paste it into Vercel as BING_WEBMASTER_API_KEY.'}</p></div></li>
                 <li className="flex gap-2">{crux?.status === 'ok' ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />}
-                  <div><p className="font-bold">Speed scores</p><p className="text-gray-600">{crux?.status === 'ok' ? 'Connected.' : 'Uses the Chrome UX Report API. Either it works with the server account once that API is enabled in Google Cloud, or paste an API key into Vercel as CRUX_API_KEY.'}</p></div></li>
+                  <div><p className="font-bold">Speed scores</p><p className="text-gray-600">{crux?.status === 'ok' ? `Connected (${crux.source === 'crux' ? 'Chrome UX Report' : 'PageSpeed Insights'}).` : crux?.status === 'loading' ? 'Fetching from Google PageSpeed, refresh in a minute.' : 'Uses Google PageSpeed Insights, no key needed. It did not answer this time; it retries automatically.'}</p></div></li>
               </ul>
             </Card>
           </Section>
