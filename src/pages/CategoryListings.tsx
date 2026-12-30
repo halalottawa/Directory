@@ -20,6 +20,7 @@ import { getCategoryPageMeta } from '../utils/categoryMeta';
 import { getCategoryPageContent, getListingsLastUpdated, formatUpdatedLabel, BROWSE_DEFAULT_TEXTS } from '../utils/categoryPageContent';
 import { useRestaurantSubpageFilter } from '../utils/useRestaurantSubpageCounts';
 import { getCategoryDisplayName } from '../utils/categoryLabels';
+import { track } from '../utils/siteTracking';
 import {
   getSSREmbeddedForPath,
   getSSREmbeddedMatchingListings,
@@ -661,6 +662,14 @@ export const CategoryListings: React.FC = () => {
     currentPage === ssrMeta.page
   );
   const totalCategoryCount = isShowingSSRSlice ? ssrMeta!.totalCount : filteredListings.length;
+
+  // Admin analytics: on-page search terms with their result count (debounced)
+  useEffect(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q.length < 2) return;
+    const t = window.setTimeout(() => track('search', { q, n: filteredListings.length }), 1500);
+    return () => window.clearTimeout(t);
+  }, [searchQuery, filteredListings.length]);
   const totalPages = Math.max(1, Math.ceil(totalCategoryCount / itemsPerPage));
   const currentListings = isShowingSSRSlice
     ? filteredListings.slice(0, itemsPerPage)
@@ -966,6 +975,8 @@ export const CategoryListings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleViewMode('list')}
+                data-track="filter"
+                data-track-value="list_view"
                 aria-pressed={viewMode === 'list'}
                 aria-label="List view"
                 className={`h-11 px-3 inline-flex items-center gap-1.5 text-sm font-bold ${viewMode === 'list' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50'}`}
@@ -1260,7 +1271,7 @@ export const CategoryListings: React.FC = () => {
                 <div key={idx} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300">
                   <button
                     type="button"
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    onClick={() => { if (!isOpen) track('faq', { v: String(faq.q).slice(0, 40) }); setOpenFaqIndex(isOpen ? null : idx); }}
                     aria-expanded={isOpen}
                     className="w-full text-left p-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e90b35] focus-visible:ring-inset"
                   >

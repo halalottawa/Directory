@@ -18,6 +18,7 @@ import { ArticleAd } from '../components/ArticleAd';
 import { getCategoryExploreInfo } from '../utils/categoryExplore';
 import { notifyContentChanged } from '../utils/revalidate';
 import { trackEvent, listingEventParams } from '../utils/analytics';
+import { trackListingView } from '../utils/siteTracking';
 import { withListingUtm } from '../utils/outboundUrl';
 import { getApiUrl } from '../utils/platform';
 import { MobileActionBar, OpenStatusBadge, HoursTable, getDirectionsUrl, HalalBadges } from '../components/ListingActions';
@@ -516,6 +517,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
   useEffect(() => {
     const slug = listing?.slug || listing?.id;
     if (!slug || typeof window === 'undefined') return;
+    trackListingView(String(slug), String((Array.isArray(listing?.category) ? listing?.category[0] : listing?.category) || ''));
     try {
       const key = `ho_viewed_${slug}`;
       if (window.sessionStorage.getItem(key)) return;
@@ -1185,7 +1187,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             )}
 
             {listing.openingHours && (
-              <div id="additional-info-section" className="lg:hidden space-y-4 pt-4 border-t border-gray-50">
+              <div id="additional-info-section" data-ho-hours className="lg:hidden space-y-4 pt-4 border-t border-gray-50">
                 <h2 className="text-xl font-bold">Hours</h2>
                 <div className="bg-gray-50 p-6 rounded-3xl">
                   <HoursTable hours={listing.openingHours} />
@@ -1403,7 +1405,7 @@ export const ListingDetail: React.FC<ListingDetailProps> = ({ overrideSlug }) =>
             
             {/* Hours */}
             {listing.openingHours && (
-              <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4 mt-auto">
+              <div data-ho-hours className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4 mt-auto">
                 <h2 className="text-xl font-bold">
                   Hours
                 </h2>

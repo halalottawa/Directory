@@ -12,6 +12,7 @@ import { SEO } from '../components/SEO';
 import { getCategoryPageContent } from '../utils/categoryPageContent';
 import { getApiUrl, isAppWrapper } from '../utils/platform';
 import { getSSREmbeddedForPath, getSSREmbeddedMatchingListings, saveSSREmbeddedData } from '../utils/ssrStateCache';
+import { track } from '../utils/siteTracking';
 
 const getCleanCategoriesAndTags = (listing: any) => {
   const findCanonical = (val: string, list: readonly any[]): string | undefined => {
@@ -332,6 +333,18 @@ export const Listings: React.FC = () => {
     }
     return filtered;
   }, [rawListings, activeCategories, searchQuery, user]);
+
+  // Admin analytics: record each search term once with its result count (after listings load)
+  const trackedSearchRef = React.useRef('');
+  useEffect(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || q === trackedSearchRef.current || rawListings.length < 20) return;
+    const t = window.setTimeout(() => {
+      trackedSearchRef.current = q;
+      track('search', { q, n: filteredListings.length });
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [searchQuery, filteredListings.length, rawListings.length]);
 
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [isApp, setIsApp] = useState(false);

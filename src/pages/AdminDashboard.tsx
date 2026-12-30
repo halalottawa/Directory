@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Shield, Eye, MapPin, Calendar, Briefcase, Newspaper, MessageSquare, Star, Users, Check, Trash2, Bell, Mail, Search, Pencil, RefreshCw, X, Link as LinkIcon, UserX, UserMinus, UserCheck, Download, Copy, Plus, Upload, FileText, AlertTriangle, Ban } from 'lucide-react';
+import { Shield, Eye, MapPin, Calendar, Briefcase, Newspaper, MessageSquare, Star, Users, Check, Trash2, Bell, Mail, Search, Pencil, RefreshCw, X, Link as LinkIcon, UserX, UserMinus, UserCheck, Download, Copy, Plus, Upload, FileText, AlertTriangle, Ban, BarChart3 } from 'lucide-react';
 import { collection, query, getDocs, doc, updateDoc, deleteDoc, where, getDoc, setDoc, collectionGroup, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, clearGeneralSettingsCache } from '../firebase';
 import { Listing, Event, Job, NewsArticle, Review, Comment, UserProfile } from '../types';
@@ -2231,7 +2231,13 @@ export const AdminDashboard: React.FC = () => {
       />
 
       <div className="max-w-5xl mx-auto px-6 py-8 space-y-12">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+          <Link to="/admin/analytics" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors">
+            <BarChart3 className="w-4 h-4" aria-hidden="true" />
+            Analytics
+          </Link>
+        </div>
         
         {/* Confirmation Modal */}
         {confirmModal?.isOpen && (
