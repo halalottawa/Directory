@@ -543,6 +543,16 @@ async function fetchSpeed(): Promise<any> {
     return { status: "error", message: e?.name === "AbortError" ? "PageSpeed took too long; it will retry." : e?.message };
   }
 }
+async function speedNow(): Promise<any> {
+  const fresh = speedCache && Date.now() - speedCache.at < (speedCache.data?.status === "ok" ? 12 * 3600000 : 10 * 60000);
+  if (fresh) return speedCache!.data;
+  if (!speedPending) {
+    speedPending = fetchSpeed()
+      .then((data) => { speedCache = { at: Date.now(), data }; return data; })
+      .finally(() => { speedPending = null; });
+  }
+  return speedPending;
+}
 function cruxReport(): any {
   const fresh = speedCache && Date.now() - speedCache.at < (speedCache.data?.status === "ok" ? 12 * 3600000 : 15 * 60000);
   if (!fresh && !speedPending) {
@@ -1041,10 +1051,17 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
         };
       });
       res.setHeader("Cache-Control", "private, no-store");
-      res.json(data);
+      res.json({ ...data, crux: speedCache?.data || data.crux });
     } catch (e: any) {
       res.status(500).json({ error: e?.message || "Analytics failed" });
     }
+  });
+
+  app.get("/api/admin/analytics/speed", async (req, res) => {
+    const user = await deps.requireAdminAuth(req, res);
+    if (!user) return;
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json(await speedNow());
   });
 
   app.get("/api/admin/analytics/listing", async (req, res) => {
