@@ -497,34 +497,55 @@ async function bingReport(days: number) {
   }
 }
 
-// Chrome UX Report (real-user speed) ----------------------------------------
-async function cruxReport() {
+// Real-user speed (Chrome UX Report data) ----------------------------------------
+// Uses the CrUX API when CRUX_API_KEY is set; otherwise PageSpeed Insights, which returns
+// the same field data for the origin and works without a key. PSI is slow (20-40 s), so the
+// result is fetched in the background and cached; the first dashboard load shows "loading".
+let speedCache: { at: number; data: any } | null = null;
+let speedPending: Promise<any> | null = null;
+async function fetchSpeed(): Promise<any> {
   const key = process.env.CRUX_API_KEY;
-  const body = { origin: SITE, formFactor: "PHONE" };
-  const url = `https://chromeuxreport.googleapis.com/v1/records:queryRecord${key ? `?key=${key}` : ""}`;
   try {
-    let data: any = null;
-    let ok = false;
     if (key) {
-      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      ok = r.ok;
-      data = await r.json();
-    } else {
-      const r = await gFetch(url, body);
-      ok = r.ok;
-      data = r.data;
+      const r = await fetch(`https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=${key}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ origin: SITE, formFactor: "PHONE" }),
+      });
+      const data: any = await r.json();
+      if (r.ok) {
+        const m = data?.record?.metrics || {};
+        const p75 = (k: string) => m[k]?.percentiles?.p75 ?? null;
+        return { status: "ok", source: "crux", lcp: p75("largest_contentful_paint"), inp: p75("interaction_to_next_paint"), cls: p75("cumulative_layout_shift"), fcp: p75("first_contentful_paint"), ttfb: p75("experimental_time_to_first_byte") };
+      }
     }
-    if (!ok) return { status: key ? "error" : "setup", message: data?.error?.message || "CRUX_API_KEY is not set." };
-    const m = data?.record?.metrics || {};
-    const p75 = (k: string) => m[k]?.percentiles?.p75 ?? null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 55000);
+    const r = await fetch(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(SITE + "/")}&strategy=mobile&category=performance`, { signal: ctrl.signal });
+    clearTimeout(timer);
+    const data: any = await r.json();
+    if (!r.ok) return { status: "error", message: data?.error?.message || `PageSpeed error ${r.status}` };
+    const m = (data.originLoadingExperience || data.loadingExperience || {}).metrics || {};
+    const pc = (k: string) => (m[k]?.percentile != null ? Number(m[k].percentile) : null);
+    const cls = pc("CUMULATIVE_LAYOUT_SHIFT_SCORE");
+    const score = data?.lighthouseResult?.categories?.performance?.score;
     return {
-      status: "ok",
-      lcp: p75("largest_contentful_paint"), inp: p75("interaction_to_next_paint"), cls: p75("cumulative_layout_shift"),
-      fcp: p75("first_contentful_paint"), ttfb: p75("experimental_time_to_first_byte"),
+      status: "ok", source: "pagespeed",
+      lcp: pc("LARGEST_CONTENTFUL_PAINT_MS"), inp: pc("INTERACTION_TO_NEXT_PAINT"), cls: cls != null ? cls / 100 : null,
+      fcp: pc("FIRST_CONTENTFUL_PAINT_MS"), ttfb: pc("EXPERIMENTAL_TIME_TO_FIRST_BYTE"),
+      labScore: score != null ? Math.round(score * 100) : null,
+      overall: (data.originLoadingExperience || {}).overall_category || null,
     };
   } catch (e: any) {
-    return { status: "error", message: e?.message };
+    return { status: "error", message: e?.name === "AbortError" ? "PageSpeed took too long; it will retry." : e?.message };
   }
+}
+function cruxReport(): any {
+  const fresh = speedCache && Date.now() - speedCache.at < (speedCache.data?.status === "ok" ? 12 * 3600000 : 15 * 60000);
+  if (!fresh && !speedPending) {
+    speedPending = fetchSpeed()
+      .then((data) => { speedCache = { at: Date.now(), data }; return data; })
+      .finally(() => { speedPending = null; });
+  }
+  return speedCache?.data || { status: "loading", message: "Speed scores are being fetched from Google; refresh in a minute." };
 }
 
 // ---------- module ----------
@@ -985,7 +1006,7 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
           cached(`ga_${days}`, 30 * 60000, () => gaReport(days)),
           cached(`gsc_${days}`, 60 * 60000, () => gscReport(days)),
           cached(`bing_${days}`, 60 * 60000, () => bingReport(days)),
-          cached(`crux`, 6 * 3600000, () => cruxReport()),
+          Promise.resolve(cruxReport()),
         ]);
         const fp = summarizeFirstParty(curD.total, prevD.total, all, curD.byDate, curDates);
         const inv = listingInventory(all, curD.total, days);
