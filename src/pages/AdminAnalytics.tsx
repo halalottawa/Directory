@@ -914,6 +914,7 @@ export const AdminAnalytics: React.FC = () => {
                   <Kpi label="410 hits" value={fmt(fp.errors.e410)} />
                   <Kpi label="Server errors" value={fmt(fp.errors.e5xx)} />
                 </Grid>
+                {fp.errors.top5xx?.length > 0 && <div className="mt-3"><p className="text-xs font-bold mb-1 text-red-600">Pages with server errors</p><Table rows={fp.errors.top5xx} cols={[{ k: 'path', label: 'Path' }, { k: 'value', label: 'Errors', right: true }]} limit={5} /></div>}
                 <div className="mt-3"><p className="text-xs font-bold mb-1">Top 404 pages (visitors, not bots)</p><Table rows={fp.errors.top404} cols={[{ k: 'path', label: 'Path' }, { k: 'value', label: 'Hits', right: true }]} limit={5} /></div>
               </Card>
               <Card title="Deploy">
