@@ -479,7 +479,7 @@ export const AdminAnalytics: React.FC = () => {
           {/* 1 overview */}
           <Section id="overview" n={1} title="Overview" note={range === 1 ? 'Today vs yesterday' : `vs the previous ${range} days`}>
             <Grid min={130}>
-              <Kpi label="Visitors (GA)" value={gaOk ? fmt(ga.totals.users) : fmt(t.session?.cur)} delta={gaOk ? ga.totals.usersChange : t.session?.change} sub={gaOk ? undefined : 'site visits'} />
+              <Kpi label={gaOk ? "Visitors" : "Visits"} value={gaOk ? fmt(ga.totals.users) : fmt(t.session?.cur)} delta={gaOk ? ga.totals.usersChange : t.session?.change} sub={gaOk ? undefined : 'site visits'} />
               <Kpi label="Page views" value={gaOk ? fmt(ga.totals.pageViews) : fmt(t.pv?.cur)} delta={gaOk ? ga.totals.pageViewsChange : t.pv?.change} />
               <Kpi label="Avg engaged time" value={gaOk ? secs(ga.totals.avgEngagedSeconds) : '–'} />
               <Kpi label="Listing views" value={fmt(t.view?.cur)} delta={t.view?.change} />
