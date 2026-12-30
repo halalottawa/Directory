@@ -517,9 +517,14 @@ async function fetchSpeed(): Promise<any> {
         return { status: "ok", source: "crux", lcp: p75("largest_contentful_paint"), inp: p75("interaction_to_next_paint"), cls: p75("cumulative_layout_shift"), fcp: p75("first_contentful_paint"), ttfb: p75("experimental_time_to_first_byte") };
       }
     }
+    // Signed in with the server account, the call uses this project's own PageSpeed quota
+    // (the anonymous quota is shared and often exhausted); falls back to anonymous.
+    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(SITE + "/")}&strategy=mobile&category=performance`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 55000);
-    const r = await fetch(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(SITE + "/")}&strategy=mobile&category=performance`, { signal: ctrl.signal });
+    const token = await googleToken().catch(() => null);
+    let r = await fetch(psiUrl, { signal: ctrl.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!r.ok && token) r = await fetch(psiUrl, { signal: ctrl.signal });
     clearTimeout(timer);
     const data: any = await r.json();
     if (!r.ok) return { status: "error", message: data?.error?.message || `PageSpeed error ${r.status}` };
