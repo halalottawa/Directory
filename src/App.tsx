@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, usePa
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { initSiteTracking, trackPageView } from './utils/siteTracking';
 import { isAppWrapper } from './utils/platform';
 import { getGeneralSettings } from './services/publicSettings';
 import { CATEGORIES, LISTING_TYPES, CUISINES } from './constants';
@@ -210,6 +211,7 @@ const EditProfile = React.lazy(() => import('./pages/EditProfile').then(module =
 const SavedItems = React.lazy(() => import('./pages/SavedItems').then(module => ({ default: module.SavedItems })));
 const Settings = React.lazy(() => import('./pages/Settings').then(module => ({ default: module.Settings })));
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
+const AdminAnalytics = React.lazy(() => import('./pages/AdminAnalytics').then(module => ({ default: module.AdminAnalytics })));
 const PrivacyPolicy = React.lazy(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
 const TermsOfService = React.lazy(() => import('./pages/TermsOfService').then(module => ({ default: module.TermsOfService })));
 const FAQ = React.lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQ })));
@@ -231,6 +233,12 @@ const Toaster = React.lazy(() => import('sonner').then(m => ({ default: m.Toaste
 const AppContent: React.FC = () => {
   const { user, loading, isGuest } = useAuth();
   const location = useLocation();
+
+  // First-party analytics (admin dashboard): one page view per route change
+  useEffect(() => {
+    initSiteTracking();
+    trackPageView(location.pathname);
+  }, [location.pathname]);
   const navigate = useNavigate();
   const [isApp, setIsApp] = useState(() => isAppWrapper());
 
@@ -420,6 +428,7 @@ const AppContent: React.FC = () => {
         <Route path="/news/edit/:id" element={<ProtectedRoute requireAdmin message="Admin access required to edit news articles."><EditNews /></ProtectedRoute>} />
         <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
         <Route path="/admin" element={<ProtectedRoute requireAdmin message="Admin access required for the dashboard."><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin message="Admin access required for analytics."><AdminAnalytics /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Route>
       
