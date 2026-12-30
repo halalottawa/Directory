@@ -1,7 +1,6 @@
 /**
  * First-party analytics for halalottawa.ca: event collection (/api/track), admin reports
- * (/api/admin/analytics*), Google Analytics 4 / Search Console / Bing / CrUX connectors,
- * and the weekly summary email (/api/cron/weekly-analytics).
+ * (/api/admin/analytics*) and Google Analytics 4 / Search Console / Bing / CrUX connectors.
  *
  * Storage: Firestore collection `analytics_daily`, one document per day per shard
  * (`YYYY-MM-DD_N`, N = 0..SHARDS-1) holding nested counters. Shards avoid write contention
@@ -1011,7 +1010,6 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
             ga4PropertyId: !!process.env.GA4_PROPERTY_ID,
             bingKey: !!process.env.BING_WEBMASTER_API_KEY,
             cruxKey: !!process.env.CRUX_API_KEY,
-            resend: !!process.env.RESEND_API_KEY && !!process.env.ANALYTICS_REPORT_EMAIL,
           },
           deploy: { commit: (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7), message: process.env.VERCEL_GIT_COMMIT_MESSAGE || "", env: process.env.VERCEL_ENV || "" },
         };
@@ -1102,51 +1100,6 @@ export function registerAnalyticsRoutes(app: express.Express, deps: Deps) {
     }
   });
 
-  // Weekly summary email (Vercel cron, Mondays). Needs RESEND_API_KEY + ANALYTICS_REPORT_EMAIL.
-  app.get("/api/cron/weekly-analytics", async (req, res) => {
-    const secret = process.env.CRON_SECRET;
-    const auth = String(req.headers.authorization || "");
-    const ua = String(req.headers["user-agent"] || "");
-    if (secret ? auth !== `Bearer ${secret}` : !/vercel-cron/i.test(ua)) return res.status(401).json({ error: "Unauthorized" });
-    const apiKey = process.env.RESEND_API_KEY;
-    const to = process.env.ANALYTICS_REPORT_EMAIL;
-    if (!apiKey || !to) return res.json({ skipped: "RESEND_API_KEY or ANALYTICS_REPORT_EMAIL not set" });
-    try {
-      const admin = await deps.ensureFirebaseAdmin();
-      const lockRef = admin?.db?.collection("settings").doc("analytics_weekly_email");
-      const lock = lockRef ? await lockRef.get() : null;
-      if (lock?.exists && Date.now() - (Date.parse(lock.data()?.sentAt || "") || 0) < 5 * 86400000) return res.json({ skipped: "already sent this week" });
-      const days = 7;
-      const curDates = dateList(days);
-      const [curD, prevD, all, gsc] = await Promise.all([loadDays(curDates), loadDays(dateList(days, days)), deps.getCachedListingsData(), gscReport(days)]);
-      const fp = summarizeFirstParty(curD.total, prevD.total, all, curD.byDate, curDates);
-      const inv = listingInventory(all, curD.total, days);
-      const alerts = buildAlerts(fp, gsc, inv);
-      const t = fp.totals;
-      const fmt = (x: any) => `${x.cur}${x.change != null ? ` (${x.change > 0 ? "+" : ""}${x.change}%)` : ""}`;
-      const row = (a: string, b: string) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${a}</td><td style="padding:4px 0;font-weight:600">${b}</td></tr>`;
-      const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-      const html = `<div style="font-family:Arial,sans-serif;max-width:600px">
-<h2 style="margin:0 0 4px">Halal Ottawa: last 7 days</h2><p style="color:#777;margin:0 0 16px">${curDates[0]} to ${curDates[curDates.length - 1]}</p>
-<table>${row("Page views", fmt(t.pv))}${row("Visits", fmt(t.session))}${row("Listing views", fmt(t.view))}${row("Contact clicks", fmt(t.contact))}${row("Phone / directions / website", `${t.phone.cur} / ${t.directions.cur} / ${t.website.cur}`)}${
-        gsc?.status === "ok" ? row("Google clicks", `${gsc.totals.clicks}${gsc.totals.clicksChange != null ? ` (${gsc.totals.clicksChange > 0 ? "+" : ""}${gsc.totals.clicksChange}%)` : ""}`) + row("Google avg position", String(gsc.totals.position)) : ""
-      }</table>
-${gsc?.status === "ok" ? `<h3>Target keywords</h3><table>${gsc.targets.map((k: any) => row(esc(k.keyword), k.position != null ? `${k.position}${k.change ? ` (${k.change > 0 ? "+" : ""}${k.change})` : ""}` : "not ranking")).join("")}</table>` : ""}
-<h3>Top listings</h3><table>${fp.listings.slice(0, 5).map((r: any) => row(esc(r.name), `${r.view} views, ${r.contact} contacts`)).join("")}</table>
-${alerts.length ? `<h3>Alerts</h3><ul>${alerts.slice(0, 8).map((a) => `<li>${esc(a.text)}</li>`).join("")}</ul>` : ""}
-<p><a href="${SITE}/admin/analytics">Open the full dashboard</a></p></div>`;
-      const r = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: process.env.ANALYTICS_REPORT_FROM || "Halal Ottawa <onboarding@resend.dev>", to: to.split(",").map((s) => s.trim()), subject: `Halal Ottawa weekly analytics: ${t.contact.cur} contacts, ${t.view.cur} listing views`, html }),
-      });
-      if (!r.ok) return res.status(502).json({ error: `Resend ${r.status}` });
-      if (lockRef) await lockRef.set({ sentAt: new Date().toISOString() }, { merge: true });
-      res.json({ sent: true });
-    } catch (e: any) {
-      res.status(500).json({ error: e?.message || "weekly email failed" });
-    }
-  });
 }
 
 /** Accepts JSON sent as application/json or text/plain (navigator.sendBeacon). */

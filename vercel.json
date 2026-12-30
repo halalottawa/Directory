@@ -159,11 +159,5 @@
       },
       "dest": "/api/index"
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/weekly-analytics",
-      "schedule": "0 13 * * 1"
-    }
   ]
 }
