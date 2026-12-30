@@ -856,10 +856,10 @@ export const AdminAnalytics: React.FC = () => {
               <Kpi label="Reviews" value={fmt(com?.reviews?.total)} sub={`+${com?.reviews?.new || 0} · avg ${com?.reviews?.avg ?? '–'}`} />
               <Kpi label="Comments" value={fmt(com?.comments?.total)} sub={`+${com?.comments?.new || 0} new`} />
               <Kpi label="Saved items" value={fmt(com?.saved?.total)} sub={`+${com?.saved?.new || 0} new`} />
-              <Kpi label="Feedback" value={fmt(com?.feedback?.total)} sub={`${com?.feedback?.unread || 0} unread`} />
+              <Kpi label="Feedback" value={fmt(com?.feedback?.total)} />
             </Grid>
             <div className="grid gap-4 md:grid-cols-2">
-              <Card title="Most saved listings"><Table rows={com?.saved?.top || []} cols={[{ k: 'name', label: 'Listing' }, { k: 'value', label: 'Saves', right: true }]} /></Card>
+              <Card title="Most saved listings (this period)"><Table rows={(fp.listings || []).filter((r: Any) => r.save > 0).sort((a: Any, b: Any) => b.save - a.save).map((r: Any) => ({ name: r.name, value: r.save }))} cols={[{ k: 'name', label: 'Listing' }, { k: 'value', label: 'Saves', right: true }]} /></Card>
               <Card title="Short links"><Table rows={com?.shortLinks || []} cols={[{ k: 'slug', label: 'Link', render: (r) => `/go/${r.slug}` }, { k: 'clicks', label: 'Clicks', right: true }]} /></Card>
             </div>
           </Section>
@@ -868,7 +868,7 @@ export const AdminAnalytics: React.FC = () => {
           <Section id="business" n={16} title="Business">
             <Grid min={130}>
               <Kpi label="Listings pending approval" value={fmt(inv.pending)} />
-              <Kpi label="Plan requests" value={fmt(com?.plans?.total)} sub={`${com?.plans?.pending || 0} pending`} />
+              <Kpi label="Plan requests" value={fmt(com?.plans?.total)} sub={`${com?.plans?.pending ?? 0} pending`} />
               <Kpi label="Claim requests" value={fmt(com?.claims?.total)} sub={`${com?.claims?.pending || 0} pending`} />
               <Kpi label="Featured listings" value={fmt(inv.featured)} />
               <Kpi label="Claimed listings" value={fmt(inv.claimed)} />
